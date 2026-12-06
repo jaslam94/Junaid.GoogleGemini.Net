@@ -41,7 +41,17 @@ public class GeminiCostGovernorTests
                 ? null
                 : new Dictionary<string, ModelPricing> { [TestModel] = pricing },
         };
-        return new GeminiCostGovernor(options, (model, cost) => recorded.Add((model, cost)), utcNowProvider: clock);
+        return new GeminiCostGovernor(
+            options,
+            (model, cost) =>
+            {
+                // RecordSpend_ConcurrentCalls calls this from 200 tasks. A List<T> is not thread-safe.
+                lock (recorded)
+                {
+                    recorded.Add((model, cost));
+                }
+            },
+            utcNowProvider: clock);
     }
 
     [Fact]
