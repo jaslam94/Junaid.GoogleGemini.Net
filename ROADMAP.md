@@ -827,7 +827,7 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
 - [x] Gemini 4 and the storage opt-out (`6.9.0`): Google shipped three Gemini 4 models in October
       and a fourth, Neon, on 2026-11-18. Carbon and Argon doubled in price at 00:00 UTC on 2026-12-01.
       Before this release, a cost budget did not count a
-      Gemini 4 call. Status: built on the branch `feat/gemini-4`, not yet merged or released. The live
+      Gemini 4 call. Status: released as `v6.9.0` on 2026-12-06 (PR #67, closes #65). The live
       tests pass (see below). `PLAN-gemini-4.md` has the facts and `PLAN-6.9.0.md` has the
       build steps.
       1. Constants for `gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-4-argon` and `gemini-4-neon`,
@@ -881,6 +881,11 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       was `UrlContext_ReturnsUrlRetrievalMetadata`. It passed when we ran it alone (run 47658025187),
       and it has failed on an unchanged `master` before, so we treat it as flaky. A Word file sent
       through the library used 590 prompt tokens, and an Excel file used 107.
+
+      After the release we downloaded `6.9.0` from nuget.org. It holds `net8.0`, `net9.0` and
+      `netstandard2.0` with XML docs, and all four Gemini 4 model IDs are in each library. A new console
+      project restored it, and it printed `gemini-4-neon`, `xhigh` and the Word MIME type, and it read
+      `Store = false` back.
 
       We did not verify: the prices against a bill (the 2026-12-01 schedule comes from Google's pages),
       `minimal` on Argon, the `.avi` type, and the Office types other than Word and Excel.

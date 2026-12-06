@@ -1,11 +1,12 @@
 # Plan: Gemini 4 and the next releases (6.9.0 onward)
 
-Status, 2026-12-06: built on the branch `feat/gemini-4`, ready for the 6.9.0 pull request. `6.8.1`
-shipped on 2026-11-16. The branch adds the four Gemini 4 models, their governor prices,
+Status, 2026-12-06: `6.9.0` is released (PR #67, tag `v6.9.0`, nuget.org). `6.8.1` shipped on
+2026-11-16. `6.9.0` adds the four Gemini 4 models, their governor prices,
 `GeminiRequestOptions.Store`, 17 MIME mappings, the Office live tests and the Neon live tests. Unit
-tests pass on all three targets. Live results are pending for Neon and for the Office files. Section
-9 lists what is still open. Every fact below was checked on 2026-11-16 or 2026-11-18 against Google's raw
-pages, Microsoft's release metadata, NuGet, or a live call.
+tests pass on all three targets. The live tests pass, including Neon and the Word and Excel files.
+Section 9 lists what is still open. Every fact below was checked on 2026-11-16 or 2026-11-18 against
+Google's raw pages, Microsoft's release metadata, NuGet, or a live call. Where a row says otherwise, it
+has its own date.
 
 This plan replaces section 9 of `PLAN-gemini-landscape-2026-11.md` from step 2 on. Where the two
 differ, this file is newer.
@@ -15,7 +16,7 @@ differ, this file is newer.
 | Date | What happens | Library status |
 |---|---|---|
 | 10 Nov 2026 (passed) | .NET 8 and .NET 9 reached end of support. .NET 10 (LTS) and .NET 11 (STS) are current, both until 14 Nov 2028. | The library targets `net8.0`, `net9.0` and `netstandard2.0`. It still works on .NET 10 and 11. See section 6.8. |
-| 1 Dec 2026, 00:00 UTC | Gemini 4 Carbon and Argon double in price: $4 input, $20 output, $0.20 cached. | Not handled. The governor has no Gemini 4 prices. **This drives 6.9.0.** |
+| 1 Dec 2026, 00:00 UTC | Gemini 4 Carbon and Argon double in price: $4 input, $20 output, $0.20 cached. | Handled in 6.9.0, released on 2026-12-06. Until then, the governor did not count Gemini 4 calls. |
 | 1 Dec 2026 | `gemini-2.5-pro` and `gemini-2.5-flash` route to 3.8 Flash and 3.5 Flash-Lite. | Handled in 6.8.1. |
 | 18 Dec 2026 | The three old TTS models shut down. | Handled in 6.8.0 and 6.8.1. |
 | 1 Jan 2027 | 3.6 Flash, 3.8 Flash and the 3.8 TTS models lose their introductory price. 3.8 Flash then costs the same per token as Hydrogen. | Handled in 6.8.0. It also reopens the default-model decision (section 8). |
@@ -93,7 +94,7 @@ differ, this file is newer.
 | Continuation, Carbon | Inconclusive. The model refused the prompt after 1,006 tokens. |
 | `minimal` on Argon | Not tested. Google's thinking page says "Not supported on Gemini 4 models". Added 2026-11-18 while building 6.9.0. |
 | How Gemini 4 reads an unsliced Office file | Not a live probe. Google's document page, read 2026-11-18, says: `.docx`, `.dotx`, `.odt`, `.pptx`, `.doc`, `.ppt`, `.odp` become page or slide images (about 560 tokens a page). `.xlsx`, `.xls`, `.ods` become all sheets with values, formulas and sheet names. Gemini 3 reads `.docx`, `.dotx`, `.odt`, `.pptx` as extracted text, `.doc`, `.ppt`, `.odp` as images, `.xlsx` and `.xls` as CSV with values only, and `.ods` like Gemini 4. Added 2026-11-18. |
-| `gemini-4-neon` | Not in this run. Google released it on 2026-11-18, after run 43819638043. We found it through the drift report on 2026-11-23, five days later. The library now knows the model, its flat price and its live tests. Live results are pending. |
+| `gemini-4-neon` | Not in this run. Google released it on 2026-11-18, after run 43819638043. We found it through the drift report on 2026-11-23, five days later. The library now knows the model, its flat price and its live tests. Live results, 2026-12-06 (run 47656145149): `Neon_Answers`, `ThinkingLevelXHigh_OnNeon_Succeeds` and `CostGovernor_PricesARealNeonCall_FromGooglesUsage` all passed. |
 
 ## 5. Corrections
 
@@ -137,16 +138,18 @@ differ, this file is newer.
 
 ## 7. Release plan
 
-### 6.9.0: Gemini 4 and storage opt-out (ship by 25 Nov)
+### 6.9.0: Gemini 4 and storage opt-out (released 2026-12-06)
 
-Status, 2026-12-06: built on the branch `feat/gemini-4` (steps 1 to 9 of `PLAN-6.9.0.md`, plus Neon
-and the Argon retirement). Unit tests pass. The live tests pass now. Run 44365964065 on 2026-11-18
-failed all 10 tests with HTTP 402 ("Your prepayment credits are depleted"). The maintainer added
-credit. Then run 47656145149 passed 15 of 15 (Gemini 4 and Office files), and run 47656299465 passed
-87 of 93 tests in the full paid suite, with 5 skips. The one failure, `UrlContext`, passed when we
-ran it alone (run 47658025187). The PR is not open yet.
+Status, 2026-12-06: released. The work covered steps 1 to 9 of `PLAN-6.9.0.md`, plus Neon and the
+Argon retirement. Run 44365964065 on 2026-11-18 failed all 10 tests with HTTP 402 ("Your prepayment
+credits are depleted"). The maintainer added credit. Then run 47656145149 passed 15 of 15 (Gemini 4
+and Office files), and run 47656299465 passed 87 of 93 tests in the full paid suite, with 5 skips.
+The one failure, `UrlContext`, passed when we ran it alone (run 47658025187). PR #67 merged, the tag
+`v6.9.0` went out, and we downloaded the package from nuget.org and checked it.
 
-Goal: correct budgets before Carbon and Argon double on 1 Dec. Users need a few days to upgrade.
+Goal: correct budgets before Carbon and Argon double on 1 Dec. Users need a few days to upgrade. The
+release came on 6 Dec, five days after the price change. The main cause was that the billed key ran
+out of credit, so the live tests could not run. Neon, found on 23 Nov, added more work.
 
 1. Constants for the four models. `ThinkingLevels.XHigh`, documented as Hydrogen and Neon only. Add
    the four to `ContentGenerationModels`.
@@ -204,8 +207,8 @@ Vertex).
 
 - A real `CONTINUATION` hop. The first probe prompt was refused. A run that produces more than 32K
   tokens costs up to $0.70 on Carbon before 1 Dec, about twice that after.
-- Whether `store: false` is accepted on `generateContent` in practice. The discovery document has the
-  field. 6.9.0 tests it live.
+- `store: false` is accepted on `generateContent` in practice. Closed on 2026-12-06:
+  `StoreFalse_OnHydrogen_IsAccepted_AndReturnsText` passed (run 47649010613).
 - The exact token savings of slicing. 6.10.0 measures it.
 - Drift review, 2026-12-06, discovery revision 20261204. No item below needs code in 6.9.0.
 - The `gemini-4-neon` and `genie-4` rows are release listings, not retirements. Google lists no
