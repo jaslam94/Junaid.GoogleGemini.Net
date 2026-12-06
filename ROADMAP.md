@@ -825,10 +825,10 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       and the first scheduled run of the new drift workflow on GitHub. We ran its logic and its YAML
       locally, and we ran the script against Google's live pages. It reported no drift.
 - [x] Gemini 4 and the storage opt-out (`6.9.0`): Google shipped three Gemini 4 models in October
-      and a fourth, Neon, on 2026-11-18. Carbon and Argon double in price at 00:00 UTC on 2026-12-01.
+      and a fourth, Neon, on 2026-11-18. Carbon and Argon doubled in price at 00:00 UTC on 2026-12-01.
       Before this release, a cost budget did not count a
       Gemini 4 call. Status: built on the branch `feat/gemini-4`, not yet merged or released. The live
-      tests have not passed yet (see below). `PLAN-gemini-4.md` has the facts and `PLAN-6.9.0.md` has the
+      tests pass (see below). `PLAN-gemini-4.md` has the facts and `PLAN-6.9.0.md` has the
       build steps.
       1. Constants for `gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-4-argon` and `gemini-4-neon`,
          and `ThinkingLevels.XHigh`. `ContentGenerationModels` lists Hydrogen, Carbon and Neon. Google
@@ -871,13 +871,19 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       removed each of the five `Store` copy lines in turn, and a test failed every time. The package
       is version 6.9.0 and holds `net8.0`, `net9.0` and `netstandard2.0` with XML docs.
 
-      We did not verify: live behavior. On 2026-11-18 we ran the new `Gemini4BehaviorLiveTests` on
-      GitHub (run 44365964065). All 10 tests failed with HTTP 402: "Your prepayment credits are
-      depleted." That is a billing state of the key and not a library fault, but it means that no
-      live check has passed yet. That includes the check that the governor records the price that
-      Google's own usage numbers imply. We also did not verify: the 2026-12-01 price change (the date
-      is in the future, and the schedule comes from Google's pages and not from a bill), `minimal` on
-      Argon, the `.avi` type, and an Office file sent through the library.
+      Live results. On 2026-11-18 the first live run failed all 10 tests with HTTP 402, because the
+      prepaid credit of the key was used up (run 44365964065). That was a billing state and not a
+      library fault. We added credit, and on 2026-12-06 the tests ran again on GitHub, one run at a time.
+      The `Gemini4BehaviorLiveTests` passed 10 of 10 (run 47649010613). With Neon and the Office
+      tests added, the filtered run passed 15 of 15 (run 47656145149). That includes the checks that
+      the governor records the price that Google's own usage numbers imply, for Hydrogen, Carbon and
+      Neon. The full paid suite passed 87 of 93 tests, with 5 skipped (run 47656299465). The one failure
+      was `UrlContext_ReturnsUrlRetrievalMetadata`. It passed when we ran it alone (run 47658025187),
+      and it has failed on an unchanged `master` before, so we treat it as flaky. A Word file sent
+      through the library used 590 prompt tokens, and an Excel file used 107.
+
+      We did not verify: the prices against a bill (the 2026-12-01 schedule comes from Google's pages),
+      `minimal` on Argon, the `.avi` type, and the Office types other than Word and Excel.
 ---
 
 ## Success metrics

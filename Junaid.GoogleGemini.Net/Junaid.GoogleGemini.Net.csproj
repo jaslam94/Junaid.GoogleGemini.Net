@@ -39,8 +39,8 @@
 			per million tokens. Carbon and Argon cost $2.00, $10.00 and $0.10 until November 30, 2026.
 			From December 1, 2026 they cost $4.00, $20.00 and $0.20. The governor switches at 00:00
 			UTC. Google gives no time zone. The change raises the price, so the earliest hour is the
-			safe choice for a budget. Update the package before December 1 if you run Carbon or Argon
-			under a budget. Neon costs $3.00 in, $15.00 out and $0.15 cached, with no change on
+			safe choice for a budget. The price change took effect on December 1. Update the package if
+			you run Carbon or Argon under a budget. Neon costs $3.00 in, $15.00 out and $0.15 cached, with no change on
 			December 1.
 			(3) New option GeminiRequestOptions.Store. Since October 26, 2026, Google stores
 			generateContent requests by default for new paid projects. Set Store = false to opt a
@@ -48,12 +48,13 @@
 			(4) FileUtilities.GetMimeType maps 17 more extensions: .docx, .doc, .dotx, .odt, .pptx,
 			.ppt, .odp, .xlsx, .xls, .ods, .aiff, .ogg, .mpeg, .mpg, .flv, .wmv and .3gp. The values
 			for .avi and .mp3 do not change.
-			We did not verify: the December 1 price change (the date is in the future, and the schedule
-			comes from Google's pages and not from a bill), minimal on Argon, the video/x-msvideo type
-			for .avi (Google lists video/avi), and the Office types against the API (we did not send an
-			Office file through the library). The new live tests ran on GitHub on 2026-11-18. Every
-			call returned HTTP 402 because the prepaid credit of the project was used up, so those
-			tests have not passed yet.
+			Live results, 2026-12-06: the Gemini 4 and Office tests passed on GitHub (run 47656145149,
+			15 of 15). The full paid suite passed 87 of 93 tests (run 47656299465, 5 skipped). One test
+			failed, UrlContext_ReturnsUrlRetrievalMetadata. It passed when we ran it alone (run
+			47658025187), and it has failed on an unchanged master before. We treat it as flaky. A Word
+			file used 590 prompt tokens and an Excel file used 107.
+			We did not verify: the prices against a bill (the December 1 schedule comes from Google's
+			pages), minimal on Argon, and the video/x-msvideo type for .avi (Google lists video/avi).
 			6.8.1: a maintenance release. A review of Google's pages on 2026-11-15 found dates and
 			limits that were out of date. There are no breaking changes to compiled code. One thing
 			needs your attention: the constants named in (3) now cause a compiler warning (CS0618),

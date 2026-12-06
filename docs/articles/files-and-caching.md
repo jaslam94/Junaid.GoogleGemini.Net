@@ -125,8 +125,10 @@ var contents = new List<Content>
 var response = await gemini.ChatAsync(contents);
 ```
 
-We took the MIME strings and the behavior below from Google's document page (read on 2026-11-18). We
-have not sent an Office file through the library yet.
+We took the MIME strings and the behavior below from Google's document page (read on 2026-11-18).
+On 2026-12-06 we sent a Word file and an Excel file through the library to `gemini-4-hydrogen`. Both
+came back with the right codeword (run 47656145149). The Word file used 590 prompt tokens and the
+Excel file used 107. We have not tested the other Office types live.
 
 - **Word and PowerPoint files.** Gemini 4 reads an unsliced `.docx`, `.dotx`, `.odt`, `.pptx`, `.doc`,
   `.ppt` or `.odp` file as page or slide images. Google counts about 560 tokens a page. Gemini 3

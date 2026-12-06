@@ -139,9 +139,12 @@ differ, this file is newer.
 
 ### 6.9.0: Gemini 4 and storage opt-out (ship by 25 Nov)
 
-Status, 2026-11-18: built on the branch `feat/gemini-4` (steps 1 to 9 of `PLAN-6.9.0.md`). Unit tests
-pass. The live tests have not passed yet. Run 44365964065 failed all 10 new tests with HTTP 402
-("Your prepayment credits are depleted"), which is a billing state of the key. The PR is not open yet.
+Status, 2026-12-06: built on the branch `feat/gemini-4` (steps 1 to 9 of `PLAN-6.9.0.md`, plus Neon
+and the Argon retirement). Unit tests pass. The live tests pass now. Run 44365964065 on 2026-11-18
+failed all 10 tests with HTTP 402 ("Your prepayment credits are depleted"). The maintainer added
+credit. Then run 47656145149 passed 15 of 15 (Gemini 4 and Office files), and run 47656299465 passed
+87 of 93 tests in the full paid suite, with 5 skips. The one failure, `UrlContext`, passed when we
+ran it alone (run 47658025187). The PR is not open yet.
 
 Goal: correct budgets before Carbon and Argon double on 1 Dec. Users need a few days to upgrade.
 
