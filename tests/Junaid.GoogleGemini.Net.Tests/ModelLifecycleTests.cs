@@ -65,6 +65,7 @@ public class ModelLifecycleTests
     [InlineData("Gemini25FlashTts", "gemini-2.5-flash-preview-tts")]
     [InlineData("Gemini25ProTts", "gemini-2.5-pro-preview-tts")]
     [InlineData("Gemini31FlashTts", "gemini-3.1-flash-tts-preview")]
+    [InlineData("Gemini4Argon", "gemini-4-argon")]
     public void TheModelIds_AreUnchanged(string constant, string expected)
     {
         // Marking a constant obsolete must not change its value. Callers who still pass it need the
@@ -83,11 +84,52 @@ public class ModelLifecycleTests
         Assert.Contains("gemini-embedding-001", GeminiConstants.Models.EmbeddingModels);
     }
 
+    [Theory]
+    [InlineData("Gemini4Hydrogen", "gemini-4-hydrogen")]
+    [InlineData("Gemini4Carbon", "gemini-4-carbon")]
+    [InlineData("Gemini4Neon", "gemini-4-neon")]
+    public void TheGemini4ModelIds_MatchGoogle_AndAreListed(string constant, string expected)
+    {
+        var value = typeof(GeminiConstants.Models).GetField(constant, BindingFlags.Public | BindingFlags.Static)!.GetRawConstantValue();
+
+        Assert.Equal(expected, value);
+        Assert.Contains(expected, GeminiConstants.Models.ContentGenerationModels);
+        Assert.Null(ObsoleteMessage(constant));
+    }
+
+    [Fact]
+    public void Gemini4Argon_IsObsolete_AndNamesTheRoutingDateAndTarget()
+    {
+        // Google retires gemini-4-argon on 2026-12-15 and routes it to gemini-4-carbon.
+        var message = ObsoleteMessage("Gemini4Argon");
+
+        Assert.NotNull(message);
+        Assert.Contains("2026-12-15", message);
+        Assert.Contains("gemini-4-carbon", message);
+        Assert.DoesNotContain("gemini-4-argon", GeminiConstants.Models.ContentGenerationModels);
+    }
+
+    [Fact]
+    public void TheDefaultModel_StaysGemini38Flash()
+    {
+        // Google recommends Hydrogen now, but the default changes only with measured costs (PLAN-gemini-4.md).
+        Assert.Equal("gemini-3.8-flash", GeminiConstants.Defaults.Model);
+        Assert.Equal("gemini-3.8-flash", GeminiConstants.Models.Recommended);
+        Assert.Equal("gemini-3.5-flash-lite", GeminiConstants.Models.Fastest);
+    }
+
+    [Fact]
+    public void ThinkingLevels_IncludeXHigh_WithTheValueGoogleExpects()
+    {
+        Assert.Equal("xhigh", GeminiConstants.ThinkingLevels.XHigh);
+    }
+
     [Fact]
     public void ContentGenerationModels_DoesNotListTheModelsThatGoogleRoutesAway()
     {
         Assert.DoesNotContain("gemini-2.5-pro", GeminiConstants.Models.ContentGenerationModels);
         Assert.DoesNotContain("gemini-2.5-flash", GeminiConstants.Models.ContentGenerationModels);
+        Assert.DoesNotContain("gemini-4-argon", GeminiConstants.Models.ContentGenerationModels);
         Assert.Contains("gemini-3.8-flash", GeminiConstants.Models.ContentGenerationModels);
         Assert.Contains("gemini-3.5-flash-lite", GeminiConstants.Models.ContentGenerationModels);
     }

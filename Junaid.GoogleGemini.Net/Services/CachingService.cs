@@ -27,7 +27,7 @@ namespace Junaid.GoogleGemini.Net.Services
             if (content is null) throw new ArgumentNullException(nameof(content));
             if (string.IsNullOrWhiteSpace(content.Model))
             {
-                throw new ArgumentException("CachedContent.Model is required (e.g. 'models/gemini-2.5-flash').", nameof(content));
+                throw new ArgumentException("CachedContent.Model is required (e.g. 'models/gemini-3.8-flash').", nameof(content));
             }
 
             return _client.PostAsync<CachedContent, CachedContent>("cachedContents", content, cancellationToken);

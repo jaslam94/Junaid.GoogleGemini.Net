@@ -55,4 +55,16 @@
     <Using Include="System.Net.Http" />
   </ItemGroup>
 
+  <!--
+    The live Office tests build their files with this helper. Compile the same file here so the unit
+    suite can prove the zip parts are valid without a live call. The integration tests target net9.0
+    only, so the net48 target leaves this out.
+  -->
+  <ItemGroup Condition="'$(TargetFramework)' != 'net48'">
+    <Compile Include="..\Junaid.GoogleGemini.Net.IntegrationTests\OfficeFixtures.cs" Link="OfficeFixtures.cs" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
+    <Compile Remove="OfficeFixturesTests.cs" />
+  </ItemGroup>
+
 </Project>

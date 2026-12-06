@@ -32,7 +32,50 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
         /// </summary>
         public static class Models
         {
-            // Gemini 3 family (current). These names are informational; model names are not validated
+            // Gemini 4 family. These names are informational, like the rest of this class.
+            /// <summary>
+            /// The fast, everyday Gemini 4 model, and the one Google now recommends as a default. It has a
+            /// free tier and a paid tier. It thinks at <c>high</c> by default, so a call can use more tokens
+            /// than the same call on <see cref="Gemini38Flash"/>. It accepts the thinking levels low,
+            /// medium, high and xhigh (see <see cref="ThinkingLevels.XHigh"/>), and returns HTTP 400 for
+            /// minimal (live-verified, 2026-11-16). It ignores temperature, topP and topK. Explicit caching
+            /// is not supported. Implicit caching works for prompts of 4,096 tokens or more.
+            /// </summary>
+            public const string Gemini4Hydrogen = "gemini-4-hydrogen";
+            /// <summary>
+            /// The most capable Gemini 4 model, for complex coding, math and long agent runs. It has no
+            /// free tier. It thinks at <c>medium</c> by default. It accepts the thinking levels low,
+            /// medium and high, and returns HTTP 400 for minimal and for xhigh (live-verified,
+            /// 2026-11-16). Explicit caching is not supported. Implicit caching works for prompts of 4,096
+            /// tokens or more. The price doubles at 00:00 UTC on December 1, 2026.
+            /// </summary>
+            public const string Gemini4Carbon = "gemini-4-carbon";
+            /// <summary>
+            /// Deprecated by Google. From December 15, 2026 Google routes every request for this model to
+            /// <see cref="Gemini4Carbon"/> and bills it at that model's rates. Use
+            /// <see cref="Gemini4Carbon"/>, or <see cref="Gemini4Neon"/> for faster responses.
+            /// The efficient Gemini 4 reasoning model. Google says it answers faster and uses fewer tokens
+            /// per turn than <see cref="Gemini4Carbon"/>. It has no free tier. It thinks at
+            /// <c>medium</c> by default. It accepts the thinking levels low, medium and high, and returns
+            /// HTTP 400 for xhigh (live-verified, 2026-11-16). Google says no Gemini 4 model supports
+            /// minimal. We did not test minimal on this model. Explicit caching is not supported.
+            /// Implicit caching works for prompts of 4,096 tokens or more. The price doubles at 00:00 UTC
+            /// on December 1, 2026.
+            /// </summary>
+            [Obsolete("Google deprecated gemini-4-argon. From 2026-12-15 it routes to gemini-4-carbon and bills at that model's rates. Use Models.Gemini4Carbon, or Models.Gemini4Neon for faster responses.")]
+            public const string Gemini4Argon = "gemini-4-argon";
+            /// <summary>
+            /// GA (November 18, 2026): the newest Gemini 4 model. It brings frontier-level intelligence
+            /// with fast end-to-end task completion for software engineering, knowledge work and science.
+            /// It has no free tier. It thinks at <c>high</c> by default, and it accepts the thinking levels
+            /// low, medium, high and xhigh (see <see cref="ThinkingLevels.XHigh"/>). It takes text, image,
+            /// video, audio and documents, and returns text. Explicit caching is not supported. Implicit
+            /// caching works for prompts of 4,096 tokens or more. Its price is flat: it does not change on
+            /// December 1, 2026 (checked on 2026-12-06).
+            /// </summary>
+            public const string Gemini4Neon = "gemini-4-neon";
+
+            // Gemini 3 family. These names are informational; model names are not validated
             // against any allow-list, so newer models work without a library update.
             /// <summary>
             /// GA (September 2, 2026), the most capable Flash model: "engineered for long-horizon
@@ -190,6 +233,9 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             /// <summary>A non-exhaustive list of common content-generation models (informational).</summary>
             public static readonly string[] ContentGenerationModels =
             {
+                Gemini4Hydrogen,
+                Gemini4Carbon,
+                Gemini4Neon,
                 Gemini38Flash,
                 Gemini36Flash,
                 Gemini31Pro,
@@ -460,15 +506,26 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
         /// <c>gemini-nano-banana-2.1</c> accepts minimal, medium and high. To cut thinking on
         /// <c>gemini-3.8-flash</c>, <c>GeminiRequestOptions.ThinkingBudget = 0</c> was accepted (HTTP 200)
         /// and usually produced no thought tokens, but one call in eight still thought. Google's docs do not
-        /// describe that, so treat it as observed behavior, not a guarantee.
+        /// describe that, so treat it as observed behavior, not a guarantee. All four Gemini 4 models
+        /// (<c>gemini-4-hydrogen</c>, <c>gemini-4-carbon</c>, <c>gemini-4-argon</c> and
+        /// <c>gemini-4-neon</c>) do not support <see cref="Minimal"/>, says Google.
+        /// <c>gemini-4-hydrogen</c> and <c>gemini-4-carbon</c> returned HTTP 400 for it in live tests on
+        /// 2026-11-16. We did not test <c>gemini-4-argon</c> or <c>gemini-4-neon</c>. Google says
+        /// <c>gemini-4-neon</c> and <c>gemini-4-hydrogen</c> accept <see cref="XHigh"/>.
         /// </summary>
         public static class ThinkingLevels
         {
-            /// <summary>Not supported by <c>gemini-3.8-flash</c> (HTTP 400).</summary>
+            /// <summary>Not supported by <c>gemini-3.8-flash</c> or by the Gemini 4 models (HTTP 400).</summary>
             public const string Minimal = "minimal";
             public const string Low = "low";
             public const string Medium = "medium";
             public const string High = "high";
+            /// <summary>
+            /// <c>gemini-4-neon</c> and <c>gemini-4-hydrogen</c> accept this level.
+            /// <c>gemini-4-carbon</c> and <c>gemini-4-argon</c> return HTTP 400 (live-verified for
+            /// Carbon and Argon on 2026-11-16).
+            /// </summary>
+            public const string XHigh = "xhigh";
         }
 
         /// <summary>

@@ -75,8 +75,10 @@ namespace Junaid.GoogleGemini.Net.Models.Requests
 
         /// <summary>
         /// Reasoning depth for Gemini 3+ (see <c>GeminiConstants.ThinkingLevels</c>): "minimal", "low",
-        /// "medium", or "high". Mutually exclusive with <see cref="ThinkingBudget"/>. Not every model
-        /// accepts every level. <c>gemini-3.8-flash</c> returns HTTP 400 for "minimal".
+        /// "medium", "high", or "xhigh". Mutually exclusive with <see cref="ThinkingBudget"/>. Not every
+        /// model accepts every level. <c>gemini-3.8-flash</c> and the Gemini 4 models return HTTP 400 for
+        /// "minimal". <c>gemini-4-neon</c> and <c>gemini-4-hydrogen</c> accept "xhigh". <c>gemini-4-carbon</c>
+        /// and <c>gemini-4-argon</c> return HTTP 400 for it.
         /// </summary>
         public string? ThinkingLevel { get; set; }
 
@@ -117,6 +119,14 @@ namespace Junaid.GoogleGemini.Net.Models.Requests
         /// Name of a cached-content resource (e.g. <c>cachedContents/abc</c>) to reuse for this request.
         /// </summary>
         public string? CachedContent { get; set; }
+
+        /// <summary>
+        /// Whether Google may store this request and its response. <c>null</c> (the default) sends
+        /// nothing, so the project setting applies. <c>false</c> opts this request out. <c>true</c>
+        /// opts it in. Since 2026-10-26, Google stores <c>generateContent</c> requests by default for
+        /// new paid projects, so set <c>false</c> on each request that must stay out of Google's logs.
+        /// </summary>
+        public bool? Store { get; set; }
 
         /// <summary>
         /// Output modalities to request (see <c>GeminiConstants.ResponseModalities</c>). Set by
@@ -306,6 +316,7 @@ namespace Junaid.GoogleGemini.Net.Models.Requests
             EnableUrlContext = EnableUrlContext,
             EnableCodeExecution = EnableCodeExecution,
             CachedContent = CachedContent,
+            Store = Store,
             ResponseModalities = ResponseModalities,
             ImageAspectRatio = ImageAspectRatio,
             ImageSize = ImageSize,

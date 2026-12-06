@@ -824,6 +824,66 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       the schedule comes from Google's pages and not from a bill), the three skipped test groups above,
       and the first scheduled run of the new drift workflow on GitHub. We ran its logic and its YAML
       locally, and we ran the script against Google's live pages. It reported no drift.
+- [x] Gemini 4 and the storage opt-out (`6.9.0`): Google shipped three Gemini 4 models in October
+      and a fourth, Neon, on 2026-11-18. Carbon and Argon doubled in price at 00:00 UTC on 2026-12-01.
+      Before this release, a cost budget did not count a
+      Gemini 4 call. Status: built on the branch `feat/gemini-4`, not yet merged or released. The live
+      tests pass (see below). `PLAN-gemini-4.md` has the facts and `PLAN-6.9.0.md` has the
+      build steps.
+      1. Constants for `gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-4-argon` and `gemini-4-neon`,
+         and `ThinkingLevels.XHigh`. `ContentGenerationModels` lists Hydrogen, Carbon and Neon. Google
+         retires Argon on 2026-12-15 and routes it to Carbon, so its constant is `[Obsolete]` and it is
+         not in the list. Hydrogen and Neon accept `xhigh`. The default
+         model stays `gemini-3.8-flash`. Google now recommends Hydrogen. But Hydrogen thinks at `high` by
+         default, so a call can use more tokens, and its input and output tokens cost twice as much until 2027-01-01.
+         The default changes in `6.11.0`, after the same prompts run on both models.
+      2. Governor prices. Hydrogen has one rate. Carbon and Argon switch at 00:00 UTC on 2026-12-01.
+         Google gives no time zone. This change raises the price, so the earliest plausible hour never
+         undercounts a budget. The 2.5 Pro route lowers a price and uses 08:00 UTC. None of the four
+         models has a high-volume tier. Neon costs $3.00 in, $15.00 out and $0.15 cached, with no
+         change on 2026-12-01. We read the Gemini 4 sections of Google's pricing page on
+         2026-11-18, and Neon again on 2026-12-06. Every rate matched.
+      3. `GeminiRequestOptions.Store` (nullable). Since 2026-10-26, Google stores `generateContent`
+         requests by default for new paid projects. `Store = false` opts a request out. The value
+         must be copied in five places: four methods in `RequestFactory` and `Clone()`. Missing one
+         would drop the opt-out on that path with no error. So each copy line has a test.
+         The `ContentRequestBuilder` also builds a request, but it takes no options and has no
+         `CachedContent` either, so `Store` does not apply to it.
+      4. `FileUtilities.GetMimeType` maps ten Office and OpenDocument types and seven audio and video
+         types. Before, it returned `application/octet-stream` for the Office types. This is a behavior
+         change for callers that relied on that value. `.avi` and `.mp3` keep their values. Google's
+         video page lists `video/avi` for `.avi`, and nobody has tested which string Google accepts.
+      5. The docs describe Gemini 4 (README, cost governance, files and caching, resilience).
+         Google's document page reads an unsliced spreadsheet differently from a Word or PowerPoint
+         file on Gemini 4, and `PLAN-gemini-4.md` section 4 records that. The plan had said that
+         `minimal` was tested live on all three models. It was tested on Hydrogen and Carbon, so the
+         code comments and the README say that.
+      6. The drift snapshots moved to discovery revision 20261118. That revision adds one item
+         beyond issue #65: `POST v1beta/{+name}/auth_tokens`, for the Live API. The library has no Live
+         API client, so no code change follows. The slicing fields from #65 come in `6.10.0`.
+      Follow-up, not in this release: `Store` in the `IChatClient` adapter. It would change the
+      `Extensions.AI` package and its version.
+
+      Verified: the build has 0 warnings, rebuilt from scratch. The unit suite has 70 new tests. It
+      passes on `net9.0` (394 tests), `net48` (388) and `net8.0` (394, on the .NET 9 runtime through
+      roll-forward). The Testing package has 6. We mutation-checked the new tests. We changed each
+      governor rate and the switch time one at a time (12 changes), and a test failed every time. We
+      removed each of the five `Store` copy lines in turn, and a test failed every time. The package
+      is version 6.9.0 and holds `net8.0`, `net9.0` and `netstandard2.0` with XML docs.
+
+      Live results. On 2026-11-18 the first live run failed all 10 tests with HTTP 402, because the
+      prepaid credit of the key was used up (run 44365964065). That was a billing state and not a
+      library fault. We added credit, and on 2026-12-06 the tests ran again on GitHub, one run at a time.
+      The `Gemini4BehaviorLiveTests` passed 10 of 10 (run 47649010613). With Neon and the Office
+      tests added, the filtered run passed 15 of 15 (run 47656145149). That includes the checks that
+      the governor records the price that Google's own usage numbers imply, for Hydrogen, Carbon and
+      Neon. The full paid suite passed 87 of 93 tests, with 5 skipped (run 47656299465). The one failure
+      was `UrlContext_ReturnsUrlRetrievalMetadata`. It passed when we ran it alone (run 47658025187),
+      and it has failed on an unchanged `master` before, so we treat it as flaky. A Word file sent
+      through the library used 590 prompt tokens, and an Excel file used 107.
+
+      We did not verify: the prices against a bill (the 2026-12-01 schedule comes from Google's pages),
+      `minimal` on Argon, the `.avi` type, and the Office types other than Word and Excel.
 ---
 
 ## Success metrics

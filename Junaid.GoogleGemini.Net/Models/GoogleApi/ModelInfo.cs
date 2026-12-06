@@ -5,7 +5,7 @@ namespace Junaid.GoogleGemini.Net.Models.GoogleApi;
 /// <summary>Metadata describing a Gemini model, as returned by <c>models.get</c> / <c>models.list</c>.</summary>
 public class ModelInfo
 {
-    /// <summary>Resource name, e.g. <c>models/gemini-2.5-pro</c>.</summary>
+    /// <summary>Resource name, e.g. <c>models/gemini-3.8-flash</c>.</summary>
     [JsonPropertyName("name")]
     public string? Name { get; set; }
 
