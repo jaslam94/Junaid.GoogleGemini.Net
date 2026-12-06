@@ -515,6 +515,29 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             public const string Retired = "RETIRED";
         }
 
+        /// <summary>Values for <c>TranscriptionOptions.Mode</c>.</summary>
+        public static class TranscriptionModes
+        {
+            /// <summary>Lets the model edit the transcript, for example with <c>SourceText</c>.</summary>
+            public const string Smart = "smart";
+
+            /// <summary>A literal transcript with no edits.</summary>
+            public const string Verbatim = "verbatim";
+        }
+
+        /// <summary>Values for <c>SpeechConfig.textNormalization</c>.</summary>
+        public static class TextNormalizations
+        {
+            /// <summary>Live-verified on 2026-12-06 on <c>gemini-3.8-flash-tts</c>.</summary>
+            public const string Auto = "AUTO";
+
+            /// <summary>Returned HTTP 400 on <c>gemini-3.8-flash-tts</c> on 2026-12-06. Try your model.</summary>
+            public const string Enabled = "ENABLED";
+
+            /// <summary>Returned HTTP 400 on <c>gemini-3.8-flash-tts</c> on 2026-12-06. Try your model.</summary>
+            public const string Disabled = "DISABLED";
+        }
+
         /// <summary>
         /// Thinking levels for Gemini 3+ (<c>thinkingConfig.thinkingLevel</c>). Controls reasoning depth.
         /// Not every model accepts every level. Live-verified on 2026-10-10: <c>gemini-3.8-flash</c>

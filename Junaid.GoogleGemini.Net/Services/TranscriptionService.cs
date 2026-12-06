@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
+using System.Text.Json.Nodes;
 using Junaid.GoogleGemini.Net.Infrastructure.Interfaces;
 using Junaid.GoogleGemini.Net.Infrastructure.Utilities;
 using Junaid.GoogleGemini.Net.Models.GoogleApi;
@@ -117,8 +118,19 @@ public class TranscriptionService : ITranscriptionService
         ValidationUtilities.ValidateModelName(options.Model);
 
         TranscriptionConfig? transcriptionConfig = null;
+        JsonNode? mode = options.SourceText is not null
+            ? new JsonObject
+            {
+                ["type"] = options.Mode ?? GeminiConstants.TranscriptionModes.Smart,
+                ["source_text"] = options.SourceText,
+            }
+            : options.Mode is null
+                ? null
+                : JsonValue.Create(options.Mode);
+
         if (options.LanguageCodes is { Count: > 0 } || options.CustomVocabulary is { Count: > 0 } ||
-            options.DiarizationMode is not null || options.TimestampGranularities is { Count: > 0 })
+            options.DiarizationMode is not null || options.TimestampGranularities is { Count: > 0 } ||
+            mode is not null)
         {
             transcriptionConfig = new TranscriptionConfig
             {
@@ -126,6 +138,7 @@ public class TranscriptionService : ITranscriptionService
                 CustomVocabulary = options.CustomVocabulary?.ToList(),
                 DiarizationMode = options.DiarizationMode,
                 TimestampGranularities = options.TimestampGranularities?.ToList(),
+                Mode = mode,
             };
         }
 

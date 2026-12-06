@@ -196,12 +196,14 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Factories
         private static SpeechConfig? BuildSpeechConfig(GeminiRequestOptions options)
         {
             var languageCode = string.IsNullOrWhiteSpace(options.SpeechLanguageCode) ? null : options.SpeechLanguageCode;
+            var textNormalization = string.IsNullOrWhiteSpace(options.TextNormalization) ? null : options.TextNormalization;
 
             if (options.SpeakerVoices is { Count: > 0 })
             {
                 return new SpeechConfig
                 {
                     LanguageCode = languageCode,
+                    TextNormalization = textNormalization,
                     MultiSpeakerVoiceConfig = new MultiSpeakerVoiceConfig
                     {
                         SpeakerVoiceConfigs = options.SpeakerVoices
@@ -220,11 +222,14 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Factories
                 return new SpeechConfig
                 {
                     LanguageCode = languageCode,
+                    TextNormalization = textNormalization,
                     VoiceConfig = CreateVoiceConfig(options.VoiceName)
                 };
             }
 
-            return languageCode is null ? null : new SpeechConfig { LanguageCode = languageCode };
+            return languageCode is null && textNormalization is null
+                ? null
+                : new SpeechConfig { LanguageCode = languageCode, TextNormalization = textNormalization };
         }
 
         /// <summary>

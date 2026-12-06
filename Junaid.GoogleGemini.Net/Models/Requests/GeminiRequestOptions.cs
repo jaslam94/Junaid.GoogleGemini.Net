@@ -207,6 +207,14 @@ namespace Junaid.GoogleGemini.Net.Models.Requests
         public string? SpeechLanguageCode { get; set; }
 
         /// <summary>
+        /// How a TTS model reads numbers, dates and similar text. One of the
+        /// <c>GeminiConstants.TextNormalizations</c> values. Live-verified on 2026-12-06:
+        /// <c>AUTO</c> worked on <c>gemini-3.8-flash-tts</c>, while <c>ENABLED</c> and
+        /// <c>DISABLED</c> returned HTTP 400 on that model. The library does not validate the value.
+        /// </summary>
+        public string? TextNormalization { get; set; }
+
+        /// <summary>
         /// Creates options optimized for creative tasks using the recommended model.
         /// <b>Note:</b> the recommended model (<c>gemini-3.8-flash</c>) ignores these sampling params
         /// (see the deprecation note on <see cref="Temperature"/>). Google plans to return HTTP 400 for
@@ -332,7 +340,8 @@ namespace Junaid.GoogleGemini.Net.Models.Requests
             SpeechStyle = SpeechStyle,
             UseSpeechMetadata = UseSpeechMetadata,
             AudioFormat = AudioFormat,
-            SpeechLanguageCode = SpeechLanguageCode
+            SpeechLanguageCode = SpeechLanguageCode,
+            TextNormalization = TextNormalization
         };
     }
 }
