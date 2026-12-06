@@ -86,11 +86,12 @@ The response's `Usage.CachedContentTokenCount` shows how many tokens were served
 > `gemini-4-neon`) do not support explicit caching. `CreateAsync` returned HTTP 400 ("Explicit caching
 > is not supported") for Hydrogen and Carbon in our live tests on 2026-11-16. We did not test Argon or
 > Neon, but Google's pricing page says the same for both. These models use implicit caching instead. It
-> works for prompts of
-> 4,096 tokens or more, and Google takes 95% off the cached input. You do not create anything. Google
-> advises you to put large, common content at the start of the prompt, and to send requests with a
-> similar prefix close together in time. `Usage.CachedContentTokenCount` shows what Google served from
-> the cache.
+> works for prompts of 4,096 tokens or more, and Google takes 95% off the cached input. You do not
+> create anything. Google advises you to put large, common content at the start of the prompt, and to
+> send requests with a similar prefix close together in time. `Usage.CachedContentTokenCount` shows
+> what Google served from the cache.
+>
+> Google retires `gemini-4-argon` on 2026-12-15. Calls to it keep working until then.
 
 ## Office and OpenDocument files
 

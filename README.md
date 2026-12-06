@@ -150,7 +150,8 @@ Convenience presets: `GeminiRequestOptions.Creative()`, `.Factual()`, `.Code()`,
 
 > **Gemini 4.** Version 6.9.0 adds four constants: `GeminiConstants.Models.Gemini4Hydrogen`,
 > `Gemini4Carbon`, `Gemini4Argon` and `Gemini4Neon`. Hydrogen has a free tier. Carbon, Argon and Neon
-> are paid only.
+> are paid only. Google retires `gemini-4-argon` on 15 December 2026 and routes it to `gemini-4-carbon`.
+> The constant now raises compiler warning CS0618.
 >
 > - **Thinking levels.** Hydrogen and Neon accept `low`, `medium`, `high` and `xhigh`. Carbon and Argon
 >   accept `low`, `medium` and `high`, and return HTTP 400 for `xhigh`. Google says no Gemini 4 model

@@ -831,8 +831,9 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       tests have not passed yet (see below). `PLAN-gemini-4.md` has the facts and `PLAN-6.9.0.md` has the
       build steps.
       1. Constants for `gemini-4-hydrogen`, `gemini-4-carbon`, `gemini-4-argon` and `gemini-4-neon`,
-         listed in `ContentGenerationModels`, and `ThinkingLevels.XHigh`. Hydrogen and Neon accept
-         `xhigh`. The default
+         and `ThinkingLevels.XHigh`. `ContentGenerationModels` lists Hydrogen, Carbon and Neon. Google
+         retires Argon on 2026-12-15 and routes it to Carbon, so its constant is `[Obsolete]` and it is
+         not in the list. Hydrogen and Neon accept `xhigh`. The default
          model stays `gemini-3.8-flash`. Google now recommends Hydrogen. But Hydrogen thinks at `high` by
          default, so a call can use more tokens, and its input and output tokens cost twice as much until 2027-01-01.
          The default changes in `6.11.0`, after the same prompts run on both models.

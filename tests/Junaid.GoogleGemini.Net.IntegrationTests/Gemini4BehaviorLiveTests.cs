@@ -37,8 +37,10 @@ public class Gemini4BehaviorLiveTests(GeminiFixture fixture)
     [RequiresPaidGeminiKey]
     public async Task Carbon_Answers() => await AssertAnswers(GeminiConstants.Models.Gemini4Carbon);
 
+#pragma warning disable CS0618 // Argon still answers until it retires on 2026-12-15, and this test pins that.
     [RequiresPaidGeminiKey]
     public async Task Argon_Answers() => await AssertAnswers(GeminiConstants.Models.Gemini4Argon);
+#pragma warning restore CS0618
 
     [RequiresPaidGeminiKey]
     public async Task Neon_Answers() => await AssertAnswers(GeminiConstants.Models.Gemini4Neon);
@@ -207,8 +209,11 @@ public class Gemini4BehaviorLiveTests(GeminiFixture fixture)
         {
             GeminiConstants.Models.Gemini4Hydrogen => (1.50m, 7.50m, 0.075m),
             GeminiConstants.Models.Gemini4Neon => (3.00m, 15.00m, 0.15m),
-            GeminiConstants.Models.Gemini4Carbon or GeminiConstants.Models.Gemini4Argon =>
-                afterRise ? (4.00m, 20.00m, 0.20m) : (2.00m, 10.00m, 0.10m),
+            GeminiConstants.Models.Gemini4Carbon
+#pragma warning disable CS0618 // Argon keeps the Carbon rates until it retires on 2026-12-15.
+                or GeminiConstants.Models.Gemini4Argon
+#pragma warning restore CS0618
+                => afterRise ? (4.00m, 20.00m, 0.20m) : (2.00m, 10.00m, 0.10m),
             _ => throw new ArgumentOutOfRangeException(nameof(model), model, "No expected price for this model."),
         };
 

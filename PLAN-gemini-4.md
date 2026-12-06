@@ -39,7 +39,7 @@ differ, this file is newer.
 |---|---|---|---|---|
 | `gemini-4-hydrogen` | Free and paid | `high` | low, medium, high, xhigh | $1.50 / $7.50 / $0.075 |
 | `gemini-4-carbon` | Paid only | `medium` | low, medium, high | $2 / $10 / $0.10 until 30 Nov, then $4 / $20 / $0.20 |
-| `gemini-4-argon` | Paid only | `medium` | low, medium, high | Same as Carbon |
+| `gemini-4-argon` | Paid only | `medium` | low, medium, high | Same as Carbon. Retires 2026-12-15 and routes to Carbon. |
 | `gemini-4-neon` | Paid only | `high` | low, medium, high, xhigh | $3.00 / $15.00 / $0.15, flat |
 
 - All four take text, image, video, audio, PDF and now Office files. All four output text only.

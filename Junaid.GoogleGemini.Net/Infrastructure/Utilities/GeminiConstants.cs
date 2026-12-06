@@ -51,6 +51,9 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             /// </summary>
             public const string Gemini4Carbon = "gemini-4-carbon";
             /// <summary>
+            /// Deprecated by Google. From December 15, 2026 Google routes every request for this model to
+            /// <see cref="Gemini4Carbon"/> and bills it at that model's rates. Use
+            /// <see cref="Gemini4Carbon"/>, or <see cref="Gemini4Neon"/> for faster responses.
             /// The efficient Gemini 4 reasoning model. Google says it answers faster and uses fewer tokens
             /// per turn than <see cref="Gemini4Carbon"/>. It has no free tier. It thinks at
             /// <c>medium</c> by default. It accepts the thinking levels low, medium and high, and returns
@@ -59,6 +62,7 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             /// Implicit caching works for prompts of 4,096 tokens or more. The price doubles at 00:00 UTC
             /// on December 1, 2026.
             /// </summary>
+            [Obsolete("Google deprecated gemini-4-argon. From 2026-12-15 it routes to gemini-4-carbon and bills at that model's rates. Use Models.Gemini4Carbon, or Models.Gemini4Neon for faster responses.")]
             public const string Gemini4Argon = "gemini-4-argon";
             /// <summary>
             /// GA (November 18, 2026): the newest Gemini 4 model. It brings frontier-level intelligence
@@ -231,7 +235,6 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             {
                 Gemini4Hydrogen,
                 Gemini4Carbon,
-                Gemini4Argon,
                 Gemini4Neon,
                 Gemini38Flash,
                 Gemini36Flash,

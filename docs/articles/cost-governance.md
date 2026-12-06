@@ -136,6 +136,9 @@ and Neon again on 2026-12-06):
 Prices are per million tokens. None of the four has a high-volume tier. Google prices the full
 1M-token context at one rate. Thinking tokens bill as output, as on every other model.
 
+Google retires `gemini-4-argon` on 2026-12-15 and routes it to `gemini-4-carbon` at Carbon's rates.
+The table keeps the Argon entry because calls still work until that date.
+
 The governor switches Carbon and Argon to the new rates at 00:00 UTC on 2026-12-01. Google gives no
 time zone here either. This change raises the price, so we use the earliest plausible hour. If Google
 switches later, your budget counts a few hours of calls at the higher rate. That error is on the safe

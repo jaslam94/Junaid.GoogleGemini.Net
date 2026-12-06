@@ -27,7 +27,9 @@
 			It returned application/octet-stream for them before. The default model stays
 			gemini-3.8-flash.
 			(1) New constants: Models.Gemini4Hydrogen, Models.Gemini4Carbon, Models.Gemini4Argon and
-			Models.Gemini4Neon, and ThinkingLevels.XHigh. ContentGenerationModels lists the four models.
+			Models.Gemini4Neon, and ThinkingLevels.XHigh. ContentGenerationModels lists Hydrogen, Carbon
+			and Neon; Argon is left out because Google retires it on December 15, 2026 and routes it to
+			gemini-4-carbon. The Argon constant is [Obsolete] for that reason.
 			Hydrogen has a free tier. Carbon, Argon and Neon are paid only. Hydrogen and Neon accept xhigh.
 			Carbon and Argon return HTTP 400 for it. Google says no Gemini 4 model supports minimal.
 			Hydrogen and Carbon returned HTTP 400 for it in our live tests. None of the four supports explicit caching,
