@@ -455,6 +455,13 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<!-- The unit tests exercise the internal netstandard2.0 retry handler. -->
+		<AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleToAttribute">
+			<_Parameter1>Junaid.GoogleGemini.Net.Tests</_Parameter1>
+		</AssemblyAttribute>
+	</ItemGroup>
+
+	<ItemGroup>
 		<!-- Versions aligned with Microsoft.Extensions.Http.Resilience's transitive requirements
 		     (avoids NU1605 package-downgrade errors). -->
 		<PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="8.0.0" />
