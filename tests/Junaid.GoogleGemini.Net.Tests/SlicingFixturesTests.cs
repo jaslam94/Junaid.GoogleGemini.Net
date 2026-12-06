@@ -51,7 +51,7 @@ public class SlicingFixturesTests
         Assert.Equal("data", Encoding.ASCII.GetString(bytes, 36, 4));
         Assert.Equal(1, BitConverter.ToInt16(bytes, 20)); // PCM
         Assert.Equal(1, BitConverter.ToInt16(bytes, 22)); // mono
-        Assert.Equal(AudioFixtures.SampleRate, BitConverter.ToInt32(bytes, 24));
+        Assert.Equal(24_000, BitConverter.ToInt32(bytes, 24));
         Assert.Equal(16, BitConverter.ToInt16(bytes, 34));
         Assert.Equal(bytes.Length - 44, BitConverter.ToInt32(bytes, 40));
         Assert.Equal(30 * AudioFixtures.SampleRate * 2, BitConverter.ToInt32(bytes, 40));
