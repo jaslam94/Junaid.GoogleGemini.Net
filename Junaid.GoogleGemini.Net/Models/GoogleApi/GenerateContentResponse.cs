@@ -31,6 +31,20 @@ public class GenerateContentResponse
     [JsonPropertyName("modelVersion")]
     public string? ModelVersion { get; set; }
 
+    /// <summary>
+    /// Google's identifier for this response. Use it when you report a problem or trace one call
+    /// across logs. Null when the API omits it.
+    /// </summary>
+    [JsonPropertyName("responseId")]
+    public string? ResponseId { get; set; }
+
+    /// <summary>
+    /// The lifecycle state of the model that answered, when Google reports it. See
+    /// <see cref="ModelStatus"/> and <c>GeminiConstants.ModelStages</c>.
+    /// </summary>
+    [JsonPropertyName("modelStatus")]
+    public ModelStatus? ModelStatus { get; set; }
+
     /// <summary>Why generation finished for the first candidate (e.g. "STOP", "SAFETY"), if available.</summary>
     [JsonIgnore]
     public string? FinishReason => Candidates is { Length: > 0 } ? Candidates[0].FinishReason : null;
@@ -280,6 +294,26 @@ public class PromptFeedback
     public SafetyRating[]? SafetyRatings { get; set; }
 }
 
+/// <summary>
+/// The lifecycle state of the model that answered, when Google reports it. The stage values are in
+/// <c>GeminiConstants.ModelStages</c>. The client logs one warning per model when the stage is
+/// LEGACY, DEPRECATED or RETIRED.
+/// </summary>
+public class ModelStatus
+{
+    /// <summary>A human-readable note from Google about the model's state.</summary>
+    [JsonPropertyName("message")]
+    public string? Message { get; set; }
+
+    /// <summary>One of the <c>GeminiConstants.ModelStages</c> values, for example "DEPRECATED".</summary>
+    [JsonPropertyName("modelStage")]
+    public string? ModelStage { get; set; }
+
+    /// <summary>When Google retires the model, as an RFC 3339 timestamp. Null when Google omits it.</summary>
+    [JsonPropertyName("retirementTime")]
+    public string? RetirementTime { get; set; }
+}
+
 /// <summary>A single candidate response from the model.</summary>
 public class Candidate
 {
@@ -290,6 +324,13 @@ public class Candidate
     /// <summary>Why generation stopped (e.g. "STOP", "MAX_TOKENS", "SAFETY").</summary>
     [JsonPropertyName("finishReason")]
     public string? FinishReason { get; set; }
+
+    /// <summary>
+    /// A human-readable note about why generation stopped, when Google sends one. Usually null on a
+    /// normal STOP.
+    /// </summary>
+    [JsonPropertyName("finishMessage")]
+    public string? FinishMessage { get; set; }
 
     /// <summary>Zero-based index of this candidate.</summary>
     [JsonPropertyName("index")]
@@ -400,6 +441,13 @@ public class UsageMetadata
     /// <summary>Per-modality breakdown of <see cref="ToolUsePromptTokenCount"/> (for example TEXT and VIDEO).</summary>
     [JsonPropertyName("toolUsePromptTokensDetails")]
     public List<ModalityTokenCount>? ToolUsePromptTokensDetails { get; set; }
+
+    /// <summary>
+    /// The service tier Google used for this call, for example "standard", "flex" or "priority".
+    /// Read-only: the library does not send this field. Null when Google omits it.
+    /// </summary>
+    [JsonPropertyName("serviceTier")]
+    public string? ServiceTier { get; init; }
 }
 
 /// <summary>One entry in a <see cref="UsageMetadata"/> per-modality token breakdown.</summary>

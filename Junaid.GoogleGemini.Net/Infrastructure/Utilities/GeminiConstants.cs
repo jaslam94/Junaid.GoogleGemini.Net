@@ -499,6 +499,23 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
         #region Reasoning & Media
 
         /// <summary>
+        /// Lifecycle stages from <c>response.modelStatus.modelStage</c>. The client logs one warning
+        /// per model when the stage is <see cref="Legacy"/>, <see cref="Deprecated"/> or
+        /// <see cref="Retired"/>.
+        /// </summary>
+        public static class ModelStages
+        {
+            public const string Unspecified = "MODEL_STAGE_UNSPECIFIED";
+            public const string UnstableExperimental = "UNSTABLE_EXPERIMENTAL";
+            public const string Experimental = "EXPERIMENTAL";
+            public const string Preview = "PREVIEW";
+            public const string Stable = "STABLE";
+            public const string Legacy = "LEGACY";
+            public const string Deprecated = "DEPRECATED";
+            public const string Retired = "RETIRED";
+        }
+
+        /// <summary>
         /// Thinking levels for Gemini 3+ (<c>thinkingConfig.thinkingLevel</c>). Controls reasoning depth.
         /// Not every model accepts every level. Live-verified on 2026-10-10: <c>gemini-3.8-flash</c>
         /// accepts low, medium and high, and returns HTTP 400 for <see cref="Minimal"/>. Per Google,

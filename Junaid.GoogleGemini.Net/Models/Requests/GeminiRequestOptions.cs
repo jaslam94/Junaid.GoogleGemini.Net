@@ -129,6 +129,12 @@ namespace Junaid.GoogleGemini.Net.Models.Requests
         public bool? Store { get; set; }
 
         /// <summary>
+        /// Optional labels for this request, as key-value string pairs. Google uses them in usage and
+        /// billing reports. <c>null</c> sends nothing. Copied by <see cref="Clone"/>.
+        /// </summary>
+        public Dictionary<string, string>? Labels { get; set; }
+
+        /// <summary>
         /// Output modalities to request (see <c>GeminiConstants.ResponseModalities</c>). Set by
         /// <c>GenerateImageAsync</c> automatically when unset; set it yourself for full control.
         /// </summary>
@@ -317,6 +323,7 @@ namespace Junaid.GoogleGemini.Net.Models.Requests
             EnableCodeExecution = EnableCodeExecution,
             CachedContent = CachedContent,
             Store = Store,
+            Labels = Labels,
             ResponseModalities = ResponseModalities,
             ImageAspectRatio = ImageAspectRatio,
             ImageSize = ImageSize,
