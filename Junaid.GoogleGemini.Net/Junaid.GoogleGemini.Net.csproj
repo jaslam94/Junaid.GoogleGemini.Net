@@ -21,24 +21,25 @@
 		<PackageReadmeFile>README.md</PackageReadmeFile>
 		<Version>6.9.0</Version>
 		<PackageReleaseNotes>
-			6.9.0: adds the three Gemini 4 models and a way to keep a request out of Google's logs.
+			6.9.0: adds the four Gemini 4 models and a way to keep a request out of Google's logs.
 			There are no breaking changes to compiled code. One behavior changes on purpose:
 			FileUtilities.GetMimeType now returns real MIME types for Office and OpenDocument files.
 			It returned application/octet-stream for them before. The default model stays
 			gemini-3.8-flash.
-			(1) New constants: Models.Gemini4Hydrogen, Models.Gemini4Carbon and Models.Gemini4Argon,
-			and ThinkingLevels.XHigh. ContentGenerationModels lists the three models. Hydrogen has a
-			free tier. Carbon and Argon are paid only. Only Hydrogen accepts xhigh. Carbon and Argon
-			return HTTP 400 for it. Google says no Gemini 4 model supports minimal. Hydrogen and Carbon
-			returned HTTP 400 for it in our live tests. None of the three supports explicit caching,
+			(1) New constants: Models.Gemini4Hydrogen, Models.Gemini4Carbon, Models.Gemini4Argon and
+			Models.Gemini4Neon, and ThinkingLevels.XHigh. ContentGenerationModels lists the four models.
+			Hydrogen has a free tier. Carbon, Argon and Neon are paid only. Hydrogen and Neon accept xhigh.
+			Carbon and Argon return HTTP 400 for it. Google says no Gemini 4 model supports minimal.
+			Hydrogen and Carbon returned HTTP 400 for it in our live tests. None of the four supports explicit caching,
 			and they ignore temperature, topP and topK.
-			(2) The cost governor now prices the three models. Before, a budget did not count a
+			(2) The cost governor now prices the four models. Before, a budget did not count a
 			Gemini 4 call and logged one warning. Hydrogen costs $1.50 in, $7.50 out and $0.075 cached
 			per million tokens. Carbon and Argon cost $2.00, $10.00 and $0.10 until November 30, 2026.
 			From December 1, 2026 they cost $4.00, $20.00 and $0.20. The governor switches at 00:00
 			UTC. Google gives no time zone. The change raises the price, so the earliest hour is the
 			safe choice for a budget. Update the package before December 1 if you run Carbon or Argon
-			under a budget.
+			under a budget. Neon costs $3.00 in, $15.00 out and $0.15 cached, with no change on
+			December 1.
 			(3) New option GeminiRequestOptions.Store. Since October 26, 2026, Google stores
 			generateContent requests by default for new paid projects. Set Store = false to opt a
 			request out. The default is null, which sends nothing, so the project setting applies.

@@ -123,6 +123,7 @@ public sealed class GeminiCostGovernor : ICostGovernor
     /// <see href="https://ai.google.dev/gemini-api/docs/pricing">Google's published pricing page</see>
     /// on 2026-10-10 (paid tier, Standard rate), and compared again on 2026-11-15 (no rate changed).
     /// The three Gemini 4 models were added and checked against the same page on 2026-11-18.
+    /// <c>gemini-4-neon</c> was added and checked on 2026-12-06.
     /// Entries with an introductory price carry the rate that
     /// starts on 2027-01-01 in <see cref="ModelPricing.NextPricing"/>, and the governor switches to it
     /// on that date. This snapshot WILL still go stale as Google updates prices. Override via
@@ -132,7 +133,8 @@ public sealed class GeminiCostGovernor : ICostGovernor
         new Dictionary<string, ModelPricing>(StringComparer.Ordinal)
         {
             // Gemini 4. Hydrogen has one rate and no schedule. Carbon and Argon share one rate that
-            // doubles at 00:00 UTC on 2026-12-01 (see Gemini4FrontierPriceRiseUtc). None of the three has
+            // doubles at 00:00 UTC on 2026-12-01 (see Gemini4FrontierPriceRiseUtc). Neon has one flat rate
+            // that does not change on 1 Dec. None of the four has
             // a high-volume tier: Google prices the full 1M context at one rate. Explicit caching is not
             // supported, so the cached rate applies to implicit cache hits only.
             ["gemini-4-hydrogen"] = new ModelPricing
@@ -143,6 +145,14 @@ public sealed class GeminiCostGovernor : ICostGovernor
             },
             ["gemini-4-carbon"] = Gemini4FrontierPricing(),
             ["gemini-4-argon"] = Gemini4FrontierPricing(),
+            // Checked on Google's pricing page on 2026-12-06: no tier and no dated change. The 1 Dec rise
+            // for Carbon and Argon does not apply here.
+            ["gemini-4-neon"] = new ModelPricing
+            {
+                InputPerMillionTokensUsd = 3.00m,
+                OutputPerMillionTokensUsd = 15.00m,
+                CachedInputPerMillionTokensUsd = 0.15m,
+            },
 
             // gemini-3.6-flash and gemini-3.8-flash share one introductory rate through December 31,
             // 2026: $0.75 in, $3.75 out, $0.075 cached. The standard rate ($1.50, $7.50, $0.15) starts

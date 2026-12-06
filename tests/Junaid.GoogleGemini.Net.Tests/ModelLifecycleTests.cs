@@ -87,6 +87,7 @@ public class ModelLifecycleTests
     [InlineData("Gemini4Hydrogen", "gemini-4-hydrogen")]
     [InlineData("Gemini4Carbon", "gemini-4-carbon")]
     [InlineData("Gemini4Argon", "gemini-4-argon")]
+    [InlineData("Gemini4Neon", "gemini-4-neon")]
     public void TheGemini4ModelIds_MatchGoogle_AndAreListed(string constant, string expected)
     {
         var value = typeof(GeminiConstants.Models).GetField(constant, BindingFlags.Public | BindingFlags.Static)!.GetRawConstantValue();

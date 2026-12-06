@@ -287,12 +287,52 @@ public class GeminiCostGovernorScheduleTests
         Assert.Equal(1.35m, Cost("gemini-4-hydrogen", FirstSecondOfGemini4Rise));    // 0.9 x 1.50
         Assert.Equal(1.80m, Cost("gemini-4-carbon", LastSecondBeforeGemini4Rise));   // 0.9 x 2.00
         Assert.Equal(3.60m, Cost("gemini-4-argon", FirstSecondOfGemini4Rise));       // 0.9 x 4.00
+        Assert.Equal(2.70m, Cost("gemini-4-neon", LastSecondBeforeGemini4Rise));     // 0.9 x 3.00
+        Assert.Equal(2.70m, Cost("gemini-4-neon", FirstSecondOfGemini4Rise));        // 0.9 x 3.00
+    }
+
+    // gemini-4-neon was released on 2026-11-18. It has one flat rate and no dated change, so the 1 Dec
+    // rise for Carbon and Argon does not touch it. Rates from Google's pricing page, 2026-12-06.
+    [Theory]
+    [InlineData("2026-11-18T00:00:00Z")]
+    [InlineData("2026-11-30T23:59:59Z")]
+    [InlineData("2026-12-01T00:00:00Z")]
+    [InlineData("2027-06-01T00:00:00Z")]
+    public void Gemini4Neon_HasOneRate_OnEveryDate(string instant)
+    {
+        // $3.00 in and $15.00 out, with no schedule.
+        var now = DateTime.Parse(instant, null, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal);
+
+        Assert.Equal(18.00m, CostOfOneMillionInOneMillionOut("gemini-4-neon", now));
+    }
+
+    [Fact]
+    public void Gemini4Neon_PricesCachedTokensAtTheCachedRate()
+    {
+        // 0.5 x 3.00 + 0.5 x 0.15 + 1 x 15.00 = 16.575, before and after the Carbon and Argon rise.
+        decimal Cost(DateTime now) => new GeminiCostGovernor(new BudgetOptions { Enabled = true }, (_, _) => { }, utcNowProvider: () => now)
+            .RecordSpend("gemini-4-neon", new UsageMetadata { PromptTokenCount = 1_000_000, CandidatesTokenCount = 1_000_000, CachedContentTokenCount = 500_000 });
+
+        Assert.Equal(16.575m, Cost(LastSecondBeforeGemini4Rise));
+        Assert.Equal(16.575m, Cost(FirstSecondOfGemini4Rise));
+    }
+
+    [Fact]
+    public void Gemini4Neon_CountsThoughtTokensAsOutput()
+    {
+        // 100,000 prompt, 100,000 answer and 300,000 thought tokens. Output is 400,000 tokens.
+        // 0.1 x 3.00 + 0.4 x 15.00 = 6.30. The rate does not change on 1 Dec.
+        decimal Cost(DateTime now) => new GeminiCostGovernor(new BudgetOptions { Enabled = true }, (_, _) => { }, utcNowProvider: () => now)
+            .RecordSpend("gemini-4-neon", new UsageMetadata { PromptTokenCount = 100_000, CandidatesTokenCount = 100_000, ThoughtsTokenCount = 300_000 });
+
+        Assert.Equal(6.30m, Cost(LastSecondBeforeGemini4Rise));
+        Assert.Equal(6.30m, Cost(FirstSecondOfGemini4Rise));
     }
 
     [Fact]
     public void Gemini4Models_AreKnownToTheGovernor()
     {
-        foreach (var model in new[] { "gemini-4-hydrogen", "gemini-4-carbon", "gemini-4-argon" })
+        foreach (var model in new[] { "gemini-4-hydrogen", "gemini-4-carbon", "gemini-4-argon", "gemini-4-neon" })
             Assert.True(GeminiCostGovernor.DefaultPricing.ContainsKey(model), model);
     }
 

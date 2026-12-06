@@ -40,15 +40,16 @@ differ, this file is newer.
 | `gemini-4-hydrogen` | Free and paid | `high` | low, medium, high, xhigh | $1.50 / $7.50 / $0.075 |
 | `gemini-4-carbon` | Paid only | `medium` | low, medium, high | $2 / $10 / $0.10 until 30 Nov, then $4 / $20 / $0.20 |
 | `gemini-4-argon` | Paid only | `medium` | low, medium, high | Same as Carbon |
+| `gemini-4-neon` | Paid only | `high` | low, medium, high, xhigh | $3.00 / $15.00 / $0.15, flat |
 
-- All three take text, image, video, audio, PDF and now Office files. All three output text only.
+- All four take text, image, video, audio, PDF and now Office files. All four output text only.
 - Context window: 1,048,576 tokens, shared by input, thinking and output. Max output: 65,536 by
   default, up to 1,048,576 with long decode.
 - Google gives no time zone for the 1 Dec change. It raises the price, so we switch at the earliest
   plausible time, 00:00 UTC. That is the same rule as the 2027 change.
 - Explicit caching is not supported. Implicit caching is on for prompts of 4,096 tokens or more and
   takes 95% off cached input.
-- `temperature`, `topP` and `topK` are ignored. `minimal` is rejected on all three.
+- `temperature`, `topP` and `topK` are ignored. `minimal` is rejected on all four.
 - Every token is billed, including thinking and the instructions that grounding adds.
 - On Gemini 4, an Office document with no slicing is read as page images (about 560 tokens a page).
   Gemini 3 reads it as text. The same file can cost more on Gemini 4. This holds for Word and
@@ -89,6 +90,7 @@ differ, this file is newer.
 | Continuation, Carbon | Inconclusive. The model refused the prompt after 1,006 tokens. |
 | `minimal` on Argon | Not tested. Google's thinking page says "Not supported on Gemini 4 models". Added 2026-11-18 while building 6.9.0. |
 | How Gemini 4 reads an unsliced Office file | Not a live probe. Google's document page, read 2026-11-18, says: `.docx`, `.dotx`, `.odt`, `.pptx`, `.doc`, `.ppt`, `.odp` become page or slide images (about 560 tokens a page). `.xlsx`, `.xls`, `.ods` become all sheets with values, formulas and sheet names. Gemini 3 reads `.docx`, `.dotx`, `.odt`, `.pptx` as extracted text, `.doc`, `.ppt`, `.odp` as images, `.xlsx` and `.xls` as CSV with values only, and `.ods` like Gemini 4. Added 2026-11-18. |
+| `gemini-4-neon` | Not in this run. Google released it on 2026-11-18, after run 43819638043. We found it through the drift report on 2026-11-23, five days later. The library now knows the model, its flat price and its live tests. Live results are pending. |
 
 ## 5. Corrections
 
@@ -140,9 +142,9 @@ pass. The live tests have not passed yet. Run 44365964065 failed all 10 new test
 
 Goal: correct budgets before Carbon and Argon double on 1 Dec. Users need a few days to upgrade.
 
-1. Constants for the three models. `ThinkingLevels.XHigh`, documented as Hydrogen only. Add the
-   three to `ContentGenerationModels`.
-2. Governor prices. Carbon and Argon switch at 00:00 UTC on 1 Dec. Hydrogen is flat.
+1. Constants for the four models. `ThinkingLevels.XHigh`, documented as Hydrogen and Neon only. Add
+   the four to `ContentGenerationModels`.
+2. Governor prices. Carbon and Argon switch at 00:00 UTC on 1 Dec. Hydrogen and Neon are flat.
 3. `GeminiRequestOptions.Store` (nullable bool), sent as `store`. A live test that `store: false` is
    accepted.
 4. `GetMimeType`: add the ten Office and OpenDocument types and the seven missing media types. Test

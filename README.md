@@ -148,19 +148,21 @@ Convenience presets: `GeminiRequestOptions.Creative()`, `.Factual()`, `.Code()`,
 > `gemini-3.8-flash` also rejects `ThinkingLevel = "minimal"` with HTTP 400. Use `low`, `medium` or
 > `high`.
 
-> **Gemini 4.** Version 6.9.0 adds three constants: `GeminiConstants.Models.Gemini4Hydrogen`,
-> `Gemini4Carbon` and `Gemini4Argon`. Hydrogen has a free tier. Carbon and Argon are paid only.
+> **Gemini 4.** Version 6.9.0 adds four constants: `GeminiConstants.Models.Gemini4Hydrogen`,
+> `Gemini4Carbon`, `Gemini4Argon` and `Gemini4Neon`. Hydrogen has a free tier. Carbon, Argon and Neon
+> are paid only.
 >
-> - **Thinking levels.** Hydrogen accepts `low`, `medium`, `high` and `xhigh`. Carbon and Argon accept
->   `low`, `medium` and `high`, and return HTTP 400 for `xhigh`. Google says no Gemini 4 model
+> - **Thinking levels.** Hydrogen and Neon accept `low`, `medium`, `high` and `xhigh`. Carbon and Argon
+>   accept `low`, `medium` and `high`, and return HTTP 400 for `xhigh`. Google says no Gemini 4 model
 >   supports `minimal`. Hydrogen and Carbon returned HTTP 400 for it in our live tests. We did not test
->   Argon. Hydrogen thinks at `high` by default. Carbon and Argon think at `medium`.
+>   Argon or Neon. Hydrogen and Neon think at `high` by default. Carbon and Argon think at `medium`.
 > - **No explicit caching.** Google says these models do not support it. `ICachingService.CreateAsync`
->   returned HTTP 400 for Hydrogen and Carbon in our live tests. We did not test Argon. Gemini 4 uses
->   implicit caching for prompts of 4,096 tokens or more.
+>   returned HTTP 400 for Hydrogen and Carbon in our live tests. We did not test Argon or Neon. Gemini 4
+>   uses implicit caching for prompts of 4,096 tokens or more.
 > - **Sampling fields.** The models ignore `temperature`, `topP` and `topK`.
 > - **Price change.** Carbon and Argon cost twice as much from 1 December 2026. The cost governor
->   switches rates at 00:00 UTC on that day. See [cost governance](docs/articles/cost-governance.md).
+>   switches rates at 00:00 UTC on that day. Neon has one flat rate and does not change. See
+>   [cost governance](docs/articles/cost-governance.md).
 > - **The default model stays `gemini-3.8-flash`.** Google now recommends Hydrogen. But Hydrogen thinks
 >   at `high` by default, so one call can use more tokens. It also costs twice as much per input and
 >   output token until 1 January 2027. The default will change only after someone measures the same prompts on both

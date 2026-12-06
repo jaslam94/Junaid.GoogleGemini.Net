@@ -18,8 +18,8 @@ namespace Junaid.GoogleGemini.Net.IntegrationTests;
 /// <c>Gemini4ProbeLiveTests</c>. Google changes models without notice. If one of these fails, the docs
 /// and the release notes are now wrong, and the failing test says which claim.
 ///
-/// Hydrogen has a free tier, so its tests use <see cref="RequiresGeminiKeyAttribute"/>. Carbon and Argon
-/// are paid only, so every test that calls them uses <see cref="RequiresPaidGeminiKeyAttribute"/>.
+/// Hydrogen has a free tier, so its tests use <see cref="RequiresGeminiKeyAttribute"/>. Carbon, Argon and
+/// Neon are paid only, so every test that calls them uses <see cref="RequiresPaidGeminiKeyAttribute"/>.
 /// Every test costs a fraction of a cent.
 /// </summary>
 [Collection("Live")]
@@ -39,6 +39,9 @@ public class Gemini4BehaviorLiveTests(GeminiFixture fixture)
 
     [RequiresPaidGeminiKey]
     public async Task Argon_Answers() => await AssertAnswers(GeminiConstants.Models.Gemini4Argon);
+
+    [RequiresPaidGeminiKey]
+    public async Task Neon_Answers() => await AssertAnswers(GeminiConstants.Models.Gemini4Neon);
 
     private async Task AssertAnswers(string model)
     {
@@ -81,6 +84,18 @@ public class Gemini4BehaviorLiveTests(GeminiFixture fixture)
 
         Assert.Equal(HttpStatusCode.BadRequest, ex.StatusCode);
         Assert.Contains("XHIGH", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [RequiresPaidGeminiKey]
+    public async Task ThinkingLevelXHigh_OnNeon_Succeeds()
+    {
+        var response = await Gemini.GenerateAsync(Prompt, new GeminiRequestOptions
+        {
+            Model = GeminiConstants.Models.Gemini4Neon,
+            ThinkingLevel = GeminiConstants.ThinkingLevels.XHigh,
+        });
+
+        Assert.False(string.IsNullOrWhiteSpace(response.Text()));
     }
 
     [RequiresGeminiKey]
@@ -142,6 +157,10 @@ public class Gemini4BehaviorLiveTests(GeminiFixture fixture)
     public async Task CostGovernor_PricesARealCarbonCall_FromGooglesUsage() =>
         await AssertGovernorMatchesUsage(GeminiConstants.Models.Gemini4Carbon);
 
+    [RequiresPaidGeminiKey]
+    public async Task CostGovernor_PricesARealNeonCall_FromGooglesUsage() =>
+        await AssertGovernorMatchesUsage(GeminiConstants.Models.Gemini4Neon);
+
     private static async Task AssertGovernorMatchesUsage(string model)
     {
         // A budget that no single call can reach turns the governor on without ever blocking the call.
@@ -176,9 +195,10 @@ public class Gemini4BehaviorLiveTests(GeminiFixture fixture)
     }
 
     /// <summary>
-    /// The price in USD of one call, worked out here from Google's pricing page (read 2026-11-18) and
-    /// not from the library's table. Thought tokens count as output. Cached tokens use the cached rate.
-    /// Carbon and Argon double at 00:00 UTC on 2026-12-01.
+    /// The price in USD of one call, worked out here from Google's pricing page (read 2026-11-18, and
+    /// Neon again on 2026-12-06) and not from the library's table. Thought tokens count as output.
+    /// Cached tokens use the cached rate. Carbon and Argon double at 00:00 UTC on 2026-12-01. Neon does
+    /// not change.
     /// </summary>
     private static decimal ExpectedCostUsd(string model, UsageMetadata usage, DateTime utcNow)
     {
@@ -186,6 +206,7 @@ public class Gemini4BehaviorLiveTests(GeminiFixture fixture)
         var (input, output, cached) = model switch
         {
             GeminiConstants.Models.Gemini4Hydrogen => (1.50m, 7.50m, 0.075m),
+            GeminiConstants.Models.Gemini4Neon => (3.00m, 15.00m, 0.15m),
             GeminiConstants.Models.Gemini4Carbon or GeminiConstants.Models.Gemini4Argon =>
                 afterRise ? (4.00m, 20.00m, 0.20m) : (2.00m, 10.00m, 0.10m),
             _ => throw new ArgumentOutOfRangeException(nameof(model), model, "No expected price for this model."),
