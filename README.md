@@ -155,10 +155,10 @@ Convenience presets: `GeminiRequestOptions.Creative()`, `.Factual()`, `.Code()`,
 >
 > - **Thinking levels.** Hydrogen and Neon accept `low`, `medium`, `high` and `xhigh`. Carbon and Argon
 >   accept `low`, `medium` and `high`, and return HTTP 400 for `xhigh`. Google says no Gemini 4 model
->   supports `minimal`. Hydrogen and Carbon returned HTTP 400 for it in our live tests. We did not test
->   Argon or Neon. Hydrogen and Neon think at `high` by default. Carbon and Argon think at `medium`.
+>   supports `minimal`. All four returned HTTP 400 for it in our live tests (2026-12-06). Hydrogen and
+>   Neon think at `high` by default. Carbon and Argon think at `medium`.
 > - **No explicit caching.** Google says these models do not support it. `ICachingService.CreateAsync`
->   returned HTTP 400 for Hydrogen and Carbon in our live tests. We did not test Argon or Neon. Gemini 4
+>   returned HTTP 400 for all four in our live tests (2026-12-06). Gemini 4
 >   uses implicit caching for prompts of 4,096 tokens or more.
 > - **Sampling fields.** The models ignore `temperature`, `topP` and `topK`.
 > - **Price change.** Carbon and Argon cost twice as much from 1 December 2026. The cost governor

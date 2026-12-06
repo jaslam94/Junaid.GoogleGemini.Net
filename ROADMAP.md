@@ -887,8 +887,18 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       project restored it, and it printed `gemini-4-neon`, `xhigh` and the Word MIME type, and it read
       `Store = false` back.
 
-      We did not verify: the prices against a bill (the 2026-12-01 schedule comes from Google's pages),
-      `minimal` on Argon, the `.avi` type, and the Office types other than Word and Excel.
+      We did not verify at release: the prices against a bill (the 2026-12-01 schedule comes from
+      Google's pages), `minimal` on Argon, the `.avi` type, and the Office types other than Word and
+      Excel.
+
+      Checked after the release, on 2026-12-06 (PR #69). We ran the missing live tests one at a time.
+      `minimal` returns HTTP 400 on all four Gemini 4 models, and explicit caching returns HTTP 400 on
+      all four (run 47672969781, 19 of 19 passed). A hand-built Word template, OpenDocument text file,
+      OpenDocument spreadsheet and PowerPoint file each came back with the right codeword (run
+      47672461961). A two second `.avi` file worked with both `video/x-msvideo` and `video/avi` (run
+      47672796968), so the mapping stays. `UrlContext` passed alone on `master` (run 47672113952).
+      Still not verified: the prices against a bill, which only the maintainer can compare on the AI
+      Studio billing page, and the old binary types `.doc`, `.ppt`, `.xls` and `.odp`.
 ---
 
 ## Success metrics

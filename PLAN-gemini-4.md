@@ -58,7 +58,7 @@ differ, this file is newer.
 - On Gemini 4, an Office document with no slicing is read as page images (about 560 tokens a page).
   Gemini 3 reads it as text. The same file can cost more on Gemini 4. This holds for Word and
   PowerPoint files only. Section 4 has Google's full table, which also covers spreadsheets.
-- Google says no Gemini 4 model supports `minimal`. We tested that live on Hydrogen and Carbon only.
+- Google says no Gemini 4 model supports `minimal`. We tested that live on all four (2026-12-06).
 
 ### Long decode on generateContent
 
@@ -92,7 +92,10 @@ differ, this file is newer.
 | `temperature`, `topP`, `topK` on Carbon | HTTP 200. Ignored. |
 | Explicit caching for Hydrogen and for Carbon | HTTP 400: "Explicit caching is not supported for models/gemini-4-..." |
 | Continuation, Carbon | Inconclusive. The model refused the prompt after 1,006 tokens. |
-| `minimal` on Argon | Not tested. Google's thinking page says "Not supported on Gemini 4 models". Added 2026-11-18 while building 6.9.0. |
+| `minimal` on Argon and on Neon | HTTP 400 on both, in run 47672969781 on 2026-12-06. Carbon passed again in the same run. Before this, Argon had not been tested. |
+| Explicit caching on Carbon, Argon and Neon | HTTP 400 "Explicit caching is not supported" on all three, in run 47672969781. Before this, only Hydrogen had been tested live in the library. |
+| A real `.avi` file with `video/x-msvideo` and with `video/avi` | Both accepted. The answer was "Red" for a solid red clip, and each call used 189 prompt tokens. Run 47672796968. The mapping stays. |
+| `.dotx`, `.odt`, `.ods` and `.pptx` files, hand-built | All four answered with the codeword. Run 47672461961. Prompt tokens: 590 for `.dotx` and `.odt`, 107 for `.ods`, 610 for `.pptx`. `.doc`, `.ppt`, `.xls` and `.odp` are untested, because we cannot build binary files by hand. |
 | How Gemini 4 reads an unsliced Office file | Not a live probe. Google's document page, read 2026-11-18, says: `.docx`, `.dotx`, `.odt`, `.pptx`, `.doc`, `.ppt`, `.odp` become page or slide images (about 560 tokens a page). `.xlsx`, `.xls`, `.ods` become all sheets with values, formulas and sheet names. Gemini 3 reads `.docx`, `.dotx`, `.odt`, `.pptx` as extracted text, `.doc`, `.ppt`, `.odp` as images, `.xlsx` and `.xls` as CSV with values only, and `.ods` like Gemini 4. Added 2026-11-18. |
 | `gemini-4-neon` | Not in this run. Google released it on 2026-11-18, after run 43819638043. We found it through the drift report on 2026-11-23, five days later. The library now knows the model, its flat price and its live tests. Live results, 2026-12-06 (run 47656145149): `Neon_Answers`, `ThinkingLevelXHigh_OnNeon_Succeeds` and `CostGovernor_PricesARealNeonCall_FromGooglesUsage` all passed. |
 
