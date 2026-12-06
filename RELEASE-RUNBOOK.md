@@ -26,6 +26,13 @@ most.
      `gh workflow run integration.yml --ref <branch> -f full=true -f paid=true`. Start only one run at
      a time. All runs share one key, and the TTS models allow 10 requests per minute on Tier 1, so two
      overlapping runs fail with HTTP 429.
+   - The Monday 06:00 UTC schedule runs only the tests marked `[Trait("Suite", "Smoke")]`, one per
+     area. A manual run with no inputs keeps the older `FullyQualifiedName!~Batch` filter. Use
+     `-f full=true` for everything.
+   - A failed run that shows HTTP 402, HTTP 429, `RESOURCE_EXHAUSTED` or "prepayment credits" opens
+     "Live tests blocked by quota or billing" with the label `live-test-quota`. That means a key
+     balance or quota problem. Google may not have changed anything. Check the balance in Google AI
+     Studio before you read the log for an API change.
    - `dotnet build -c Release` on all three targets should show 0 warnings. `TreatWarningsAsErrors`
      is on for the core package.
 
