@@ -199,6 +199,15 @@ Vertex).
 - Whether `store: false` is accepted on `generateContent` in practice. The discovery document has the
   field. 6.9.0 tests it live.
 - The exact token savings of slicing. 6.10.0 measures it.
+- Drift review, 2026-12-06, discovery revision 20261204. No item below needs code in 6.9.0.
+- The `gemini-4-neon` and `genie-4` rows are release listings, not retirements. Google lists no
+  shutdown date for either.
+- `EnvVar` and `CreateEnvironmentRequest.env` belong to agent environments. The library does not
+  model them.
+- `SpeechConfig.textNormalization` (AUTO, DISABLED, ENABLED) goes to a later probe.
+- The Live API (`BidiGenerateContent*`, music generation, `LiveUsageMetadata`) and `auth_tokens`
+  need no code in 6.9.0.
+- `genie-4` is not a `generateContent` model as far as we know. Ask the maintainer.
 
 ## 10. Sources
 
