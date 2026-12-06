@@ -1,8 +1,11 @@
 # Plan: Gemini 4 and the next releases (6.9.0 onward)
 
-Status, 2026-11-18: research and live probes are done. No library code is written yet. `6.8.1`
-shipped on 2026-11-16. Every fact below was checked on 2026-11-16 or 2026-11-18 against Google's raw
-pages, Microsoft's release metadata, NuGet, or a live call. Section 9 lists what is still open.
+Status, 2026-12-06: built on the branch `feat/gemini-4`, ready for the 6.9.0 pull request. `6.8.1`
+shipped on 2026-11-16. The branch adds the four Gemini 4 models, their governor prices,
+`GeminiRequestOptions.Store`, 17 MIME mappings, the Office live tests and the Neon live tests. Unit
+tests pass on all three targets. Live results are pending for Neon and for the Office files. Section
+9 lists what is still open. Every fact below was checked on 2026-11-16 or 2026-11-18 against Google's raw
+pages, Microsoft's release metadata, NuGet, or a live call.
 
 This plan replaces section 9 of `PLAN-gemini-landscape-2026-11.md` from step 2 on. Where the two
 differ, this file is newer.

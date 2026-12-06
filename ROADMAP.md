@@ -864,8 +864,8 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       Follow-up, not in this release: `Store` in the `IChatClient` adapter. It would change the
       `Extensions.AI` package and its version.
 
-      Verified: the build has 0 warnings, rebuilt from scratch. The unit suite has 58 new tests. It
-      passes on `net9.0` (382 tests), `net48` (380) and `net8.0` (382, on the .NET 9 runtime through
+      Verified: the build has 0 warnings, rebuilt from scratch. The unit suite has 70 new tests. It
+      passes on `net9.0` (394 tests), `net48` (388) and `net8.0` (394, on the .NET 9 runtime through
       roll-forward). The Testing package has 6. We mutation-checked the new tests. We changed each
       governor rate and the switch time one at a time (12 changes), and a test failed every time. We
       removed each of the five `Store` copy lines in turn, and a test failed every time. The package
