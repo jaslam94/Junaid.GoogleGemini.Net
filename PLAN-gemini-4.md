@@ -79,7 +79,10 @@ differ, this file is newer.
 - Part: `documentMetadata`, `spreadsheetMetadata`, `audioMetadata`, plus `videoMetadata` and
   `mediaResolution`. `FunctionResponsePart` has the same five.
 
-## 4. Live results (2026-11-16, run 43819638043)
+## 4. Live results
+
+The 2026-11-16 run is 43819638043. The 6.10.0 probes ran on 2026-12-06 in runs 47685171639,
+47685336043, 47685433802 and 47685523678.
 
 | Probe | Result |
 |---|---|
@@ -98,6 +101,14 @@ differ, this file is newer.
 | `.dotx`, `.odt`, `.ods` and `.pptx` files, hand-built | All four answered with the codeword. Run 47672461961. Prompt tokens: 590 for `.dotx` and `.odt`, 107 for `.ods`, 610 for `.pptx`. `.doc`, `.ppt`, `.xls` and `.odp` are untested, because we cannot build binary files by hand. |
 | How Gemini 4 reads an unsliced Office file | Not a live probe. Google's document page, read 2026-11-18, says: `.docx`, `.dotx`, `.odt`, `.pptx`, `.doc`, `.ppt`, `.odp` become page or slide images (about 560 tokens a page). `.xlsx`, `.xls`, `.ods` become all sheets with values, formulas and sheet names. Gemini 3 reads `.docx`, `.dotx`, `.odt`, `.pptx` as extracted text, `.doc`, `.ppt`, `.odp` as images, `.xlsx` and `.xls` as CSV with values only, and `.ods` like Gemini 4. Added 2026-11-18. |
 | `gemini-4-neon` | Not in this run. Google released it on 2026-11-18, after run 43819638043. We found it through the drift report on 2026-11-23, five days later. The library now knows the model, its flat price and its live tests. Live results, 2026-12-06 (run 47656145149): `Neon_Answers`, `ThinkingLevelXHigh_OnNeon_Succeeds` and `CostGovernor_PricesARealNeonCall_FromGooglesUsage` all passed. |
+| `Part.documentMetadata` page slice | Pages 2 to 2 on a 3-page PDF cut the prompt from 1,751 to 604 tokens. |
+| `Part.audioMetadata` time slice | `startOffset` and `endOffset` as `"0s"` strings were accepted on `gemini-4-hydrogen` and `gemini-3.8-flash`. |
+| `Part.spreadsheetMetadata` sheet slice | `sheetIndex` is 1-based. Index 0 and cell ranges are untested. |
+| `Part.videoMetadata` | `startOffset`, `endOffset` and `fps` were accepted. A token saving is not proven. |
+| `Part.mediaResolution` object form | Upper and lower case both returned HTTP 200. `ULTRA_HIGH` doubled the image tokens. Use the upper case values. |
+| `transcription_config.mode` | `"smart"`, `"verbatim"` and `{type, source_text}` were accepted. Nested `diarization_mode` and `timestamp_granularities` were accepted, but the audio was silent, so the effect is unproven. |
+| `speechConfig.textNormalization` | `AUTO` worked on `gemini-3.8-flash-tts`. `ENABLED` and `DISABLED` returned HTTP 400 "not supported for this model". |
+| `labels` and the new response fields | `labels` was accepted. `responseId` and `usageMetadata.serviceTier` were present. `modelStatus` and `finishMessage` were null on Hydrogen. |
 
 ## 5. Corrections
 
@@ -170,6 +181,11 @@ out of credit, so the live tests could not run. Neon, found on 23 Nov, added mor
 Not in 6.9.0: no pre-call guards, and no change to the default model.
 
 ### 6.10.0: process less, pay less (December)
+
+Status, 2026-12-06: the types are written from the probe results. The slicing fields on `Part` and
+`FunctionResponsePart`, the transcription `Mode` and `SourceText`, retry parity and the adapter unit
+tests are in. A second probe round checks the video ratio, the media-resolution baseline, an unknown
+transcription field and the flash-lite TTS model. Live assertions on the token saving are pending.
 
 1. Slicing on `Part` and `FunctionResponsePart`: `DocumentMetadata`, `SpreadsheetMetadata`,
    `AudioMetadata`, `VideoMetadata` and per-part `MediaResolution`. Live tests that the billed tokens

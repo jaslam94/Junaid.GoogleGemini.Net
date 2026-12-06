@@ -84,6 +84,26 @@ var options = new TranscriptionOptions { LanguageCodes = ["en-US"] };
 Optional. The model auto-detects language (85+ languages, with code-switching) when this is left
 unset.
 
+## Voice editing
+
+Set `Mode` to `GeminiConstants.TranscriptionModes.Smart` and put the text to edit in `SourceText`.
+The library sends `mode: { "type": "smart", "source_text": "..." }`. Set `Mode` without `SourceText`
+to send the string form. `TranscriptionModes.Verbatim` asks for a literal transcript.
+
+```csharp
+var options = new TranscriptionOptions
+{
+    Mode = GeminiConstants.TranscriptionModes.Smart,
+    SourceText = "The audio says hello.",
+};
+```
+
+The 6.10.0 probes on 2026-12-06 (runs 47685171639, 47685336043, 47685433802 and 47685523678) accepted
+`"smart"`, `"verbatim"` and the object form with `source_text`. The audio was silent, so the effect on
+the edited text was not proven. Google's guide gives a limit of 64 KiB for `source_text`. The library
+does not enforce the limit. It also does not validate a combination with `DiarizationMode` or
+`TimestampGranularities`, because the API accepted the nested shape and the effect was not measured.
+
 ## Streaming
 
 `StreamTranscribeAsync` yields each named event as it arrives:
