@@ -27,6 +27,22 @@ public class OfficeFileLiveTests(GeminiFixture fixture, ITestOutputHelper output
     public async Task Xlsx_AsInlineData_AnswersWithTheCodeword() =>
         await AssertFileAnswers(OfficeFixtures.BuildXlsx(Codeword), "codeword.xlsx");
 
+    [RequiresGeminiKey]
+    public async Task Dotx_AsInlineData_AnswersWithTheCodeword() =>
+        await AssertFileAnswers(OfficeFixtures.BuildDotx(Codeword), "codeword.dotx");
+
+    [RequiresGeminiKey]
+    public async Task Odt_AsInlineData_AnswersWithTheCodeword() =>
+        await AssertFileAnswers(OfficeFixtures.BuildOdt(Codeword), "codeword.odt");
+
+    [RequiresGeminiKey]
+    public async Task Ods_AsInlineData_AnswersWithTheCodeword() =>
+        await AssertFileAnswers(OfficeFixtures.BuildOds(Codeword), "codeword.ods");
+
+    [RequiresGeminiKey]
+    public async Task Pptx_AsInlineData_AnswersWithTheCodeword() =>
+        await AssertFileAnswers(OfficeFixtures.BuildPptx(Codeword), "codeword.pptx");
+
     private async Task AssertFileAnswers(byte[] bytes, string fileName)
     {
         var gemini = fixture.Get<IGeminiService>();

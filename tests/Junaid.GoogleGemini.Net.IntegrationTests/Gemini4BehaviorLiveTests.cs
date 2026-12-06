@@ -115,6 +115,30 @@ public class Gemini4BehaviorLiveTests(GeminiFixture fixture)
         Assert.Contains("MINIMAL", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
 
+    [RequiresPaidGeminiKey]
+    public async Task ThinkingLevelMinimal_OnCarbon_IsRejectedWithBadRequest() =>
+        await AssertMinimalIsRejected(GeminiConstants.Models.Gemini4Carbon);
+
+#pragma warning disable CS0618 // Argon retires on 2026-12-15. After that Google routes it to Carbon, which rejects minimal too.
+    [RequiresPaidGeminiKey]
+    public async Task ThinkingLevelMinimal_OnArgon_IsRejectedWithBadRequest() =>
+        await AssertMinimalIsRejected(GeminiConstants.Models.Gemini4Argon);
+#pragma warning restore CS0618
+
+    private async Task AssertMinimalIsRejected(string model)
+    {
+        var options = new GeminiRequestOptions
+        {
+            Model = model,
+            ThinkingLevel = GeminiConstants.ThinkingLevels.Minimal,
+        };
+
+        var ex = await Assert.ThrowsAsync<GeminiApiException>(() => Gemini.GenerateAsync(Prompt, options));
+
+        Assert.Equal(HttpStatusCode.BadRequest, ex.StatusCode);
+        Assert.Contains("MINIMAL", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
     // ----- explicit caching -----
 
     [RequiresGeminiKey]
