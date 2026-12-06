@@ -1,5 +1,6 @@
 using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
+using Junaid.GoogleGemini.Net.Infrastructure.Utilities;
 
 namespace Junaid.GoogleGemini.Net.Models.GoogleApi;
 
@@ -56,6 +57,45 @@ public class Part
     public string? ThoughtSignature { get; set; }
 
     /// <summary>
+    /// Pages of a document part to read. Live-verified on 2026-12-06: pages 2 to 2 of a 3-page PDF
+    /// cut the prompt from 1,751 to 604 tokens. Google's guide says pages are 1-based and inclusive.
+    /// Null reads the whole document.
+    /// </summary>
+    [JsonPropertyName("documentMetadata")]
+    public DocumentMetadata? DocumentMetadata { get; set; }
+
+    /// <summary>
+    /// The part of an audio file to read, as duration strings such as <c>"0s"</c> or <c>"12.5s"</c>.
+    /// Live-verified on 2026-12-06 on <c>gemini-4-hydrogen</c> and <c>gemini-3.8-flash</c>. Null
+    /// reads the whole file.
+    /// </summary>
+    [JsonPropertyName("audioMetadata")]
+    public AudioMetadata? AudioMetadata { get; set; }
+
+    /// <summary>
+    /// The sheet of a spreadsheet part to read. Live-verified on 2026-12-06: <c>sheetIndex</c> is
+    /// 1-based. Index 0 and cell ranges were not tested. Null reads all sheets.
+    /// </summary>
+    [JsonPropertyName("spreadsheetMetadata")]
+    public SpreadsheetMetadata? SpreadsheetMetadata { get; set; }
+
+    /// <summary>
+    /// The part of a video to read. Live-verified on 2026-12-06: <c>startOffset</c>, <c>endOffset</c>
+    /// and <c>fps</c> were accepted. A token saving is not proven. Null reads the whole video.
+    /// </summary>
+    [JsonPropertyName("videoMetadata")]
+    public VideoMetadata? VideoMetadata { get; set; }
+
+    /// <summary>
+    /// Per-part media resolution for an image, video or PDF part. Live-verified on 2026-12-06: the
+    /// object form <c>{"level": "MEDIA_RESOLUTION_HIGH"}</c> was accepted, and <c>ULTRA_HIGH</c>
+    /// doubled the image tokens. The lower-case <c>GeminiConstants.MediaResolutions</c> values were
+    /// accepted too, but use the upper-case discovery values. Null leaves the generation-level setting.
+    /// </summary>
+    [JsonPropertyName("mediaResolution")]
+    public PartMediaResolution? MediaResolution { get; set; }
+
+    /// <summary>
     /// Speaker and delivery style for a text part sent to a Gemini 3.8 TTS model. The 3.8 models read
     /// the text as a verbatim transcript, so this is where a speaker name and a style such as
     /// "whispering" go. The older TTS models reject this field with HTTP 400. The library sets it for
@@ -88,6 +128,70 @@ public class Part
     /// </summary>
     [JsonPropertyName("mediaProcessing")]
     public string? MediaProcessing { get; set; }
+}
+
+/// <summary>A page range for a document part (<c>Part.documentMetadata</c>).</summary>
+public class DocumentMetadata
+{
+    /// <summary>First page to read. Google's guide says pages are 1-based and inclusive.</summary>
+    [JsonPropertyName("startPage")]
+    public int? StartPage { get; set; }
+
+    /// <summary>Last page to read, inclusive.</summary>
+    [JsonPropertyName("endPage")]
+    public int? EndPage { get; set; }
+}
+
+/// <summary>A time range for an audio part (<c>Part.audioMetadata</c>). Use <see cref="GeminiDuration"/> to format the strings.</summary>
+public class AudioMetadata
+{
+    /// <summary>Start of the slice, for example <c>"0s"</c> or <c>"12.5s"</c>.</summary>
+    [JsonPropertyName("startOffset")]
+    public string? StartOffset { get; set; }
+
+    /// <summary>End of the slice, for example <c>"10s"</c>.</summary>
+    [JsonPropertyName("endOffset")]
+    public string? EndOffset { get; set; }
+}
+
+/// <summary>The sheet to read from a spreadsheet part (<c>Part.spreadsheetMetadata</c>).</summary>
+public class SpreadsheetMetadata
+{
+    /// <summary>
+    /// 1-based sheet index. Live-verified on 2026-12-06. Index 0 and cell ranges were not tested.
+    /// </summary>
+    [JsonPropertyName("sheetIndex")]
+    public int? SheetIndex { get; set; }
+}
+
+/// <summary>A time range for a video part (<c>Part.videoMetadata</c>). Use <see cref="GeminiDuration"/> to format the strings.</summary>
+public class VideoMetadata
+{
+    /// <summary>Start of the slice, for example <c>"0s"</c>.</summary>
+    [JsonPropertyName("startOffset")]
+    public string? StartOffset { get; set; }
+
+    /// <summary>End of the slice, for example <c>"1s"</c>.</summary>
+    [JsonPropertyName("endOffset")]
+    public string? EndOffset { get; set; }
+
+    /// <summary>
+    /// Frames per second to sample. Google's guide gives a maximum of 24. The library does not
+    /// validate the value.
+    /// </summary>
+    [JsonPropertyName("fps")]
+    public double? Fps { get; set; }
+}
+
+/// <summary>
+/// Per-part media resolution (<c>Part.mediaResolution</c>). The level is an upper-case
+/// <c>GeminiConstants.MediaResolutions</c> value, for example <c>"MEDIA_RESOLUTION_HIGH"</c>.
+/// </summary>
+public class PartMediaResolution
+{
+    /// <summary>The resolved level, for example <c>"MEDIA_RESOLUTION_HIGH"</c>.</summary>
+    [JsonPropertyName("level")]
+    public string? Level { get; set; }
 }
 
 /// <summary>
@@ -158,6 +262,29 @@ public class FunctionResponsePart
     /// <summary>The function result, as a JSON object.</summary>
     [JsonPropertyName("response")]
     public JsonNode? Response { get; set; }
+
+    // The discovery document gives FunctionResponsePart the same five media fields as Part. The
+    // library carries them so a caller can send sliced media back in a function response.
+
+    /// <summary>Pages of a document part to read. See <see cref="DocumentMetadata"/>.</summary>
+    [JsonPropertyName("documentMetadata")]
+    public DocumentMetadata? DocumentMetadata { get; set; }
+
+    /// <summary>The part of an audio file to read. See <see cref="AudioMetadata"/>.</summary>
+    [JsonPropertyName("audioMetadata")]
+    public AudioMetadata? AudioMetadata { get; set; }
+
+    /// <summary>The sheet of a spreadsheet part to read. See <see cref="SpreadsheetMetadata"/>.</summary>
+    [JsonPropertyName("spreadsheetMetadata")]
+    public SpreadsheetMetadata? SpreadsheetMetadata { get; set; }
+
+    /// <summary>The part of a video to read. See <see cref="VideoMetadata"/>.</summary>
+    [JsonPropertyName("videoMetadata")]
+    public VideoMetadata? VideoMetadata { get; set; }
+
+    /// <summary>Per-part media resolution. See <see cref="PartMediaResolution"/>.</summary>
+    [JsonPropertyName("mediaResolution")]
+    public PartMediaResolution? MediaResolution { get; set; }
 }
 
 /// <summary>Code the model wrote and ran via the <c>code_execution</c> tool.</summary>
