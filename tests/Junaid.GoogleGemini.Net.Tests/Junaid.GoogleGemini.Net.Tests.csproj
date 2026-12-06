@@ -62,9 +62,11 @@
   -->
   <ItemGroup Condition="'$(TargetFramework)' != 'net48'">
     <Compile Include="..\Junaid.GoogleGemini.Net.IntegrationTests\OfficeFixtures.cs" Link="OfficeFixtures.cs" />
+    <Compile Include="..\Junaid.GoogleGemini.Net.IntegrationTests\VideoFixtures.cs" Link="VideoFixtures.cs" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
     <Compile Remove="OfficeFixturesTests.cs" />
+    <Compile Remove="VideoFixturesTests.cs" />
   </ItemGroup>
 
 </Project>

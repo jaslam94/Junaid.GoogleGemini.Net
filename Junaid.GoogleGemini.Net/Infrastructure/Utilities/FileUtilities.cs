@@ -32,7 +32,8 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             { ".ogg", "audio/ogg" },
 
             // Video formats. The ".avi" value is kept as it was. Google's video page lists
-            // "video/avi", but nobody has tested which string Google accepts for a real file.
+            // "video/avi". A live test on 2026-12-06 sent a real .avi file with both strings, and
+            // Google accepted both. So "video/x-msvideo" is safe.
             { ".mp4", "video/mp4" },
             { ".avi", "video/x-msvideo" },
             { ".mov", "video/quicktime" },

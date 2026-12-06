@@ -74,9 +74,103 @@ public class OfficeFixturesTests
     }
 
     [Fact]
+    public void Dotx_IsADocxWithTheTemplateContentType()
+    {
+        using var archive = Open(OfficeFixtures.BuildDotx(Codeword));
+
+        var types = Read(archive, "[Content_Types].xml");
+        Assert.Contains(
+            types.Descendants(ContentTypes + "Override"),
+            o => (string?)o.Attribute("PartName") == "/word/document.xml" &&
+                 ((string?)o.Attribute("ContentType"))!.EndsWith("wordprocessingml.template.main+xml", StringComparison.Ordinal));
+
+        Assert.Contains(Codeword, Read(archive, "word/document.xml").Descendants(Words + "t").Select(t => t.Value));
+    }
+
+    [Theory]
+    [InlineData("odt", "application/vnd.oasis.opendocument.text")]
+    [InlineData("ods", "application/vnd.oasis.opendocument.spreadsheet")]
+    public void OpenDocument_HasAStoredMimetypeEntryFirst_AManifestAndTheCodeword(string kind, string mimeType)
+    {
+        var bytes = kind == "odt" ? OfficeFixtures.BuildOdt(Codeword) : OfficeFixtures.BuildOds(Codeword);
+        using var archive = Open(bytes);
+
+        var first = archive.Entries[0];
+        Assert.Equal("mimetype", first.FullName);
+        Assert.Equal(first.Length, first.CompressedLength);
+        using (var reader = new StreamReader(first.Open()))
+        {
+            Assert.Equal(mimeType, reader.ReadToEnd());
+        }
+
+        var manifest = Read(archive, "META-INF/manifest.xml");
+        Assert.Contains(
+            manifest.Descendants().Where(e => e.Name.LocalName == "file-entry"),
+            e => e.Attributes().Any(a => a.Name.LocalName == "media-type" && a.Value == mimeType));
+
+        var content = Read(archive, "content.xml");
+        Assert.Contains(Codeword, content.Descendants().Where(e => e.Name.LocalName == "p").Select(e => e.Value));
+    }
+
+    [Fact]
+    public void Ods_HoldsTheCodewordInTheSecondCellOfTheSecondRow()
+    {
+        using var archive = Open(OfficeFixtures.BuildOds(Codeword));
+
+        var rows = Read(archive, "content.xml").Descendants().Where(e => e.Name.LocalName == "table-row").ToList();
+        Assert.Equal(2, rows.Count);
+
+        var cells = rows[1].Elements().Where(e => e.Name.LocalName == "table-cell").ToList();
+        Assert.Equal(2, cells.Count);
+        Assert.Equal(Codeword, cells[1].Value);
+    }
+
+    [Fact]
+    public void Pptx_HasAMaster_ALayoutAndASlideThatAreLinked_AndHoldsTheCodeword()
+    {
+        using var archive = Open(OfficeFixtures.BuildPptx(Codeword));
+
+        AssertContentType(archive, "/ppt/presentation.xml");
+        AssertContentType(archive, "/ppt/slideMasters/slideMaster1.xml");
+        AssertContentType(archive, "/ppt/slideLayouts/slideLayout1.xml");
+        AssertContentType(archive, "/ppt/slides/slide1.xml");
+
+        // Each relationship target must exist, or PowerPoint and its converters reject the file.
+        var links = new[]
+        {
+            ("ppt/_rels/presentation.xml.rels", "ppt/"),
+            ("ppt/slideMasters/_rels/slideMaster1.xml.rels", "ppt/slideMasters/"),
+            ("ppt/slideLayouts/_rels/slideLayout1.xml.rels", "ppt/slideLayouts/"),
+            ("ppt/slides/_rels/slide1.xml.rels", "ppt/slides/"),
+        };
+        foreach (var (relsPath, baseFolder) in links)
+        {
+            foreach (var relationship in Read(archive, relsPath).Descendants(Relationships + "Relationship"))
+            {
+                var target = new Uri(new Uri("http://x/" + baseFolder), (string)relationship.Attribute("Target")!)
+                    .AbsolutePath.TrimStart('/');
+                Assert.NotNull(archive.GetEntry(target));
+            }
+        }
+
+        var drawing = (XNamespace)"http://schemas.openxmlformats.org/drawingml/2006/main";
+        Assert.Contains(Codeword, Read(archive, "ppt/slides/slide1.xml").Descendants(drawing + "t").Select(t => t.Value));
+    }
+
+    [Fact]
     public void EveryPart_IsWellFormedXml()
     {
-        foreach (var bytes in new[] { OfficeFixtures.BuildDocx(Codeword), OfficeFixtures.BuildXlsx(Codeword) })
+        var files = new[]
+        {
+            OfficeFixtures.BuildDocx(Codeword),
+            OfficeFixtures.BuildDotx(Codeword),
+            OfficeFixtures.BuildXlsx(Codeword),
+            OfficeFixtures.BuildOdt(Codeword),
+            OfficeFixtures.BuildOds(Codeword),
+            OfficeFixtures.BuildPptx(Codeword),
+        };
+
+        foreach (var bytes in files)
         {
             using var archive = Open(bytes);
             foreach (var entry in archive.Entries.Where(
