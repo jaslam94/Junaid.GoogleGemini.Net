@@ -84,6 +84,7 @@ public class Gemini38BehaviorLiveTests(GeminiFixture fixture)
         Assert.Contains("model turn", ex.Message, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Trait("Suite", "Smoke")]
     [RequiresGeminiKey]
     public async Task SamplingParameters_AreAcceptedAndIgnored_On38Flash()
     {
