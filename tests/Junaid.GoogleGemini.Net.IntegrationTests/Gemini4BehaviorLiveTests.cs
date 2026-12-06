@@ -119,6 +119,10 @@ public class Gemini4BehaviorLiveTests(GeminiFixture fixture)
     public async Task ThinkingLevelMinimal_OnCarbon_IsRejectedWithBadRequest() =>
         await AssertMinimalIsRejected(GeminiConstants.Models.Gemini4Carbon);
 
+[RequiresPaidGeminiKey]
+    public async Task ThinkingLevelMinimal_OnNeon_IsRejectedWithBadRequest() =>
+        await AssertMinimalIsRejected(GeminiConstants.Models.Gemini4Neon);
+
 #pragma warning disable CS0618 // Argon retires on 2026-12-15. After that Google routes it to Carbon, which rejects minimal too.
     [RequiresPaidGeminiKey]
     public async Task ThinkingLevelMinimal_OnArgon_IsRejectedWithBadRequest() =>
@@ -142,12 +146,29 @@ public class Gemini4BehaviorLiveTests(GeminiFixture fixture)
     // ----- explicit caching -----
 
     [RequiresGeminiKey]
-    public async Task ExplicitCaching_OnHydrogen_IsRejectedWithBadRequest()
+    public async Task ExplicitCaching_OnHydrogen_IsRejectedWithBadRequest() =>
+        await AssertExplicitCachingIsRejected(GeminiConstants.Models.Gemini4Hydrogen);
+
+    [RequiresPaidGeminiKey]
+    public async Task ExplicitCaching_OnCarbon_IsRejectedWithBadRequest() =>
+        await AssertExplicitCachingIsRejected(GeminiConstants.Models.Gemini4Carbon);
+
+    [RequiresPaidGeminiKey]
+    public async Task ExplicitCaching_OnNeon_IsRejectedWithBadRequest() =>
+        await AssertExplicitCachingIsRejected(GeminiConstants.Models.Gemini4Neon);
+
+#pragma warning disable CS0618 // Argon retires on 2026-12-15. After that Google routes it to Carbon, which rejects caching too.
+    [RequiresPaidGeminiKey]
+    public async Task ExplicitCaching_OnArgon_IsRejectedWithBadRequest() =>
+        await AssertExplicitCachingIsRejected(GeminiConstants.Models.Gemini4Argon);
+#pragma warning restore CS0618
+
+    private async Task AssertExplicitCachingIsRejected(string model)
     {
         var caching = fixture.Get<ICachingService>();
         var content = new CachedContent
         {
-            Model = $"models/{GeminiConstants.Models.Gemini4Hydrogen}",
+            Model = $"models/{model}",
             Contents = [new Content { Role = "user", Parts = [new Part { Text = "hello" }] }],
             Ttl = "60s",
         };
