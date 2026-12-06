@@ -1,5 +1,8 @@
 # Plan: release 6.9.0 (Gemini 4 and the storage opt-out)
 
+Status, 2026-12-06: done. PR #67 merged and `v6.9.0` is on nuget.org. This file is now history.
+`PLAN-gemini-4.md` has the final facts and live results.
+
 Goal: correct cost budgets for Gemini 4 before Carbon and Argon double in price at 00:00 UTC on
 2026-12-01, and let callers keep requests out of Google's logs. The PR should be ready for review by
 2026-11-25, so users have days to upgrade.
