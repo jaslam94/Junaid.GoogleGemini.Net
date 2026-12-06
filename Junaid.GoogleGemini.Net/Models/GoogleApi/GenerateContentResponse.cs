@@ -36,14 +36,14 @@ public class GenerateContentResponse
     /// across logs. Null when the API omits it.
     /// </summary>
     [JsonPropertyName("responseId")]
-    public string? ResponseId { get; set; }
+    public string? ResponseId { get; init; }
 
     /// <summary>
     /// The lifecycle state of the model that answered, when Google reports it. See
     /// <see cref="ModelStatus"/> and <c>GeminiConstants.ModelStages</c>.
     /// </summary>
     [JsonPropertyName("modelStatus")]
-    public ModelStatus? ModelStatus { get; set; }
+    public ModelStatus? ModelStatus { get; init; }
 
     /// <summary>Why generation finished for the first candidate (e.g. "STOP", "SAFETY"), if available.</summary>
     [JsonIgnore]
@@ -303,15 +303,15 @@ public class ModelStatus
 {
     /// <summary>A human-readable note from Google about the model's state.</summary>
     [JsonPropertyName("message")]
-    public string? Message { get; set; }
+    public string? Message { get; init; }
 
     /// <summary>One of the <c>GeminiConstants.ModelStages</c> values, for example "DEPRECATED".</summary>
     [JsonPropertyName("modelStage")]
-    public string? ModelStage { get; set; }
+    public string? ModelStage { get; init; }
 
     /// <summary>When Google retires the model, as an RFC 3339 timestamp. Null when Google omits it.</summary>
     [JsonPropertyName("retirementTime")]
-    public string? RetirementTime { get; set; }
+    public string? RetirementTime { get; init; }
 }
 
 /// <summary>A single candidate response from the model.</summary>
@@ -330,7 +330,7 @@ public class Candidate
     /// normal STOP.
     /// </summary>
     [JsonPropertyName("finishMessage")]
-    public string? FinishMessage { get; set; }
+    public string? FinishMessage { get; init; }
 
     /// <summary>Zero-based index of this candidate.</summary>
     [JsonPropertyName("index")]
