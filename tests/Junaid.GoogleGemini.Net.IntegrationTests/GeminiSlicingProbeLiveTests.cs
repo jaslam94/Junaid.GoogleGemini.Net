@@ -99,6 +99,7 @@ public class GeminiSlicingProbeLiveTests(ITestOutputHelper output)
     {
         var avi = VideoFixtures.BuildRedAvi();
         var unsliced = InlinePart("video/x-msvideo", avi);
+        unsliced["videoMetadata"] = new JsonObject { ["fps"] = 2 };
         var sliced = InlinePart("video/x-msvideo", avi);
         sliced["videoMetadata"] = new JsonObject
         {
@@ -112,7 +113,7 @@ public class GeminiSlicingProbeLiveTests(ITestOutputHelper output)
             "What color is this video? Reply with one word.",
             unsliced,
             sliced,
-            "video unsliced (2 second red AVI)",
+            "video unsliced at 2 fps (2 second red AVI)",
             "video 0s to 1s at 2 fps");
     }
 
@@ -122,6 +123,7 @@ public class GeminiSlicingProbeLiveTests(ITestOutputHelper output)
         var png = Convert.FromBase64String(OnePixelPng);
         const string question = "What color is this image? Reply with one word.";
 
+        var baseline = InlinePart("image/png", png);
         var upper = InlinePart("image/png", png);
         upper["mediaResolution"] = new JsonObject { ["level"] = "MEDIA_RESOLUTION_HIGH" };
         var lower = InlinePart("image/png", png);
@@ -129,13 +131,15 @@ public class GeminiSlicingProbeLiveTests(ITestOutputHelper output)
         var ultra = InlinePart("image/png", png);
         ultra["mediaResolution"] = new JsonObject { ["level"] = "MEDIA_RESOLUTION_ULTRA_HIGH" };
 
+        output.WriteLine("== mediaResolution unset (baseline) ==");
+        var baselineResult = await PostAsync(Hydrogen, Body(baseline, question));
         output.WriteLine("== mediaResolution MEDIA_RESOLUTION_HIGH ==");
         var upperResult = await PostAsync(Hydrogen, Body(upper, question));
         output.WriteLine("== mediaResolution media_resolution_high ==");
         var lowerResult = await PostAsync(Hydrogen, Body(lower, question));
         output.WriteLine("== mediaResolution MEDIA_RESOLUTION_ULTRA_HIGH ==");
         var ultraResult = await PostAsync(Hydrogen, Body(ultra, question));
-        PrintTokenComparison("mediaResolution", upperResult, lowerResult, ultraResult);
+        PrintTokenComparison("mediaResolution", baselineResult, upperResult, lowerResult, ultraResult);
     }
 
     [RequiresFreeProbeOptIn]

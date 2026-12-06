@@ -16,59 +16,62 @@ namespace Junaid.GoogleGemini.Net.IntegrationTests;
 [Collection("Live")]
 public class TextNormalizationProbeLiveTests(ITestOutputHelper output)
 {
-    private const string Model = "gemini-3.8-flash-tts";
+    private static readonly string[] Models = ["gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"];
     private static readonly Uri Base = new("https://generativelanguage.googleapis.com/v1beta/");
 
     [RequiresFreeProbeOptIn]
     public async Task EachValue_IsTried()
     {
-        foreach (var value in new[] { "AUTO", "ENABLED", "DISABLED" })
+        foreach (var model in Models)
         {
-            var body = new JsonObject
+            foreach (var value in new[] { "AUTO", "ENABLED", "DISABLED" })
             {
-                ["contents"] = new JsonArray(new JsonObject
+                var body = new JsonObject
                 {
-                    ["role"] = "user",
-                    ["parts"] = new JsonArray(new JsonObject
+                    ["contents"] = new JsonArray(new JsonObject
                     {
-                        ["text"] = "Call 555-0100 on 12/06/2026 at 09:30.",
-                    }),
-                }),
-                ["generationConfig"] = new JsonObject
-                {
-                    ["responseModalities"] = new JsonArray("AUDIO"),
-                    ["speechConfig"] = new JsonObject
-                    {
-                        ["voiceConfig"] = new JsonObject
+                        ["role"] = "user",
+                        ["parts"] = new JsonArray(new JsonObject
                         {
-                            ["prebuiltVoiceConfig"] = new JsonObject { ["voiceName"] = "Kore" },
+                            ["text"] = "Call 555-0100 on 12/06/2026 at 09:30.",
+                        }),
+                    }),
+                    ["generationConfig"] = new JsonObject
+                    {
+                        ["responseModalities"] = new JsonArray("AUDIO"),
+                        ["speechConfig"] = new JsonObject
+                        {
+                            ["voiceConfig"] = new JsonObject
+                            {
+                                ["prebuiltVoiceConfig"] = new JsonObject { ["voiceName"] = "Kore" },
+                            },
+                            ["textNormalization"] = value,
                         },
-                        ["textNormalization"] = value,
                     },
-                },
-            };
+                };
 
-            output.WriteLine($"== textNormalization {value} ==");
-            output.WriteLine($"request: {body.ToJsonString()}");
+                output.WriteLine($"== {model} textNormalization {value} ==");
+                output.WriteLine($"request: {body.ToJsonString()}");
 
-            var key = Environment.GetEnvironmentVariable("GeminiApiKey")!;
-            using var http = new HttpClient { BaseAddress = Base };
-            using var request = new HttpRequestMessage(HttpMethod.Post, $"models/{Model}:generateContent")
-            {
-                Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json"),
-            };
-            request.Headers.TryAddWithoutValidation("x-goog-api-key", key);
+                var key = Environment.GetEnvironmentVariable("GeminiApiKey")!;
+                using var http = new HttpClient { BaseAddress = Base };
+                using var request = new HttpRequestMessage(HttpMethod.Post, $"models/{model}:generateContent")
+                {
+                    Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json"),
+                };
+                request.Headers.TryAddWithoutValidation("x-goog-api-key", key);
 
-            using var response = await http.SendAsync(request);
-            var text = await response.Content.ReadAsStringAsync();
-            output.WriteLine($"status: {(int)response.StatusCode}");
+                using var response = await http.SendAsync(request);
+                var text = await response.Content.ReadAsStringAsync();
+                output.WriteLine($"status: {(int)response.StatusCode}");
 
-            var json = TryParse(text);
-            var audio = json?["candidates"]?[0]?["content"]?["parts"]?[0]?["inlineData"]?["data"];
-            output.WriteLine($"audio base64 length: {audio?.GetValue<string>().Length.ToString() ?? "(none)"}");
-            if (response.StatusCode != HttpStatusCode.OK)
-            {
-                output.WriteLine($"response: {Truncate(text, 2000)}");
+                var json = TryParse(text);
+                var audio = json?["candidates"]?[0]?["content"]?["parts"]?[0]?["inlineData"]?["data"];
+                output.WriteLine($"audio base64 length: {audio?.GetValue<string>().Length.ToString() ?? "(none)"}");
+                if (response.StatusCode != HttpStatusCode.OK)
+                {
+                    output.WriteLine($"response: {Truncate(text, 2000)}");
+                }
             }
         }
     }

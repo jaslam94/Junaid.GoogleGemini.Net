@@ -64,6 +64,19 @@ public class TranscriptionProbeLiveTests(ITestOutputHelper output)
         await PostAsync("mode string verbatim with flat diarization (today's library shape)", flat);
     }
 
+    [RequiresFreeProbeOptIn]
+    public async Task UnknownField_IsRejected()
+    {
+        // Negative control. If Google ignores this unknown field, then a 200 on the other probes
+        // does not prove that the field under test was read.
+        var body = Request(new JsonObject
+        {
+            ["mode"] = "smart",
+            ["totally_unknown_field"] = "negative control",
+        });
+        await PostAsync("unknown field negative control (expect 400)", body);
+    }
+
     private static JsonObject Request(JsonObject transcriptionConfig) => new()
     {
         ["model"] = Model,
