@@ -178,8 +178,8 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Options
 
         /// <summary>
         /// Optional second pricing tier for models that charge more above a token threshold (currently
-        /// gemini-3.1-pro-preview does, at 200k tokens, and gemini-2.5-pro does until 2026-12-01, when
-        /// Google routes it to gemini-3.8-flash). Null = flat rate regardless of prompt size (true for
+        /// gemini-3.1-pro-preview does, at 200k tokens, and gemini-2.5-pro did until 2026-12-01, when
+        /// Google routed it to gemini-3.8-flash). Null = flat rate regardless of prompt size (true for
         /// every other current model).
         /// </summary>
         public HighVolumeTier? HighVolumeTier { get; set; }

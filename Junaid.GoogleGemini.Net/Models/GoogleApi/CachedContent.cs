@@ -12,7 +12,7 @@ public class CachedContent
     [JsonPropertyName("name")]
     public string? Name { get; set; }
 
-    /// <summary>The model this cache is bound to, e.g. <c>models/gemini-2.5-flash</c>.</summary>
+    /// <summary>The model this cache is bound to, e.g. <c>models/gemini-3.8-flash</c>.</summary>
     [JsonPropertyName("model")]
     public string? Model { get; set; }
 
