@@ -16,7 +16,7 @@ namespace Junaid.GoogleGemini.Net.Tests.Infrastructure;
 /// </summary>
 public class ModelStatusTests
 {
-    private static string ResponseJson(string stage, string model = "gemini-4-argon") =>
+    private static string ResponseJson(string stage, string model = "gemini-response-fields-test") =>
         $$"""
         {
           "responseId": "resp-123",
@@ -45,7 +45,8 @@ public class ModelStatusTests
     [Fact]
     public void ResponseFields_Deserialize()
     {
-        var response = JsonSerializer.Deserialize<GenerateContentResponse>(ResponseJson("DEPRECATED"))!;
+        var response = JsonSerializer.Deserialize<GenerateContentResponse>(
+            ResponseJson("DEPRECATED", "gemini-deserialize-test"))!;
 
         Assert.Equal("resp-123", response.ResponseId);
         Assert.Equal("DEPRECATED", response.ModelStatus?.ModelStage);
@@ -60,12 +61,13 @@ public class ModelStatusTests
     [InlineData("RETIRED")]
     public async Task RetiringStage_LogsOneWarning_PerModel(string stage)
     {
-        var (client, logger) = CreateClient(ResponseJson(stage));
+        var model = $"gemini-retiring-{stage.ToLowerInvariant()}";
+        var (client, logger) = CreateClient(ResponseJson(stage, model));
 
         await client.PostAsync<GenerateContentRequest, GenerateContentResponse>(
-            "models/gemini-4-argon:generateContent", new GenerateContentRequest());
+            $"models/{model}:generateContent", new GenerateContentRequest());
         await client.PostAsync<GenerateContentRequest, GenerateContentResponse>(
-            "models/gemini-4-argon:generateContent", new GenerateContentRequest());
+            $"models/{model}:generateContent", new GenerateContentRequest());
 
         var warning = Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Warning);
         Assert.Contains(stage, warning.Message);
@@ -73,18 +75,58 @@ public class ModelStatusTests
     }
 
     [Fact]
+    public async Task TwoClients_SameModel_LogOneWarning()
+    {
+        const string model = "gemini-two-clients-retiring";
+        var (clientOne, loggerOne) = CreateClient(ResponseJson("DEPRECATED", model));
+        var (clientTwo, loggerTwo) = CreateClient(ResponseJson("DEPRECATED", model));
+
+        await clientOne.PostAsync<GenerateContentRequest, GenerateContentResponse>(
+            $"models/{model}:generateContent", new GenerateContentRequest());
+        await clientTwo.PostAsync<GenerateContentRequest, GenerateContentResponse>(
+            $"models/{model}:generateContent", new GenerateContentRequest());
+
+        var warnings = loggerOne.Entries.Concat(loggerTwo.Entries)
+            .Count(entry => entry.Level == LogLevel.Warning);
+        Assert.Equal(1, warnings);
+    }
+
+    [Fact]
+    public async Task StreamChunkWithRetiringStatus_LogsOneWarning()
+    {
+        const string model = "gemini-stream-retiring";
+        const string template =
+            """data: {"modelVersion":"MODEL","modelStatus":{"modelStage":"DEPRECATED","retirementTime":"2026-12-15T00:00:00Z"},"candidates":[{"content":{"role":"model","parts":[{"text":"hi"}]}}]}""";
+        var sse = template.Replace("MODEL", model) + "\n\n";
+        var handler = FakeHttpMessageHandler.RespondWith(HttpStatusCode.OK, sse);
+        var (client, logger) = CreateClient(handler);
+
+        var chunks = new List<GenerateContentResponse>();
+        await foreach (var chunk in client.StreamAsync(
+                           $"models/{model}:streamGenerateContent?alt=sse", new GenerateContentRequest()))
+        {
+            chunks.Add(chunk);
+        }
+
+        Assert.Single(chunks);
+        Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Warning);
+    }
+
+    [Fact]
     public async Task TwoModels_LogOneWarningEach()
     {
+        const string firstModel = "gemini-warning-model-one";
+        const string secondModel = "gemini-warning-model-two";
         var handler = new FakeHttpMessageHandler((_, attempt, _) => Task.FromResult(
             FakeHttpMessageHandler.JsonResponse(
                 HttpStatusCode.OK,
-                ResponseJson("DEPRECATED", attempt == 0 ? "gemini-4-argon" : "gemini-2.5-pro"))));
+                ResponseJson("DEPRECATED", attempt == 0 ? firstModel : secondModel))));
         var (client, logger) = CreateClient(handler);
 
         await client.PostAsync<GenerateContentRequest, GenerateContentResponse>(
-            "models/gemini-4-argon:generateContent", new GenerateContentRequest());
+            $"models/{firstModel}:generateContent", new GenerateContentRequest());
         await client.PostAsync<GenerateContentRequest, GenerateContentResponse>(
-            "models/gemini-2.5-pro:generateContent", new GenerateContentRequest());
+            $"models/{secondModel}:generateContent", new GenerateContentRequest());
 
         Assert.Equal(2, logger.Entries.Count(entry => entry.Level == LogLevel.Warning));
     }
@@ -94,10 +136,11 @@ public class ModelStatusTests
     [InlineData("PREVIEW")]
     public async Task OtherStages_LogNoWarning(string stage)
     {
-        var (client, logger) = CreateClient(ResponseJson(stage));
+        var model = $"gemini-{stage.ToLowerInvariant()}-test";
+        var (client, logger) = CreateClient(ResponseJson(stage, model));
 
         await client.PostAsync<GenerateContentRequest, GenerateContentResponse>(
-            "models/gemini-4-argon:generateContent", new GenerateContentRequest());
+            $"models/{model}:generateContent", new GenerateContentRequest());
 
         Assert.DoesNotContain(logger.Entries, entry => entry.Level == LogLevel.Warning);
     }

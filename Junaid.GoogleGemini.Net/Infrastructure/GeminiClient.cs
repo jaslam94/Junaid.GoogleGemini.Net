@@ -32,7 +32,9 @@ public class GeminiClient : IGeminiClient
     private readonly IRateLimiter _rateLimiter;
     private readonly ICostGovernor _costGovernor;
     private readonly JsonSerializerOptions _jsonOptions = GeminiJson.Default;
-    private readonly ConcurrentDictionary<string, bool> _warnedRetiringModels = new(StringComparer.Ordinal);
+    // The client is transient under AddHttpClient. A static set keeps the warning once per model
+    // across every instance in the process.
+    private static readonly ConcurrentDictionary<string, bool> WarnedRetiringModels = new(StringComparer.Ordinal);
 
     /// <summary>Initializes a new instance of the <see cref="GeminiClient"/>.</summary>
     /// <param name="httpClient">The configured HttpClient (resilience + auth handlers attached by DI).</param>
@@ -172,7 +174,7 @@ public class GeminiClient : IGeminiClient
         }
 
         var model = modelVersion ?? "unknown";
-        if (!_warnedRetiringModels.TryAdd(model, true))
+        if (!WarnedRetiringModels.TryAdd(model, true))
         {
             return;
         }
@@ -437,6 +439,10 @@ public class GeminiClient : IGeminiClient
                     dataBuffer.Clear();
                     if (chunk is not null)
                     {
+                        if (chunk.ModelStatus is not null)
+                        {
+                            WarnIfModelRetiring(chunk.ModelVersion, chunk.ModelStatus);
+                        }
                         chunkCount++;
                         yield return chunk;
                         finalUsage = chunk.UsageMetadata ?? finalUsage;
@@ -455,6 +461,10 @@ public class GeminiClient : IGeminiClient
             var lastChunk = ParseEvent(dataBuffer, correlationId);
             if (lastChunk is not null)
             {
+                if (lastChunk.ModelStatus is not null)
+                {
+                    WarnIfModelRetiring(lastChunk.ModelVersion, lastChunk.ModelStatus);
+                }
                 chunkCount++;
                 yield return lastChunk;
                 finalUsage = lastChunk.UsageMetadata ?? finalUsage;
