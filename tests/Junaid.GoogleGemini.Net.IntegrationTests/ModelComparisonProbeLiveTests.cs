@@ -3,12 +3,14 @@ using System.Globalization;
 using System.Net;
 using System.Text.Json.Nodes;
 using Junaid.GoogleGemini.Net.Exceptions;
+using Junaid.GoogleGemini.Net.Extensions;
 using Junaid.GoogleGemini.Net.Infrastructure;
 using Junaid.GoogleGemini.Net.Infrastructure.Options;
 using Junaid.GoogleGemini.Net.Infrastructure.Utilities;
 using Junaid.GoogleGemini.Net.Models.GoogleApi;
 using Junaid.GoogleGemini.Net.Models.Requests;
 using Junaid.GoogleGemini.Net.Services.Interfaces;
+using Microsoft.Extensions.DependencyInjection;
 using Xunit;
 using Xunit.Abstractions;
 
@@ -22,11 +24,15 @@ namespace Junaid.GoogleGemini.Net.IntegrationTests;
 ///
 /// Run it on its own:
 /// <c>gh workflow run integration.yml --ref BRANCH -f filter=FullyQualifiedName~ModelComparisonProbe</c>.
-/// The probe repeats each call three times and pauses between calls, because the free tier allows a
-/// limited number of requests per minute. A 429 is retried after a pause.
+/// The free tier allows 5 requests per minute on <c>gemini-4-hydrogen</c>, so the probe pauses 15
+/// seconds between calls and retries HTTP 429 and 503. It builds its own client with a 300 second
+/// timeout, because a thinking call can be slow on a free key.
+///
+/// The text is made up. Google may use free-tier prompts to improve its products, so the probe sends
+/// no real name, city or other personal data.
 /// </summary>
 [Collection("Live")]
-public class ModelComparisonProbeLiveTests(GeminiFixture fixture, ITestOutputHelper output)
+public class ModelComparisonProbeLiveTests(ITestOutputHelper output)
 {
     private const int Repeats = 3;
 
@@ -34,7 +40,7 @@ public class ModelComparisonProbeLiveTests(GeminiFixture fixture, ITestOutputHel
     // published sets through this key, so the two columns use the governor's own formula.
     private const string ProbePricingKey = "probe-model";
 
-    private static readonly TimeSpan PauseBetweenCalls = TimeSpan.FromSeconds(3);
+    private static readonly TimeSpan PauseBetweenCalls = TimeSpan.FromSeconds(15);
 
     private static readonly (string Label, string Model, string? ThinkingLevel)[] Variants =
     [
@@ -51,8 +57,10 @@ public class ModelComparisonProbeLiveTests(GeminiFixture fixture, ITestOutputHel
     [RequiresFreeProbeOptIn]
     public async Task Twelve_Prompts_On_38Flash_And_Hydrogen()
     {
-        var gemini = fixture.Get<IGeminiService>();
+        using var provider = CreateProvider();
+        var gemini = provider.GetRequiredService<IGeminiService>();
         var completed = 0;
+        var failedByModel = Variants.ToDictionary(variant => variant.Label, _ => 0);
 
         output.WriteLine("| # | Prompt | Model | Run | Prompt tokens | Thought tokens | Candidate tokens | Total tokens | Latency ms | Cost today (USD) | Cost 2027 (USD) |");
         output.WriteLine("|---|---|---|---|---|---|---|---|---|---|---|");
@@ -81,6 +89,7 @@ public class ModelComparisonProbeLiveTests(GeminiFixture fixture, ITestOutputHel
                     catch (Exception ex) when (ex is GeminiApiException or TaskCanceledException or HttpRequestException)
                     {
                         stopwatch.Stop();
+                        failedByModel[variant.Label]++;
                         output.WriteLine(
                             $"| {caseIndex + 1} | {probeCase.Name} | {variant.Label} | {run} | (failed) | (failed) | (failed) | (failed) | " +
                             $"{(int)stopwatch.Elapsed.TotalMilliseconds} | {Head(ex.Message, 120)} | (failed) |");
@@ -93,7 +102,35 @@ public class ModelComparisonProbeLiveTests(GeminiFixture fixture, ITestOutputHel
 
         output.WriteLine(string.Empty);
         output.WriteLine($"{completed} calls completed. {Cases.Length * Variants.Length * Repeats} were attempted.");
+        output.WriteLine(string.Empty);
+        output.WriteLine("Failures by model. A failed call leaves a gap, so a model with failures is not a full comparison:");
+        output.WriteLine("| Model | Failed calls | Completed calls | Attempted calls |");
+        output.WriteLine("|---|---|---|---|");
+
+        foreach (var variant in Variants)
+        {
+            var failed = failedByModel[variant.Label];
+            var attempted = Cases.Length * Repeats;
+            output.WriteLine($"| {variant.Label} | {failed} | {attempted - failed} | {attempted} |");
+        }
+
         Assert.True(completed > 0, "No probe call completed. Check the key, the model IDs and the quota.");
+    }
+
+    private static ServiceProvider CreateProvider()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddGemini(options =>
+        {
+            options.ApiKey = Environment.GetEnvironmentVariable("GeminiApiKey")!;
+            options.DefaultModel = GeminiConstants.Models.Gemini38Flash;
+            // The shared fixture keeps the default 100 seconds, which would turn a slow thinking call
+            // into a failed row. This probe talks to free-tier models and expects long calls.
+            options.TimeoutSeconds = 300;
+        });
+
+        return services.BuildServiceProvider();
     }
 
     private void PrintRow(int index, string name, string model, int run, GenerateContentResponse response, TimeSpan elapsed)
@@ -119,10 +156,12 @@ public class ModelComparisonProbeLiveTests(GeminiFixture fixture, ITestOutputHel
             {
                 return await call();
             }
-            catch (GeminiApiException ex) when (ex.StatusCode == HttpStatusCode.TooManyRequests && attempt < 5)
+            catch (GeminiApiException ex) when (
+                (ex.StatusCode == HttpStatusCode.TooManyRequests || ex.StatusCode == HttpStatusCode.ServiceUnavailable)
+                && attempt < 5)
             {
                 var wait = TimeSpan.FromSeconds(15 * attempt);
-                output.WriteLine($"HTTP 429 on attempt {attempt}. Waiting {wait.TotalSeconds:F0} s.");
+                output.WriteLine($"HTTP {(int)ex.StatusCode} on attempt {attempt}. Waiting {wait.TotalSeconds:F0} s.");
                 await Task.Delay(wait);
             }
         }
@@ -169,7 +208,7 @@ public class ModelComparisonProbeLiveTests(GeminiFixture fixture, ITestOutputHel
             FunctionCallingConfig = new FunctionCallingConfig { Mode = "AUTO" },
         };
 
-        return gemini.GenerateAsync("What is the weather in Karachi right now? Use the tool.", options);
+        return gemini.GenerateAsync("What is the weather in Lisbon right now? Use the tool.", options);
     }
 
     private sealed record ProbeCase(
@@ -212,8 +251,8 @@ public class ModelComparisonProbeLiveTests(GeminiFixture fixture, ITestOutputHel
         new("chat history", (gemini, options) =>
             gemini.ChatAsync(
                 [
-                    new MessageObject("user", "My name is Junaid and I live in Karachi."),
-                    new MessageObject("model", "Hello Junaid. How can I help you today?"),
+                    new MessageObject("user", "My name is Rowan and I live in Lisbon."),
+                    new MessageObject("model", "Hello Rowan. How can I help you today?"),
                     new MessageObject("user", "What is my name, and which city did I say I live in?"),
                 ],
                 options)),
