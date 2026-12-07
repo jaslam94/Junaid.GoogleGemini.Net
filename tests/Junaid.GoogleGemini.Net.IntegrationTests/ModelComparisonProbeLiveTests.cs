@@ -37,10 +37,6 @@ public class ModelComparisonProbeLiveTests(ITestOutputHelper output)
 {
     private const int Repeats = 3;
 
-    // The governor resolves a price by model name. The probe prices the same usage under both
-    // published sets through this key, so the two columns use the governor's own formula.
-    private const string ProbePricingKey = "probe-model";
-
     private static readonly TimeSpan PauseBetweenCalls = TimeSpan.FromSeconds(3);
 
     private static readonly (string Label, string Model, string? ThinkingLevel)[] Variants =
@@ -50,10 +46,18 @@ public class ModelComparisonProbeLiveTests(ITestOutputHelper output)
         ("gemini-4-hydrogen (medium)", GeminiConstants.Models.Gemini4Hydrogen, GeminiConstants.ThinkingLevels.Medium),
     ];
 
-    // Today's 3.8 Flash price is $0.75 input, $3.75 output and $0.075 cached. On 2027-01-01 it
-    // becomes $1.50 input, $7.50 output and $0.15 cached, the same as Hydrogen.
-    private static readonly GeminiCostGovernor TodayPricing = PricingAt(0.75m, 3.75m, 0.075m);
-    private static readonly GeminiCostGovernor NextYearPricing = PricingAt(1.50m, 7.50m, 0.15m);
+    // Today's prices come from the governor's own table for each model. 3.8 Flash has an
+    // introductory price through 2026-12-31; Hydrogen has a flat price.
+    private static readonly GeminiCostGovernor TodayPricing =
+        new(new BudgetOptions { Enabled = false }, static (_, _) => { });
+
+    // On 2027-01-01 both models cost $1.50 in and $7.50 out. The cached rates differ: $0.15 for
+    // 3.8 Flash and $0.075 for Hydrogen. The governor's 2027 schedule already carries this, so move
+    // its clock to that date instead of copying the numbers.
+    private static readonly GeminiCostGovernor NextYearPricing = new(
+        new BudgetOptions { Enabled = false },
+        static (_, _) => { },
+        utcNowProvider: () => new DateTime(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc));
 
     [RequiresProbeOptIn]
     public async Task Twelve_Prompts_On_38Flash_And_Hydrogen()
@@ -85,7 +89,7 @@ public class ModelComparisonProbeLiveTests(ITestOutputHelper output)
                         var response = await RunWithRetryAsync(() => probeCase.Run(gemini, options));
                         stopwatch.Stop();
                         completed++;
-                        PrintRow(caseIndex + 1, probeCase.Name, variant.Label, run, response, stopwatch.Elapsed);
+                        PrintRow(caseIndex + 1, probeCase.Name, variant.Label, variant.Model, run, response, stopwatch.Elapsed);
                     }
                     catch (Exception ex) when (ex is GeminiApiException or TaskCanceledException or HttpRequestException)
                     {
@@ -134,18 +138,25 @@ public class ModelComparisonProbeLiveTests(ITestOutputHelper output)
         return services.BuildServiceProvider();
     }
 
-    private void PrintRow(int index, string name, string model, int run, GenerateContentResponse response, TimeSpan elapsed)
+    private void PrintRow(
+        int index,
+        string name,
+        string label,
+        string model,
+        int run,
+        GenerateContentResponse response,
+        TimeSpan elapsed)
     {
         var usage = response.Usage;
         var prompt = usage?.PromptTokenCount ?? 0;
         var thoughts = usage?.ThoughtsTokenCount ?? 0;
         var candidates = usage?.CandidatesTokenCount ?? 0;
         var total = usage?.TotalTokenCount ?? 0;
-        var today = usage is null ? 0m : TodayPricing.RecordSpend(ProbePricingKey, usage);
-        var nextYear = usage is null ? 0m : NextYearPricing.RecordSpend(ProbePricingKey, usage);
+        var today = usage is null ? 0m : TodayPricing.RecordSpend(model, usage);
+        var nextYear = usage is null ? 0m : NextYearPricing.RecordSpend(model, usage);
 
         output.WriteLine(
-            $"| {index} | {name} | {model} | {run} | {prompt} | {thoughts} | {candidates} | {total} | " +
+            $"| {index} | {name} | {label} | {run} | {prompt} | {thoughts} | {candidates} | {total} | " +
             $"{(int)elapsed.TotalMilliseconds} | ${Money(today)} | ${Money(nextYear)} |");
     }
 
@@ -167,22 +178,6 @@ public class ModelComparisonProbeLiveTests(ITestOutputHelper output)
             }
         }
     }
-
-    private static GeminiCostGovernor PricingAt(decimal input, decimal outputPrice, decimal cached) => new(
-        new BudgetOptions
-        {
-            Enabled = false,
-            ModelPricingOverrides = new Dictionary<string, ModelPricing>
-            {
-                [ProbePricingKey] = new ModelPricing
-                {
-                    InputPerMillionTokensUsd = input,
-                    OutputPerMillionTokensUsd = outputPrice,
-                    CachedInputPerMillionTokensUsd = cached,
-                },
-            },
-        },
-        static (_, _) => { });
 
     private static string Money(decimal value) => value.ToString("0.000000", CultureInfo.InvariantCulture);
 
