@@ -19,17 +19,18 @@ namespace Junaid.GoogleGemini.Net.IntegrationTests;
 /// <summary>
 /// The 6.11.0 default-model probe. It runs the same twelve prompts on <c>gemini-3.8-flash</c> and
 /// on <c>gemini-4-hydrogen</c> at each model's default thinking level, and on Hydrogen at
-/// <c>medium</c>. Both models are free of charge on the free tier for Standard requests, so the probe
-/// costs nothing on a free key. It prints one Markdown table and asserts nothing about the numbers.
+/// <c>medium</c>. It prints one Markdown table and asserts nothing about the numbers.
 ///
-/// Run it on its own:
-/// <c>gh workflow run integration.yml --ref BRANCH -f filter=FullyQualifiedName~ModelComparisonProbe</c>.
-/// The free tier allows 5 requests per minute on <c>gemini-4-hydrogen</c>, so the probe pauses 15
-/// seconds between calls and retries HTTP 429 and 503. It builds its own client with a 300 second
-/// timeout, because a thinking call can be slow on a free key.
+/// It runs on the billed key. The free tier allows only 20 requests a day on <c>gemini-4-hydrogen</c>,
+/// and the probe makes 108 calls, so a free key cannot finish it. Run it on its own:
+/// <c>gh workflow run integration.yml --ref BRANCH -f paid=true -f filter=FullyQualifiedName~ModelComparisonProbe</c>.
+/// The probe pauses 3 seconds between calls and retries HTTP 429 and 503. It builds its own client
+/// with a 300 second timeout, because a thinking call can be slow.
 ///
-/// The text is made up. Google may use free-tier prompts to improve its products, so the probe sends
-/// no real name, city or other personal data.
+/// Cost: 108 calls on the billed key, with one 1,485 word input. Most calls are short. Check the key's
+/// usage page after the first run.
+///
+/// The text is made up, so the probe sends no real name, city or other personal data.
 /// </summary>
 [Collection("Live")]
 public class ModelComparisonProbeLiveTests(ITestOutputHelper output)
@@ -40,7 +41,7 @@ public class ModelComparisonProbeLiveTests(ITestOutputHelper output)
     // published sets through this key, so the two columns use the governor's own formula.
     private const string ProbePricingKey = "probe-model";
 
-    private static readonly TimeSpan PauseBetweenCalls = TimeSpan.FromSeconds(15);
+    private static readonly TimeSpan PauseBetweenCalls = TimeSpan.FromSeconds(3);
 
     private static readonly (string Label, string Model, string? ThinkingLevel)[] Variants =
     [
@@ -54,7 +55,7 @@ public class ModelComparisonProbeLiveTests(ITestOutputHelper output)
     private static readonly GeminiCostGovernor TodayPricing = PricingAt(0.75m, 3.75m, 0.075m);
     private static readonly GeminiCostGovernor NextYearPricing = PricingAt(1.50m, 7.50m, 0.15m);
 
-    [RequiresFreeProbeOptIn]
+    [RequiresProbeOptIn]
     public async Task Twelve_Prompts_On_38Flash_And_Hydrogen()
     {
         using var provider = CreateProvider();
