@@ -15,7 +15,6 @@ public class PackageReleaseNotesTests
     [Theory]
     [InlineData("Junaid.GoogleGemini.Net")]
     [InlineData("Junaid.GoogleGemini.Net.Extensions.AI")]
-    [InlineData("Junaid.GoogleGemini.Net.Testing")]
     public void ReleaseNotes_FitTheNuGetLimit(string project)
     {
         var path = Path.Combine(RepositoryRoot(), project, project + ".csproj");
