@@ -924,12 +924,12 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       `net48` (431), and the Testing package has 6. Mutation checks: 408, jitter, the assistant role,
       a `Labels` copy line, the DEPRECATED stage, the PDF xref, the WAV sample rate, the `startPage`
       JSON name, the `source_text` type and the invariant duration each failed a test when changed.
-      The package is 6.10.0 and holds `net8.0`, `net9.0` and `netstandard2.0` with XML docs.
+      The package is 6.10.0 and holds `net8.0`, `net9.0` and `netstandard2.0` with XML docs. The
+      slicing live tests passed 4 of 4 in run 47783743379 on 2026-12-07 UTC, on commit 0075980.
 
       We did not verify: transcript editing and the effect of nested diarization and timestamps on
       real speech, sheet index 0 and cell ranges, media resolution on video or PDF, the lower case
       media resolution value (which may be ignored), and video slicing beyond the two second clip.
-      The new slicing live tests had not run when this entry was written.
 ---
 
 ## Success metrics

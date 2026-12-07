@@ -572,9 +572,9 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
         /// <summary>
         /// Upper case levels for <c>Part.MediaResolution.Level</c> (<c>Part.mediaResolution.level</c>).
         /// The generation-level <see cref="MediaResolutions"/> values are lower case and apply to
-        /// <c>generationConfig.mediaResolution</c>. Live-verified on 2026-12-06: the upper case form
-        /// is the one Google reads for a part. <c>HIGH</c> equals the default prompt token count, and
-        /// <c>ULTRA_HIGH</c> doubles it.
+        /// <c>generationConfig.mediaResolution</c>. Live-verified on 2026-12-06: only
+        /// <c>ULTRA_HIGH</c> showed an effect. <c>HIGH</c> matched the default. <c>LOW</c> and
+        /// <c>MEDIUM</c> are untested.
         /// </summary>
         public static class PartMediaResolutionLevels
         {

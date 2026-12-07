@@ -36,7 +36,7 @@
 			(2) Transcription mode and source text. Set TranscriptionOptions.Mode to
 			TranscriptionModes.Smart or Verbatim, and SourceText to the text to edit. An
 			unknown field beside mode in transcription_config returns HTTP 400 (run
-			47685336043), which shows that Google checks names at that level. In run 47689295164
+			47689295164), which shows that Google checks names at that level. In the same run
 			the model returned the source text as output, so Google reads source_text. Transcript
 			editing is not proven, because the probe audio was silent.
 			(3) TTS text normalization. Set GeminiRequestOptions.TextNormalization to
@@ -44,18 +44,19 @@
 			gemini-3.8-flash-lite-tts in runs 47685433802 and 47689400319. ENABLED and DISABLED
 			return HTTP 400 on both.
 			(4) Retry parity on the netstandard2.0 build: the handler now retries HTTP 408 and
-			uses equal jitter, like Microsoft's resilience handler on .NET 8 and later.
+			uses equal jitter. The .NET 8 and later builds already retried 408 and used jitter.
 			(5) Request labels and response fields. GeminiRequestOptions.Labels is sent as
 			labels. GenerateContentResponse.ResponseId and ModelStatus, Candidate.FinishMessage
 			and UsageMetadata.ServiceTier are read. The client logs one warning per model when
 			Google reports LEGACY, DEPRECATED or RETIRED.
 			(6) More unit tests for the IChatClient adapter. Its behavior does not change.
+			The slicing live tests passed 4 of 4 in run 47783743379 on 2026-12-07 UTC, on commit
+			0075980.
 			We did not verify: transcript editing and the effect of nested diarization and
-			timestamps on real speech, sheet index 0 and cell range
-			slicing, media resolution on video or PDF, the lower case media resolution value
-			(which may be ignored), and video slicing beyond the 2-second clip. The new slicing
-			live tests had not run when this note was written. The adapter still does not map
-			image content, URI content, function calls, a response format or streaming usage.
+			timestamps on real speech, sheet index 0 and cell range slicing, media resolution on
+			video or PDF, the lower case media resolution value (which may be ignored), and video
+			slicing beyond the 2-second clip. The adapter still does not map image content, URI
+			content, function calls, a response format or streaming usage.
 			6.9.0: adds the four Gemini 4 models and a way to keep a request out of Google's logs.
 			There are no breaking changes to compiled code. One behavior changes on purpose:
 			FileUtilities.GetMimeType now returns real MIME types for Office and OpenDocument files.
