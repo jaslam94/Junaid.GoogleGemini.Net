@@ -8,12 +8,14 @@ name: Integration (live)
 #    to notice, see the 6.4.1 audit). A scheduled run turns "someone eventually notices and files an
 #    issue" into "we get a GitHub issue opened automatically, usually within days." The schedule runs
 #    only the tests marked [Trait("Suite", "Smoke")]: one per area (models, auth, streaming, files,
-#    tools, embeddings, count tokens, the governor, and an Office file). It keeps the weekly run
-#    short and cheap.
+#    tools, embeddings, count tokens, the governor, and an Office file). It runs on the free key.
 #
-# 2. On demand (workflow_dispatch), from the Actions tab. Optionally run the FULL suite (including
-#    Batch) via the "full" input, and the paid-tier tests via the "paid" input. The "filter" input
-#    runs only matching tests and prints their output, which is how a one-off probe runs.
+# 2. On demand (workflow_dispatch), from the Actions tab. With no inputs it runs the same smoke set
+#    as the schedule. "paid" adds the paid-tier tests and runs everything except Batch. "full" also
+#    runs Batch, and needs "paid". The "filter" input runs only matching tests and prints their
+#    output, which is how a one-off probe runs.
+#    The free tier cannot hold the whole suite. On 2026-12-07 it allowed gemini-4-hydrogen 5
+#    requests a minute and 20 a day.
 #    Do not start two runs at once. Runs of the same kind share one key, and the TTS models allow
 #    only 10 requests per minute on Tier 1, so overlapping runs fail with HTTP 429.
 #
@@ -23,10 +25,10 @@ name: Integration (live)
 #    GEMINI_API_KEY_PAID  a billed key. Only a run with "paid" uses it. Such a run stops if the
 #                         secret is missing, so it never falls back to the free key.
 #
-# A failure is reported in one of two ways. A quota or billing signal (HTTP 402, HTTP 429,
-# RESOURCE_EXHAUSTED, or "prepayment credits") opens "Live tests blocked by quota or billing" with
-# the label live-test-quota, and says that Google may not have changed anything. Every other failure
-# keeps the older "Live Gemini API tests failed" issue and the live-test-failure label.
+# A failure is reported in one of two ways. If EVERY failed test hit a quota, billing, load or
+# timeout error, the run opens "Live tests blocked by quota, billing or load" with the label
+# live-test-quota, and says that Google may not have changed anything. Any other failure keeps the
+# older "Live Gemini API tests failed" issue and the live-test-failure label.
 on:
   schedule:
     # 06:00 UTC every Monday. Cron, not a "true" weekly keyword. GitHub Actions schedules don't
@@ -35,7 +37,7 @@ on:
   workflow_dispatch:
     inputs:
       full:
-        description: 'Also run the Batch API suite (real cost, ~90s job poll)'
+        description: 'Also run the Batch API suite (real cost, ~90s job poll). Needs paid.'
         type: boolean
         default: false
       paid:
@@ -67,6 +69,12 @@ jobs:
             exit 1
           fi
 
+      - name: Check that a full run is a paid run
+        if: inputs.full && !inputs.paid && inputs.filter == ''
+        run: |
+          echo "::error::A full run needs paid=true. The free tier cannot hold the whole suite."
+          exit 1
+
       - uses: actions/checkout@v6
       - uses: actions/setup-dotnet@v5
         with:
@@ -91,12 +99,13 @@ jobs:
           # Save the test output for the failure step, and keep the exit code through tee.
           set -o pipefail
 
-          FILTER="FullyQualifiedName!~Batch"
-          if [ "${{ github.event_name }}" = "schedule" ]; then
-            FILTER="Suite=Smoke"
-          fi
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.full }}" = "true" ]; then
-            FILTER=""
+          # The free key runs the smoke set. Only a paid run goes wider.
+          FILTER="Suite=Smoke"
+          if [ "${{ inputs.paid }}" = "true" ]; then
+            FILTER="FullyQualifiedName!~Batch"
+            if [ "${{ inputs.full }}" = "true" ]; then
+              FILTER=""
+            fi
           fi
 
           run_tests() {
@@ -114,8 +123,8 @@ jobs:
       # Only reached if the step above failed. Opens a GitHub issue with a direct link to the
       # failing run, or reuses one already open so it does not file a duplicate every week the same
       # thing is still broken. This way a real API-side break gets surfaced without anyone needing
-      # to notice it manually or wait for a customer bug report. A quota or billing signal gets a
-      # different title and label, because the fix is a key balance, not a code change.
+      # to notice it manually or wait for a customer bug report. A quota, billing or load failure
+      # gets a different title and label, because the fix is not a code change.
       - name: File an issue on failure
         if: failure() && steps.live_tests.outcome == 'failure'
         uses: actions/github-script@v7
@@ -133,7 +142,16 @@ jobs:
             } catch (e) {
               log = '';
             }
-            const quota = /HTTP 402|HTTP 429|RESOURCE_EXHAUSTED|prepayment credits/i.test(log);
+
+            // Read the error of each failed test. One failure that is not on this list makes the
+            // whole run an ordinary failure, so a quota error cannot hide a real break.
+            const soft = /exceeded your current quota|RESOURCE_EXHAUSTED|HTTP 402|HTTP 429|prepayment credits|experiencing high demand|GeminiTimeoutException/i;
+            const errors = log
+              .split(/^\s*(?=(?:Passed|Failed|Skipped) Junaid\.)/m)
+              .filter((block) => block.startsWith('Failed Junaid.'))
+              .map((block) => block.split('Stack Trace:')[0]);
+            // "limit: 0" is not a busy quota. The tier does not offer the feature, so a person must look.
+            const quota = errors.length > 0 && errors.every((error) => soft.test(error) && !/limit: 0,/.test(error));
 
             // Ensure every label exists before referencing it below. The REST API does not
             // reliably auto-create labels it hasn't seen before, and "bug" being a GitHub default
@@ -141,7 +159,7 @@ jobs:
             // Idempotent: swallow the 422 a repeat run gets once the label already exists.
             for (const [name, color, description] of [
               ['live-test-failure', 'b60205', 'Scheduled live Gemini API test run failed'],
-              ['live-test-quota', 'fbca04', 'Live Gemini API tests blocked by quota or billing'],
+              ['live-test-quota', 'fbca04', 'Live Gemini API tests blocked by quota, billing or load'],
               ['bug', 'd73a4a', 'Something is not working'],
             ]) {
               try {
@@ -152,7 +170,7 @@ jobs:
             }
 
             const label = quota ? 'live-test-quota' : 'live-test-failure';
-            const title = quota ? 'Live tests blocked by quota or billing' : 'Live Gemini API tests failed';
+            const title = quota ? 'Live tests blocked by quota, billing or load' : 'Live Gemini API tests failed';
 
             const { data: existing } = await github.rest.issues.listForRepo({
               owner,
@@ -163,13 +181,12 @@ jobs:
             const runUrl = `https://github.com/${owner}/${repo}/actions/runs/${context.runId}`;
             const body = quota
               ? [
-                  `The live integration run against the real Gemini API stopped on a quota or billing signal: ${runUrl}`,
+                  `Every failure in this live run was a quota, billing, load or timeout error: ${runUrl}`,
                   '',
-                  'The test log contains HTTP 402, HTTP 429, RESOURCE_EXHAUSTED, or "prepayment credits".',
-                  'Google may not have changed anything. Check the key balance and the project quota in',
-                  'Google AI Studio before you look for an API change.',
+                  'Google may not have changed anything. Run it again later. If it fails again, check the',
+                  'key balance and the project quota in Google AI Studio.',
                   '',
-                  'Find the first matching line in the run log. It names the call that was blocked.',
+                  'Each failed test in the run log shows its own error message.',
                 ].join('\n')
               : [
                   `The scheduled live integration run against the real Gemini API failed: ${runUrl}`,

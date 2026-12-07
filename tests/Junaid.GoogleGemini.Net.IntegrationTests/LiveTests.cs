@@ -183,7 +183,8 @@ public class LiveTests(GeminiFixture fixture)
 
     // ---- Extended surface (previously only fake-tested) ----
 
-    [RequiresGeminiKey]
+    // 2026-12-07: a free key got a quota error here, while plain calls to the same model passed.
+    [RequiresPaidGeminiKey]
     public async Task Grounding_GoogleSearch_ReturnsGroundingMetadata()
     {
         var options = new GeminiRequestOptions { EnableGoogleSearch = true };

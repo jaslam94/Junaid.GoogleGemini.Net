@@ -29,12 +29,14 @@ most.
    - `GEMINI_API_KEY` holds a key with no billing. `GEMINI_API_KEY_PAID` holds the billed key. Only
      `-f paid=true` uses the billed one. The schedule and every other run use the free one.
    - The Monday 06:00 UTC schedule runs only the tests marked `[Trait("Suite", "Smoke")]`, one per
-     area. A manual run with no inputs keeps the older `FullyQualifiedName!~Batch` filter. Use
-     `-f full=true` for everything.
-   - A failed run that shows HTTP 402, HTTP 429, `RESOURCE_EXHAUSTED` or "prepayment credits" opens
-     "Live tests blocked by quota or billing" with the label `live-test-quota`. That means a key
-     balance or quota problem. Google may not have changed anything. Check the balance in Google AI
-     Studio before you read the log for an API change.
+     area. A manual run with no inputs does the same. `-f paid=true` runs everything except Batch.
+     `-f full=true -f paid=true` runs everything.
+   - Do not run the whole suite on the free key. On 2026-12-07 the free tier allowed
+     `gemini-4-hydrogen` 5 requests a minute and 20 a day. The workflow refuses `full` without
+     `paid`.
+   - If every failed test hit a quota, billing, load or timeout error, the run opens "Live tests
+     blocked by quota, billing or load" with the label `live-test-quota`. Google may not have changed
+     anything. Run it again later before you look for an API change.
    - `dotnet build -c Release` on all three targets should show 0 warnings. `TreatWarningsAsErrors`
      is on for the core package.
 
