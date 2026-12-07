@@ -900,7 +900,7 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       Still not verified: the prices against a bill, which only the maintainer can compare on the AI
       Studio billing page, and the old binary types `.doc`, `.ppt`, `.xls` and `.odp`.
 - [x] Process less, pay less (`6.10.0`): media slicing, transcription voice editing, request labels
-      and new response fields. Status: merged in #71.
+      and new response fields. Status: released as `v6.10.0` on 2026-12-07 (#71 and #72).
       `PLAN-gemini-4.md` sections 4 and 7 have the probe facts.
       1. Slicing fields on `Part` and `FunctionResponsePart`: `DocumentMetadata`, `AudioMetadata`,
          `VideoMetadata`, `SpreadsheetMetadata` and `Part.MediaResolution`. `GeminiDuration` formats
@@ -931,6 +931,12 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       HTTP 400, because the release notes were longer than 35,000 characters. Nothing was published.
       At 6.9.0 the notes were only 59 characters under the limit. We now keep the notes for 6.5.0 and
       newer, and a unit test checks the length.
+
+      After #72 merged, we moved the tag to the new `master` (7e25d89). Run 47858708127 pushed the
+      package, and it was downloadable from nuget.org at 16:00 UTC. We installed it in a new project
+      and ran it. In that run the unit suite passed on `net9.0` and `net8.0` (457) and on `net48`
+      (435). The full paid live suite passed 104 tests with 17 skipped (run 47811074566), on commit
+      ca869b6. The library code did not change after that commit.
 
       We did not verify: transcript editing and the effect of nested diarization and timestamps on
       real speech, sheet index 0 and cell ranges, media resolution on video or PDF, the lower case
