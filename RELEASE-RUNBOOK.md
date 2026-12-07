@@ -39,7 +39,10 @@ most.
 2. Bump the version and write real release notes. Do not leave a stub.
    - Update `<Version>` in `Junaid.GoogleGemini.Net/Junaid.GoogleGemini.Net.csproj`.
    - Add a new entry to that file's `<PackageReleaseNotes>`. This is what NuGet.org shows, so it is
-     the customer-facing changelog. Keep the older entries. Do not delete them.
+     the customer-facing changelog.
+   - nuget.org rejects notes longer than 35,000 characters, and only at push time. Remove the
+     oldest entries when you need room. `ROADMAP.md` and git history keep them. The unit test
+     `PackageReleaseNotesTests` fails when the notes are too long.
    - Add a matching entry to `ROADMAP.md` under "Phase 4." This is the fuller, maintainer-facing
      account: what broke, how it was found, how it was verified. This repo's habit is to
      over-document here, not under-document.
