@@ -32,6 +32,7 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Factories
                 CachedContent = options?.CachedContent,
                 Store = options?.Store,
                 Labels = options?.Labels,
+                ServiceTier = options?.ServiceTier,
                 SafetySettings = options?.SafetySettings ?? GetDefaultSafetySettings()
             };
         }
@@ -74,6 +75,7 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Factories
                 CachedContent = options?.CachedContent,
                 Store = options?.Store,
                 Labels = options?.Labels,
+                ServiceTier = options?.ServiceTier,
                 SafetySettings = options?.SafetySettings ?? ConfigurationUtilities.CreateSafetySettings(ConfigurationUtilities.GetDefaultSafetyThresholds())
             };
         }
@@ -101,6 +103,7 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Factories
                 CachedContent = options?.CachedContent,
                 Store = options?.Store,
                 Labels = options?.Labels,
+                ServiceTier = options?.ServiceTier,
                 SafetySettings = options?.SafetySettings ?? GetDefaultSafetySettings()
             };
         }
@@ -122,6 +125,7 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Factories
                 CachedContent = options?.CachedContent,
                 Store = options?.Store,
                 Labels = options?.Labels,
+                ServiceTier = options?.ServiceTier,
                 SafetySettings = options?.SafetySettings ?? GetDefaultSafetySettings()
             };
         }

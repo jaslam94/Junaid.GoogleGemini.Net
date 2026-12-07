@@ -46,4 +46,12 @@ public class GenerateContentRequest
     /// </summary>
     [JsonPropertyName("labels")]
     public Dictionary<string, string>? Labels { get; set; }
+
+    /// <summary>
+    /// The requested service tier (<c>serviceTier</c>), for example <c>"flex"</c> or
+    /// <c>"priority"</c>. <c>null</c> sends nothing, so the project default applies. The batch
+    /// helpers do not set this field. Batch support for the service tier is not verified.
+    /// </summary>
+    [JsonPropertyName("serviceTier")]
+    public string? ServiceTier { get; set; }
 }

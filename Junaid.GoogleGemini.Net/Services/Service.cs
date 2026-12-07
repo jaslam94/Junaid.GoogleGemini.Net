@@ -46,6 +46,8 @@ namespace Junaid.GoogleGemini.Net.Services
             object? logContext = null,
             CancellationToken cancellationToken = default)
         {
+            WarnIfFlexTimeoutIsShort(request);
+
             try
             {
                 var response = await GeminiClient.PostAsync<TRequest, TResponse>(
@@ -76,9 +78,29 @@ namespace Junaid.GoogleGemini.Net.Services
             TRequest request,
             [EnumeratorCancellation] CancellationToken cancellationToken = default)
         {
+            WarnIfFlexTimeoutIsShort(request);
+
             await foreach (var chunk in GeminiClient.StreamAsync(endpoint, request, cancellationToken))
             {
                 yield return chunk;
+            }
+        }
+
+        // Google's Flex guide advises a client timeout of 10 minutes or more. A shorter timeout can
+        // end the call before Google answers.
+        private const int FlexRecommendedTimeoutSeconds = 600;
+
+        private void WarnIfFlexTimeoutIsShort<TRequest>(TRequest request)
+        {
+            if (request is GenerateContentRequest { ServiceTier: { } serviceTier }
+                && string.Equals(serviceTier, GeminiConstants.ServiceTiers.Flex, StringComparison.OrdinalIgnoreCase)
+                && Options?.TimeoutSeconds is { } seconds
+                && seconds < FlexRecommendedTimeoutSeconds)
+            {
+                Logger?.LogWarning(
+                    "The request asks for the Flex service tier, but TimeoutSeconds is {TimeoutSeconds}. " +
+                    "Google advises 600 seconds or more for Flex. The call may time out before Google answers.",
+                    seconds);
             }
         }
 

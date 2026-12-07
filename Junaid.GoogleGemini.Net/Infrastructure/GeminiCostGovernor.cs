@@ -3,6 +3,7 @@ using System.Globalization;
 using Junaid.GoogleGemini.Net.Exceptions;
 using Junaid.GoogleGemini.Net.Infrastructure.Options;
 using Junaid.GoogleGemini.Net.Infrastructure.Telemetry;
+using Junaid.GoogleGemini.Net.Infrastructure.Utilities;
 using Junaid.GoogleGemini.Net.Models.GoogleApi;
 using Microsoft.Extensions.Logging;
 
@@ -50,6 +51,11 @@ public interface ICostGovernor
     /// estimate exceeds the ceiling.
     /// </summary>
     /// <returns>The estimated cost in USD (0 if not estimated).</returns>
+    /// <remarks>
+    /// The built-in governor also applies the requested service tier when
+    /// <c>GeminiService</c> is the caller. A custom implementation receives only the model and token
+    /// counts.
+    /// </remarks>
     decimal CheckEstimatedRequestCost(string? model, int inputTokens, int? maxOutputTokens);
 }
 
@@ -123,7 +129,8 @@ public sealed class GeminiCostGovernor : ICostGovernor
     /// <see href="https://ai.google.dev/gemini-api/docs/pricing">Google's published pricing page</see>
     /// on 2026-10-10 (paid tier, Standard rate), and compared again on 2026-11-15 (no rate changed).
     /// The three Gemini 4 models were added and checked against the same page on 2026-11-18.
-    /// <c>gemini-4-neon</c> was added and checked on 2026-12-06.
+    /// <c>gemini-4-neon</c> was added and checked on 2026-12-06. The Flex and Priority multipliers
+    /// and the <c>gemini-3.5-flash-lite</c> cached prices were checked on 2026-12-08.
     /// Entries with an introductory price carry the rate that
     /// starts on 2027-01-01 in <see cref="ModelPricing.NextPricing"/>, and the governor switches to it
     /// on that date. This snapshot WILL still go stale as Google updates prices. Override via
@@ -175,6 +182,10 @@ public sealed class GeminiCostGovernor : ICostGovernor
                 InputPerMillionTokensUsd = 0.30m,
                 OutputPerMillionTokensUsd = 2.50m,
                 CachedInputPerMillionTokensUsd = 0.03m,
+                // Google's cached prices for the other tiers are not the multiplier: $0.02 Flex
+                // and $0.05 Priority, against $0.03 Standard. Checked 2026-12-08.
+                FlexCachedInputPerMillionTokensUsd = 0.02m,
+                PriorityCachedInputPerMillionTokensUsd = 0.05m,
             },
             ["gemini-3.1-pro-preview"] = new ModelPricing
             {
@@ -450,7 +461,19 @@ public sealed class GeminiCostGovernor : ICostGovernor
     public bool HasRequestCeiling => _options is { Enabled: true, MaxCostPerRequestUsd: not null };
 
     /// <inheritdoc/>
-    public decimal CheckEstimatedRequestCost(string? model, int inputTokens, int? maxOutputTokens)
+    public decimal CheckEstimatedRequestCost(string? model, int inputTokens, int? maxOutputTokens) =>
+        CheckEstimatedRequestCost(model, inputTokens, maxOutputTokens, requestedServiceTier: null);
+
+    /// <summary>
+    /// The same estimate, with the multiplier for the tier the caller requested. The public
+    /// <see cref="ICostGovernor"/> method cannot take a tier without breaking custom implementations,
+    /// so <c>GeminiService</c> calls this overload when the registered governor is this type.
+    /// </summary>
+    internal decimal CheckEstimatedRequestCost(
+        string? model,
+        int inputTokens,
+        int? maxOutputTokens,
+        string? requestedServiceTier)
     {
         if (_options is not { Enabled: true, MaxCostPerRequestUsd: { } limit })
         {
@@ -479,7 +502,7 @@ public sealed class GeminiCostGovernor : ICostGovernor
         //    cost more than this estimate once output tokens are billed.
         var inputCost = Math.Max(0, inputTokens) / 1_000_000m * rates.Input;
         var outputCost = maxOutputTokens is { } bound ? Math.Max(0, bound) / 1_000_000m * rates.Output : 0m;
-        var estimate = inputCost + outputCost;
+        var estimate = (inputCost + outputCost) * TierMultiplier(pricing, requestedServiceTier);
 
         if (estimate > limit)
         {
@@ -523,12 +546,14 @@ public sealed class GeminiCostGovernor : ICostGovernor
         // 37,297 tool-use tokens in one test). Pricing them can only make the estimate too high.
         // Leaving them out priced a whole agentic video call as if the video were free.
         var rates = SelectRates(pricing, usage.PromptTokenCount + usage.ToolUsePromptTokenCount);
+        var multiplier = TierMultiplier(pricing, usage.ServiceTier);
+        var cachedRate = CachedInputRate(pricing, rates.Cached, usage.ServiceTier);
 
         var billableInputTokens = Math.Max(0, usage.PromptTokenCount - usage.CachedContentTokenCount)
             + Math.Max(0, usage.ToolUsePromptTokenCount);
-        var inputCost = billableInputTokens / 1_000_000m * rates.Input;
-        var cachedCost = usage.CachedContentTokenCount / 1_000_000m * rates.Cached;
-        var outputCost = (usage.CandidatesTokenCount + usage.ThoughtsTokenCount) / 1_000_000m * rates.Output;
+        var inputCost = billableInputTokens / 1_000_000m * rates.Input * multiplier;
+        var cachedCost = usage.CachedContentTokenCount / 1_000_000m * cachedRate;
+        var outputCost = (usage.CandidatesTokenCount + usage.ThoughtsTokenCount) / 1_000_000m * rates.Output * multiplier;
 
         return inputCost + cachedCost + outputCost;
     }
@@ -546,6 +571,43 @@ public sealed class GeminiCostGovernor : ICostGovernor
             tier?.InputPerMillionTokensUsd ?? pricing.InputPerMillionTokensUsd,
             tier?.OutputPerMillionTokensUsd ?? pricing.OutputPerMillionTokensUsd,
             tier?.CachedInputPerMillionTokensUsd ?? pricing.CachedInputPerMillionTokensUsd);
+    }
+
+    // Google charges Flex at half the Standard price and Priority at 1.8 times it. The multiplier
+    // applies after SelectRates picks the active date and volume tier. The tier comes from the
+    // response, not the request: Google served priority as standard in both 2026-12-07 probe runs.
+    private static decimal TierMultiplier(ModelPricing pricing, string? serviceTier)
+    {
+        if (string.Equals(serviceTier, GeminiConstants.ServiceTiers.Flex, StringComparison.OrdinalIgnoreCase))
+        {
+            return pricing.FlexMultiplier;
+        }
+
+        if (string.Equals(serviceTier, GeminiConstants.ServiceTiers.Priority, StringComparison.OrdinalIgnoreCase))
+        {
+            return pricing.PriorityMultiplier;
+        }
+
+        return 1.0m;
+    }
+
+    // Flex and Priority cached prices are not always the multiplier of the Standard rate. The
+    // optional absolute values cover the exceptions, for example gemini-3.5-flash-lite.
+    private static decimal CachedInputRate(ModelPricing pricing, decimal standardCachedRate, string? serviceTier)
+    {
+        if (string.Equals(serviceTier, GeminiConstants.ServiceTiers.Flex, StringComparison.OrdinalIgnoreCase)
+            && pricing.FlexCachedInputPerMillionTokensUsd is { } flex)
+        {
+            return flex;
+        }
+
+        if (string.Equals(serviceTier, GeminiConstants.ServiceTiers.Priority, StringComparison.OrdinalIgnoreCase)
+            && pricing.PriorityCachedInputPerMillionTokensUsd is { } priority)
+        {
+            return priority;
+        }
+
+        return standardCachedRate * TierMultiplier(pricing, serviceTier);
     }
 
     private ModelPricing? ResolvePricing(string? model)
