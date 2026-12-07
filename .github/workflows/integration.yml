@@ -14,10 +14,14 @@ name: Integration (live)
 # 2. On demand (workflow_dispatch), from the Actions tab. Optionally run the FULL suite (including
 #    Batch) via the "full" input, and the paid-tier tests via the "paid" input. The "filter" input
 #    runs only matching tests and prints their output, which is how a one-off probe runs.
-#    Do not start two runs at once. They share one key, and the TTS models allow only 10 requests
-#    per minute on Tier 1, so overlapping runs fail with HTTP 429.
+#    Do not start two runs at once. Runs of the same kind share one key, and the TTS models allow
+#    only 10 requests per minute on Tier 1, so overlapping runs fail with HTTP 429.
 #
-# Needs a repo secret GEMINI_API_KEY (Settings -> Secrets and variables -> Actions).
+# Needs two repo secrets (Settings -> Secrets and variables -> Actions):
+#    GEMINI_API_KEY       a key from a project with no billing. The schedule and every run without
+#                         "paid" use it.
+#    GEMINI_API_KEY_PAID  a billed key. Only a run with "paid" uses it. Such a run stops if the
+#                         secret is missing, so it never falls back to the free key.
 #
 # A failure is reported in one of two ways. A quota or billing signal (HTTP 402, HTTP 429,
 # RESOURCE_EXHAUSTED, or "prepayment credits") opens "Live tests blocked by quota or billing" with
@@ -52,6 +56,17 @@ jobs:
     name: Live integration tests
     runs-on: ubuntu-latest
     steps:
+      # Without this check, the expression below would quietly pick the free key for a paid run.
+      - name: Check that the paid key exists
+        if: inputs.paid
+        env:
+          HAS_PAID_KEY: ${{ secrets.GEMINI_API_KEY_PAID != '' }}
+        run: |
+          if [ "$HAS_PAID_KEY" != "true" ]; then
+            echo "::error::A paid run needs the repository secret GEMINI_API_KEY_PAID."
+            exit 1
+          fi
+
       - uses: actions/checkout@v6
       - uses: actions/setup-dotnet@v5
         with:
@@ -63,7 +78,7 @@ jobs:
         id: live_tests
         env:
           # The library reads the key from the GeminiApiKey environment variable.
-          GeminiApiKey: ${{ secrets.GEMINI_API_KEY }}
+          GeminiApiKey: ${{ inputs.paid && secrets.GEMINI_API_KEY_PAID || secrets.GEMINI_API_KEY }}
           # A manual run can ask for the paid-tier tests with the "paid" input. The weekly schedule
           # has no inputs, so the expression is empty there. A stray repository secret can never
           # switch on paid tests.

@@ -22,10 +22,12 @@ most.
      paid-tier test only means this flag was not set. It does not mean the key is free-tier. Add
      `--filter "FullyQualifiedName~Batch"` separately to cover Batch. It has a real per-job cost and
      takes about 90 seconds to poll.
-   - You can also run the live suite on GitHub, with the key in the repo secret. Run
+   - You can also run the live suite on GitHub, with the keys in the repo secrets. Run
      `gh workflow run integration.yml --ref <branch> -f full=true -f paid=true`. Start only one run at
-     a time. All runs share one key, and the TTS models allow 10 requests per minute on Tier 1, so two
-     overlapping runs fail with HTTP 429.
+     a time. The TTS models allow 10 requests per minute on Tier 1, so two overlapping runs on one
+     key fail with HTTP 429.
+   - `GEMINI_API_KEY` holds a key with no billing. `GEMINI_API_KEY_PAID` holds the billed key. Only
+     `-f paid=true` uses the billed one. The schedule and every other run use the free one.
    - The Monday 06:00 UTC schedule runs only the tests marked `[Trait("Suite", "Smoke")]`, one per
      area. A manual run with no inputs keeps the older `FullyQualifiedName!~Batch` filter. Use
      `-f full=true` for everything.
