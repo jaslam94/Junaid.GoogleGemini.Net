@@ -84,6 +84,33 @@ var options = new TranscriptionOptions { LanguageCodes = ["en-US"] };
 Optional. The model auto-detects language (85+ languages, with code-switching) when this is left
 unset.
 
+## Voice editing
+
+Set `Mode` to `GeminiConstants.TranscriptionModes.Smart` and put the text to edit in `SourceText`.
+The library sends `mode: { "type": "smart", "source_text": "..." }`. Set `Mode` without `SourceText`
+to send the string form. `TranscriptionModes.Verbatim` asks for a literal transcript.
+
+```csharp
+var options = new TranscriptionOptions
+{
+    Mode = GeminiConstants.TranscriptionModes.Smart,
+    SourceText = "The audio says hello.",
+};
+```
+
+The transcription probes ran on 2026-12-06 UTC in runs 47685336043 and 47689295164. They accepted
+`"smart"`, `"verbatim"` and the object form with `source_text`. In run 47689295164 the model returned
+"The audio says hello." as model output, so Google reads `source_text`. Editing is still unproven,
+because the probe audio was silent.
+
+An unknown field beside `mode` in `transcription_config` returns HTTP 400 "Unknown parameter ... at
+generation_config.transcription_config". That shows Google checks the names at the
+`transcription_config` level. It does not show that it checks the names inside the `mode` object.
+
+Google's guide gives a limit of 64 KiB for `source_text`. The library does not enforce the limit. It
+also does not validate a combination with `DiarizationMode` or `TimestampGranularities`. The API
+accepted the nested shape, but the effect was not measured.
+
 ## Streaming
 
 `StreamTranscribeAsync` yields each named event as it arrives:

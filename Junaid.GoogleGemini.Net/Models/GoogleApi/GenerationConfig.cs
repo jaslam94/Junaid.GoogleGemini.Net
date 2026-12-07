@@ -173,6 +173,17 @@ public class SpeechConfig
     /// </summary>
     [JsonPropertyName("languageCode")]
     public string? LanguageCode { get; set; }
+
+    /// <summary>
+    /// How the model reads numbers, dates and similar text. One of the
+    /// <c>GeminiConstants.TextNormalizations</c> values. Live-verified on 2026-12-06 UTC:
+    /// <c>AUTO</c> was accepted on <c>gemini-3.8-flash-tts</c> and <c>gemini-3.8-flash-lite-tts</c>.
+    /// <c>ENABLED</c> and <c>DISABLED</c> returned HTTP 400 ("not supported for this model") on both,
+    /// so they may fail on other models too. The library does not validate the value. Test it against
+    /// your model before you rely on it.
+    /// </summary>
+    [JsonPropertyName("textNormalization")]
+    public string? TextNormalization { get; set; }
 }
 
 /// <summary>Wraps a single voice. Set either <see cref="PrebuiltVoiceConfig"/> (one of Google's named

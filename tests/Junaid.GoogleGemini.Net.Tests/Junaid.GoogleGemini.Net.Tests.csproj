@@ -69,4 +69,12 @@
     <Compile Remove="VideoFixturesTests.cs" />
   </ItemGroup>
 
+  <!-- The slicing probes build a PDF and a WAV. Compile the builders here too, so the unit suite
+       checks the headers and the xref offsets without a live call. These use no zip, so they run on
+       every target, including net48. -->
+  <ItemGroup>
+    <Compile Include="..\Junaid.GoogleGemini.Net.IntegrationTests\PdfFixtures.cs" Link="PdfFixtures.cs" />
+    <Compile Include="..\Junaid.GoogleGemini.Net.IntegrationTests\AudioFixtures.cs" Link="AudioFixtures.cs" />
+  </ItemGroup>
+
 </Project>

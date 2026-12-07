@@ -211,6 +211,24 @@ tested them ourselves.
 `SpeechStyle` works only on the 3.8 models. With an older model it throws `InvalidOperationException`,
 because the API would reject it. For those models, write the direction in the prompt text.
 
+## Text normalization
+
+`TextNormalization` asks the model how to read numbers, dates and similar text. Pass one of the
+`GeminiConstants.TextNormalizations` values.
+
+```csharp
+var options = new GeminiRequestOptions
+{
+    VoiceName = "Kore",
+    TextNormalization = GeminiConstants.TextNormalizations.Auto,
+};
+```
+
+Live-verified on 2026-12-06 UTC in runs 47685433802 and 47689400319: `AUTO` was accepted on
+`gemini-3.8-flash-tts` and on `gemini-3.8-flash-lite-tts`. `ENABLED` and `DISABLED` returned HTTP 400
+("not supported for this model") on both. Test the value against your model before you rely on it.
+The library does not validate it.
+
 ## Multi-speaker audio
 
 Set `SpeakerVoices` for a script with more than one named speaker. Write each turn as `Name: text`,

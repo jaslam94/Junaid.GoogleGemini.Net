@@ -129,6 +129,12 @@ namespace Junaid.GoogleGemini.Net.Models.Requests
         public bool? Store { get; set; }
 
         /// <summary>
+        /// Optional labels for this request, as key-value string pairs. Google uses them in usage and
+        /// billing reports. <c>null</c> sends nothing. Copied by <see cref="Clone"/>.
+        /// </summary>
+        public Dictionary<string, string>? Labels { get; set; }
+
+        /// <summary>
         /// Output modalities to request (see <c>GeminiConstants.ResponseModalities</c>). Set by
         /// <c>GenerateImageAsync</c> automatically when unset; set it yourself for full control.
         /// </summary>
@@ -199,6 +205,15 @@ namespace Junaid.GoogleGemini.Net.Models.Requests
         /// models detect the language of the text.
         /// </summary>
         public string? SpeechLanguageCode { get; set; }
+
+        /// <summary>
+        /// How a TTS model reads numbers, dates and similar text. One of the
+        /// <c>GeminiConstants.TextNormalizations</c> values. Live-verified on 2026-12-06 UTC:
+        /// <c>AUTO</c> was accepted on <c>gemini-3.8-flash-tts</c> and <c>gemini-3.8-flash-lite-tts</c>,
+        /// while <c>ENABLED</c> and <c>DISABLED</c> returned HTTP 400 on both. The library does not
+        /// validate the value.
+        /// </summary>
+        public string? TextNormalization { get; set; }
 
         /// <summary>
         /// Creates options optimized for creative tasks using the recommended model.
@@ -317,6 +332,7 @@ namespace Junaid.GoogleGemini.Net.Models.Requests
             EnableCodeExecution = EnableCodeExecution,
             CachedContent = CachedContent,
             Store = Store,
+            Labels = Labels,
             ResponseModalities = ResponseModalities,
             ImageAspectRatio = ImageAspectRatio,
             ImageSize = ImageSize,
@@ -325,7 +341,8 @@ namespace Junaid.GoogleGemini.Net.Models.Requests
             SpeechStyle = SpeechStyle,
             UseSpeechMetadata = UseSpeechMetadata,
             AudioFormat = AudioFormat,
-            SpeechLanguageCode = SpeechLanguageCode
+            SpeechLanguageCode = SpeechLanguageCode,
+            TextNormalization = TextNormalization
         };
     }
 }

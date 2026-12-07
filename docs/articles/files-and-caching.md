@@ -141,5 +141,54 @@ library keeps `video/x-msvideo`.
 - **Spreadsheets.** Gemini 4 reads all sheets of an unsliced `.xlsx`, `.xls` or `.ods` file, with
   values, formulas and sheet names. Gemini 3 reads `.xlsx` and `.xls` as CSV with values only.
 - Google can now slice a document, spreadsheet, video or audio part. You choose a page range,
-  worksheet, cell range or time interval, and Gemini bills only the slice. The library has no fields
-  for slicing yet. They are planned for 6.10.0.
+  worksheet, cell range or time interval, and Gemini bills only the slice. 6.10.0 adds the fields.
+  See the next section.
+
+## Process less, pay less
+
+A sliced part costs less, because Google bills only the part it reads. Set the metadata on the part
+and format the offsets with `GeminiDuration.FromSeconds`. The slicing probes ran on 2026-12-06 UTC in
+runs 47685171639 and 47689127151.
+
+- **PDF pages.** `DocumentMetadata` with `StartPage` and `EndPage`. The pages are 1-based and
+  inclusive. Live-verified: a 3-page PDF used 1,751 prompt tokens unsliced and 604 for pages 2 to 2.
+- **Audio.** `AudioMetadata` with `StartOffset` and `EndOffset` as duration strings. Live-verified on
+  `gemini-4-hydrogen` and `gemini-3.8-flash`: a 30-second silent clip used 1,008 prompt tokens, and
+  the 0s to 10s slice used 377.
+- **Spreadsheets.** `SpreadsheetMetadata` with `SheetIndex`, which is 1-based. Live-verified: a
+  two-sheet workbook used 154 prompt tokens, and the sheet 2 slice used 116. Index 0 and cell ranges
+  were not tested.
+- **Video.** `VideoMetadata` with `StartOffset`, `EndOffset` and `Fps`. Live-verified at the same
+  2 fps: the whole 2-second clip used 345 prompt tokens, and the 0s to 1s slice used 195.
+- **Images, video and PDF.** `Part.MediaResolution` takes a level object. Use
+  `GeminiConstants.PartMediaResolutionLevels`, for example `PartMediaResolutionLevels.High`.
+  Live-verified on Hydrogen: `HIGH` used the same 1,136 prompt tokens as the unset default, of which
+  1,089 were image tokens. `ULTRA_HIGH` used 2,256 prompt tokens, of which 2,209 were image tokens.
+  The lower case value may be ignored, so do not rely on it.
+
+```csharp
+var contents = new List<Content>
+{
+    new()
+    {
+        Role = "user",
+        Parts =
+        [
+            new Part
+            {
+                FileData = new FileData { MimeType = "application/pdf", FileUri = file.Uri },
+                DocumentMetadata = new DocumentMetadata { StartPage = 2, EndPage = 2 },
+                MediaResolution = new PartMediaResolution
+                {
+                    Level = GeminiConstants.PartMediaResolutionLevels.High,
+                },
+            },
+            new Part { Text = "Summarize page 2." },
+        ],
+    },
+};
+var response = await gemini.ChatAsync(contents);
+```
+
+`FunctionResponsePart` carries the same five fields. In the page test the slice cut the prompt tokens
+by 65 percent. Measure your own files before you rely on a number.

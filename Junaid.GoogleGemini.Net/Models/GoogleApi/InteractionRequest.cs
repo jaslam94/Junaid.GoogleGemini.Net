@@ -1,3 +1,4 @@
+using System.Text.Json.Nodes;
 using System.Text.Json.Serialization;
 
 namespace Junaid.GoogleGemini.Net.Models.GoogleApi;
@@ -90,4 +91,16 @@ public class TranscriptionConfig
     /// but its output was not confirmed to differ from <c>"word"</c> in this library's testing.</summary>
     [JsonPropertyName("timestamp_granularities")]
     public List<string>? TimestampGranularities { get; set; }
+
+    /// <summary>
+    /// The transcription mode. Live-verified on 2026-12-06 (UTC): the API accepted the strings
+    /// <c>"smart"</c> and <c>"verbatim"</c>, and the object form
+    /// <c>{ "type": ..., "source_text": ... }</c>. An unknown field beside <c>mode</c> in
+    /// <c>transcription_config</c> returns HTTP 400, which validates names at that level and not
+    /// inside <c>mode</c>. The effect on the transcript is unproven, because the probe audio was
+    /// silent. The
+    /// library sends the object form when <c>TranscriptionOptions.SourceText</c> is set.
+    /// </summary>
+    [JsonPropertyName("mode")]
+    public JsonNode? Mode { get; set; }
 }

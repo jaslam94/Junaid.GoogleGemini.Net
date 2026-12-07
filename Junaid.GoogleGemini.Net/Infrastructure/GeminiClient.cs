@@ -2,8 +2,10 @@ using Junaid.GoogleGemini.Net.Exceptions;
 using Junaid.GoogleGemini.Net.Infrastructure.Interfaces;
 using Junaid.GoogleGemini.Net.Infrastructure.Serialization;
 using Junaid.GoogleGemini.Net.Infrastructure.Telemetry;
+using Junaid.GoogleGemini.Net.Infrastructure.Utilities;
 using Junaid.GoogleGemini.Net.Models.GoogleApi;
 using Microsoft.Extensions.Logging;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Net.Http.Headers;
 using System.Runtime.CompilerServices;
@@ -30,6 +32,9 @@ public class GeminiClient : IGeminiClient
     private readonly IRateLimiter _rateLimiter;
     private readonly ICostGovernor _costGovernor;
     private readonly JsonSerializerOptions _jsonOptions = GeminiJson.Default;
+    // The client is transient under AddHttpClient. A static set keeps the warning once per model
+    // across every instance in the process.
+    private static readonly ConcurrentDictionary<string, bool> WarnedRetiringModels = new(StringComparer.Ordinal);
 
     /// <summary>Initializes a new instance of the <see cref="GeminiClient"/>.</summary>
     /// <param name="httpClient">The configured HttpClient (resilience + auth handlers attached by DI).</param>
@@ -126,6 +131,11 @@ public class GeminiClient : IGeminiClient
                 _costGovernor.RecordSpend(model, usageResponse.Usage!);
             }
 
+            if (result is GenerateContentResponse statusResponse)
+            {
+                WarnIfModelRetiring(statusResponse.ModelVersion, statusResponse.ModelStatus);
+            }
+
             return result;
         }
         catch (GeminiException)
@@ -148,6 +158,33 @@ public class GeminiClient : IGeminiClient
         {
             GeminiTelemetry.RecordDuration(operation, model, stopwatch.Elapsed.TotalSeconds);
         }
+    }
+
+    /// <summary>
+    /// Logs one warning per model when Google reports that the model is LEGACY, DEPRECATED or
+    /// RETIRED. It does not throw: the call already succeeded.
+    /// </summary>
+    private void WarnIfModelRetiring(string? modelVersion, ModelStatus? status)
+    {
+        if (status?.ModelStage is not (GeminiConstants.ModelStages.Legacy
+            or GeminiConstants.ModelStages.Deprecated
+            or GeminiConstants.ModelStages.Retired))
+        {
+            return;
+        }
+
+        var model = modelVersion ?? "unknown";
+        if (!WarnedRetiringModels.TryAdd(model, true))
+        {
+            return;
+        }
+
+        _logger.LogWarning(
+            "The model {Model} is {Stage} and retires at {RetirementTime}. {Message}",
+            model,
+            status.ModelStage,
+            status.RetirementTime ?? "an unstated time",
+            status.Message ?? string.Empty);
     }
 
     /// <summary>Sends a PATCH request with a JSON body and deserializes the response.</summary>
@@ -402,6 +439,10 @@ public class GeminiClient : IGeminiClient
                     dataBuffer.Clear();
                     if (chunk is not null)
                     {
+                        if (chunk.ModelStatus is not null)
+                        {
+                            WarnIfModelRetiring(chunk.ModelVersion, chunk.ModelStatus);
+                        }
                         chunkCount++;
                         yield return chunk;
                         finalUsage = chunk.UsageMetadata ?? finalUsage;
@@ -420,6 +461,10 @@ public class GeminiClient : IGeminiClient
             var lastChunk = ParseEvent(dataBuffer, correlationId);
             if (lastChunk is not null)
             {
+                if (lastChunk.ModelStatus is not null)
+                {
+                    WarnIfModelRetiring(lastChunk.ModelVersion, lastChunk.ModelStatus);
+                }
                 chunkCount++;
                 yield return lastChunk;
                 finalUsage = lastChunk.UsageMetadata ?? finalUsage;

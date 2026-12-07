@@ -899,6 +899,37 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       47672796968), so the mapping stays. `UrlContext` passed alone on `master` (run 47672113952).
       Still not verified: the prices against a bill, which only the maintainer can compare on the AI
       Studio billing page, and the old binary types `.doc`, `.ppt`, `.xls` and `.odp`.
+- [x] Process less, pay less (`6.10.0`): media slicing, transcription voice editing, request labels
+      and new response fields. Status: built on the branch `feat/6.10.0`, not yet merged or released.
+      `PLAN-gemini-4.md` sections 4 and 7 have the probe facts.
+      1. Slicing fields on `Part` and `FunctionResponsePart`: `DocumentMetadata`, `AudioMetadata`,
+         `VideoMetadata`, `SpreadsheetMetadata` and `Part.MediaResolution`. `GeminiDuration` formats
+         the offsets. The probes on 2026-12-06 UTC measured these prompt token counts on
+         `gemini-4-hydrogen`: PDF 1,751 to 604 for pages 2 to 2; audio 1,008 to 377 for 0s to 10s;
+         spreadsheet 154 to 116 for sheet 2; video 345 to 195 for 0s to 1s at 2 fps. The new live
+         tests assert that a slice uses fewer tokens.
+      2. Transcription `Mode` and `SourceText`. An unknown field beside `mode` in
+         `transcription_config` returns HTTP 400, which validates names at that level. In run
+         47689295164 the model returned the source text as output, so Google reads `source_text`.
+         Transcript editing is unproven, because the probe audio was silent.
+      3. TTS `TextNormalization`. `AUTO` is accepted on both 3.8 TTS models. `ENABLED` and
+         `DISABLED` return HTTP 400 on both.
+      4. `netstandard2.0` retry parity: HTTP 408 and equal jitter.
+      5. `GeminiRequestOptions.Labels`, `GenerateContentResponse.ResponseId` and `ModelStatus`,
+         `Candidate.FinishMessage`, and a read-only `UsageMetadata.ServiceTier`. The client warns
+         once per model for LEGACY, DEPRECATED or RETIRED.
+      6. More unit tests for the `IChatClient` adapter. No behavior change.
+
+      Verified: the build has 0 warnings. The unit suite passes on `net9.0` (455), `net8.0` (455) and
+      `net48` (433), and the Testing package has 6. Mutation checks: 408, jitter, the assistant role,
+      a `Labels` copy line, the DEPRECATED stage, the PDF xref, the WAV sample rate, the `startPage`
+      JSON name, the `source_text` type and the invariant duration each failed a test when changed.
+      The package is 6.10.0 and holds `net8.0`, `net9.0` and `netstandard2.0` with XML docs. The
+      slicing live tests passed 4 of 4 in run 47783743379 on 2026-12-07 UTC, on commit 0075980.
+
+      We did not verify: transcript editing and the effect of nested diarization and timestamps on
+      real speech, sheet index 0 and cell ranges, media resolution on video or PDF, the lower case
+      media resolution value (which may be ignored), and video slicing beyond the two second clip.
 ---
 
 ## Success metrics

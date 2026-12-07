@@ -37,6 +37,27 @@ public class TranscriptionOptions
     public IReadOnlyList<string>? TimestampGranularities { get; set; }
 
     /// <summary>
+    /// How the model handles the transcript: one of the <c>GeminiConstants.TranscriptionModes</c>
+    /// values. <c>"smart"</c> lets the model edit the transcript, for example with
+    /// <see cref="SourceText"/>. <c>"verbatim"</c> asks for a literal transcript. Live-verified on
+    /// 2026-12-06 (UTC): the API accepted both values. An unknown field beside <c>mode</c> in
+    /// <c>transcription_config</c> returns HTTP 400, which validates names at that level and not
+    /// inside <c>mode</c>. The effect on the output is unproven, because the probe audio was silent.
+    /// A plain
+    /// string, like the other API values in this type.
+    /// </summary>
+    public string? Mode { get; set; }
+
+    /// <summary>
+    /// Text for the model to edit in smart mode. When set, the request sends
+    /// <c>mode: { "type": ..., "source_text": ... }</c>. <see cref="Mode"/> supplies the type, and
+    /// <c>"smart"</c> is used when it is unset. Google's guide gives a limit of 64 KiB. The library
+    /// does not validate the text or its length. In run 47689295164 the model returned the source
+    /// text as output, so Google reads the field. Editing was not proven on silent audio.
+    /// </summary>
+    public string? SourceText { get; set; }
+
+    /// <summary>
     /// Throws <see cref="ArgumentException"/> if <see cref="CustomVocabulary"/> is set together with
     /// <see cref="DiarizationMode"/> or <see cref="TimestampGranularities"/>: this is a real,
     /// live-confirmed HTTP 400 from the API (see <c>PLAN-stt.md</c> §3.4), so it is caught here

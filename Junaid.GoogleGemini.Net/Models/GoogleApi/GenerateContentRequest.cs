@@ -39,4 +39,11 @@ public class GenerateContentRequest
     /// </summary>
     [JsonPropertyName("store")]
     public bool? Store { get; set; }
+
+    /// <summary>
+    /// Optional labels for this request, as key-value string pairs. Google uses them in usage and
+    /// billing reports. <c>null</c> sends nothing, so the request carries no labels.
+    /// </summary>
+    [JsonPropertyName("labels")]
+    public Dictionary<string, string>? Labels { get; set; }
 }
