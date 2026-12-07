@@ -110,6 +110,28 @@ and 47689127151, transcription 47685336043 and 47689295164, and TTS 47685433802 
 | `speechConfig.textNormalization` | `AUTO` was accepted on `gemini-3.8-flash-tts` and `gemini-3.8-flash-lite-tts`. `ENABLED` and `DISABLED` returned HTTP 400 "not supported for this model" on both. |
 | `labels` and the new response fields | `labels` was accepted. `responseId` and `usageMetadata.serviceTier` were present. `modelStatus` and `finishMessage` were null on Hydrogen. |
 
+### Model comparison, 2026-12-07 (run 47895610464, commit 294e85d)
+
+One pass of 12 prompts, mean of 3 runs. 108 of 108 calls completed. Answer quality was not measured.
+
+| Model | Prompt tokens | Output tokens (with thoughts) | Median latency | Cost today | Cost 2027 |
+|---|---|---|---|---|---|
+| 3.8 Flash, default | 2,178 | 9,366 | 4.8 s | $0.0368 | $0.0735 |
+| Hydrogen, default | 2,778 | 10,912 | 1.8 s | $0.0860 | $0.0860 |
+| Hydrogen, medium | 2,778 | 10,067 | 2.0 s | $0.0798 | $0.0798 |
+
+### Service tier, 2026-12-07 (runs 47895370597 and 47898923125, commit 294e85d)
+
+`generateContent` on Hydrogen:
+- standard: HTTP 200, served as standard.
+- flex: HTTP 503 "high demand" in the first run. HTTP 200 in 56.6 s in the second, served as flex.
+- priority: HTTP 200, served as standard in both runs. We do not know why.
+- `usageMetadata.serviceTier` and the `x-gemini-service-tier` header agree on every HTTP 200.
+
+### Free tier, 2026-12-07 (run 47873727703, commit 294e85d)
+
+`gemini-4-hydrogen` allows 5 requests a minute and 20 a day. Image models allow 0.
+
 ## 5. Corrections
 
 | Earlier claim | What is true |
@@ -203,22 +225,21 @@ prompt tokens. They passed 4 of 4 in run 47783743379 on 2026-12-07 UTC, on commi
 2. The default-model decision (section 8), with live cost data.
 3. The continuation loop, with the governor adding every hop, if a real `CONTINUATION` hop has been
    seen by then.
+4. The service tier (Flex and Priority). Built on 2026-12-08 from the 2026-12-07 probes.
 
 ### Later, one at a time
 
-`ServiceTier` (Flex is 50% cheaper, and the governor must price each tier), `Labels`,
-`ModelStatus` with a log warning before retirement, the Decisions API (`gemini-decision-1`), a
-webhook receiver for Batch, and the bigger bets in the landscape plan (Interactions client, Live API,
-Vertex).
+The Decisions API (`gemini-decision-1`), a webhook receiver for Batch, and the bigger bets in the
+landscape plan (Interactions client, Live API, Vertex).
 
 ## 8. Decisions for the maintainer
 
-1. **The default model.** Today `Defaults.Model` and `Recommended` are `gemini-3.8-flash`. Google now
-   says to default to Hydrogen. Google's own claim is that Hydrogen makes up facts more than 5 times
-   less often than 3.8 Flash. From 1 Jan the two cost the same per token. But Hydrogen thinks at `high`
-   by default, and 3.8 Flash at `medium`, so the same call can use more tokens. The default model is
-   used by every caller who does not pick one. My advice: keep 3.8 Flash in 6.9.0. In January, run the
-   same prompts on both models, compare tokens and cost, and decide in 6.11.0 with release notes.
+1. **The default model.** Today `Defaults.Model` and `Recommended` are `gemini-3.8-flash`. The
+   maintainer decided on 2026-12-08 to keep that default in 6.11.0. Look again after the 1 January
+   2027 price change. The measured comparison in section 4 (run 47895610464) shows that Hydrogen
+   answered faster (1.8 s against 4.8 s) but used more prompt and output tokens, and it cost more
+   today. From 2027 the two models have the same input and output prices, so the token difference
+   drives the cost. Answer quality was not measured.
 2. **Targets.** Section 7, 6.11.0. Needs your OK to install the .NET 10 SDK on this machine, or we
    build and test that target in CI only.
 

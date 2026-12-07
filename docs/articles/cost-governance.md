@@ -210,6 +210,33 @@ The tier for `gemini-2.5-pro` ends on December 1, 2026. Google routes that model
 high-volume tier. The built-in table switches at 08:00 UTC on that day, which is midnight Pacific
 time. The change lowers the price, so the later time never undercounts a budget.
 
+## Service tiers
+
+Google offers three ways to pay for a request. Set `GeminiRequestOptions.ServiceTier` to one of the
+`GeminiConstants.ServiceTiers` values.
+
+| Tier | Price against Standard | Notes |
+|---|---|---|
+| `standard` | 1.0 | The default. Sending nothing uses the project setting. |
+| `flex` | 0.5 | Slower and best effort. Google targets 1 to 15 minutes and can return HTTP 503 when full. |
+| `priority` | 1.8 | Higher rate limits. Google can serve it as standard, and then bills the standard rate. |
+
+The governor prices the tier in `UsageMetadata.ServiceTier`, not the tier you requested. The two
+values can differ. In the 2026-12-07 probes, priority came back as standard on both runs.
+
+Flex and Priority use the same multiplier on input, output and cached tokens. There is one published
+exception. `gemini-3.5-flash-lite` cached input costs $0.03 on Standard, $0.02 on Flex and $0.05 on
+Priority, so its table entry carries absolute overrides. The rates are from Google's pricing page,
+read on 2026-12-08.
+
+The pre-call estimate uses the requested tier, so a Priority request is checked at 1.8 times the
+Standard rate. A custom `ICostGovernor` receives only the model and token counts. The built-in
+governor applies the tier.
+
+Flex is not available on the free tier according to Google's guide. A Flex request on a free key
+fails. The library does not send the tier on Batch requests. Batch support for the service tier is
+not verified.
+
 ## Rejected calls
 
 The library throws two exceptions for rejected calls. Both derive from `GeminiException`, so you can
