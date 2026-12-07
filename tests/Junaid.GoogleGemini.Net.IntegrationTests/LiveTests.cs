@@ -20,6 +20,7 @@ public class LiveTests(GeminiFixture fixture)
 {
     private IGeminiService Gemini => fixture.Get<IGeminiService>();
 
+    [Trait("Suite", "Smoke")]
     [RequiresGeminiKey]
     public async Task GenerateAsync_ReturnsText()
     {
@@ -39,6 +40,7 @@ public class LiveTests(GeminiFixture fixture)
         Assert.False(string.IsNullOrWhiteSpace(book.Author));
     }
 
+    [Trait("Suite", "Smoke")]
     [RequiresGeminiKey]
     public async Task StreamAsync_YieldsChunks()
     {
@@ -52,6 +54,7 @@ public class LiveTests(GeminiFixture fixture)
         Assert.False(string.IsNullOrWhiteSpace(string.Concat(chunks)));
     }
 
+    [Trait("Suite", "Smoke")]
     [RequiresGeminiKey]
     public async Task CountTokensAsync_ReturnsPositive()
     {
@@ -60,6 +63,7 @@ public class LiveTests(GeminiFixture fixture)
         Assert.True(tokens.TotalTokens > 0);
     }
 
+    [Trait("Suite", "Smoke")]
     [RequiresGeminiKey]
     public async Task EmbedContent_ReturnsVector()
     {
@@ -102,6 +106,7 @@ public class LiveTests(GeminiFixture fixture)
 
     // ---- Gemini 3 function calling + thoughtSignature round-trip (the marquee beta.2 fix) ----
 
+    [Trait("Suite", "Smoke")]
     [RequiresGeminiKey]
     public async Task FunctionCalling_Gemini3_RoundTripWithThoughtSignature()
     {
@@ -204,6 +209,7 @@ public class LiveTests(GeminiFixture fixture)
         Assert.Contains("BANANA", response.Text(), StringComparison.OrdinalIgnoreCase);
     }
 
+    [Trait("Suite", "Smoke")]
     [RequiresGeminiKey]
     public async Task FilesApi_Upload_Use_Delete()
     {

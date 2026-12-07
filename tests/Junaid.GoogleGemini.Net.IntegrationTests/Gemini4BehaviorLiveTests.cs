@@ -31,6 +31,7 @@ public class Gemini4BehaviorLiveTests(GeminiFixture fixture)
 
     // ----- each model answers -----
 
+    [Trait("Suite", "Smoke")]
     [RequiresGeminiKey]
     public async Task Hydrogen_Answers() => await AssertAnswers(GeminiConstants.Models.Gemini4Hydrogen);
 
@@ -61,6 +62,7 @@ public class Gemini4BehaviorLiveTests(GeminiFixture fixture)
 
     // ----- thinking levels -----
 
+    [Trait("Suite", "Smoke")]
     [RequiresGeminiKey]
     public async Task ThinkingLevelXHigh_OnHydrogen_Succeeds()
     {
@@ -196,6 +198,7 @@ public class Gemini4BehaviorLiveTests(GeminiFixture fixture)
 
     // ----- the cost governor prices a real call the way Google reports it -----
 
+    [Trait("Suite", "Smoke")]
     [RequiresGeminiKey]
     public async Task CostGovernor_PricesARealHydrogenCall_FromGooglesUsage() =>
         await AssertGovernorMatchesUsage(GeminiConstants.Models.Gemini4Hydrogen);

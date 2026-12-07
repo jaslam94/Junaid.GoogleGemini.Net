@@ -19,6 +19,7 @@ public class OfficeFileLiveTests(GeminiFixture fixture, ITestOutputHelper output
     private const string Codeword = "PURPLE-OTTER-4417";
     private const string Question = "What is the codeword in this file? Reply with the codeword only.";
 
+    [Trait("Suite", "Smoke")]
     [RequiresGeminiKey]
     public async Task Docx_AsInlineData_AnswersWithTheCodeword() =>
         await AssertFileAnswers(OfficeFixtures.BuildDocx(Codeword), "codeword.docx");
