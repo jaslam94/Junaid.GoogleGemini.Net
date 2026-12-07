@@ -920,8 +920,8 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          once per model for LEGACY, DEPRECATED or RETIRED.
       6. More unit tests for the `IChatClient` adapter. No behavior change.
 
-      Verified: the build has 0 warnings. The unit suite passes on `net9.0` (453), `net8.0` (453) and
-      `net48` (431), and the Testing package has 6. Mutation checks: 408, jitter, the assistant role,
+      Verified: the build has 0 warnings. The unit suite passes on `net9.0` (455), `net8.0` (455) and
+      `net48` (433), and the Testing package has 6. Mutation checks: 408, jitter, the assistant role,
       a `Labels` copy line, the DEPRECATED stage, the PDF xref, the WAV sample rate, the `startPage`
       JSON name, the `source_text` type and the invariant duration each failed a test when changed.
       The package is 6.10.0 and holds `net8.0`, `net9.0` and `netstandard2.0` with XML docs. The
