@@ -62,7 +62,6 @@ public class Gemini4BehaviorLiveTests(GeminiFixture fixture)
 
     // ----- thinking levels -----
 
-    [Trait("Suite", "Smoke")]
     [RequiresGeminiKey]
     public async Task ThinkingLevelXHigh_OnHydrogen_Succeeds()
     {

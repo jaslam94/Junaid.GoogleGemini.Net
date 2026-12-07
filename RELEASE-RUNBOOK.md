@@ -22,17 +22,21 @@ most.
      paid-tier test only means this flag was not set. It does not mean the key is free-tier. Add
      `--filter "FullyQualifiedName~Batch"` separately to cover Batch. It has a real per-job cost and
      takes about 90 seconds to poll.
-   - You can also run the live suite on GitHub, with the key in the repo secret. Run
+   - You can also run the live suite on GitHub, with the keys in the repo secrets. Run
      `gh workflow run integration.yml --ref <branch> -f full=true -f paid=true`. Start only one run at
-     a time. All runs share one key, and the TTS models allow 10 requests per minute on Tier 1, so two
-     overlapping runs fail with HTTP 429.
+     a time. The TTS models allow 10 requests per minute on Tier 1, so two overlapping runs on one
+     key fail with HTTP 429.
+   - `GEMINI_API_KEY` holds a key with no billing. `GEMINI_API_KEY_PAID` holds the billed key. Only
+     `-f paid=true` uses the billed one. The schedule and every other run use the free one.
    - The Monday 06:00 UTC schedule runs only the tests marked `[Trait("Suite", "Smoke")]`, one per
-     area. A manual run with no inputs keeps the older `FullyQualifiedName!~Batch` filter. Use
-     `-f full=true` for everything.
-   - A failed run that shows HTTP 402, HTTP 429, `RESOURCE_EXHAUSTED` or "prepayment credits" opens
-     "Live tests blocked by quota or billing" with the label `live-test-quota`. That means a key
-     balance or quota problem. Google may not have changed anything. Check the balance in Google AI
-     Studio before you read the log for an API change.
+     area. A manual run with no inputs does the same. `-f paid=true` runs everything except Batch.
+     `-f full=true -f paid=true` runs everything.
+   - Do not run the whole suite on the free key. On 2026-12-07 the free tier allowed
+     `gemini-4-hydrogen` 5 requests a minute and 20 a day. The workflow refuses `full` without
+     `paid`.
+   - If every failed test hit a quota, billing, load or timeout error, the run opens "Live tests
+     blocked by quota, billing or load" with the label `live-test-quota`. Google may not have changed
+     anything. Run it again later before you look for an API change.
    - `dotnet build -c Release` on all three targets should show 0 warnings. `TreatWarningsAsErrors`
      is on for the core package.
 
