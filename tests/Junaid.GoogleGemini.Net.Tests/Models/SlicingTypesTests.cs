@@ -69,7 +69,10 @@ public class SlicingTypesTests
     {
         var part = new Part
         {
-            MediaResolution = new PartMediaResolution { Level = "MEDIA_RESOLUTION_HIGH" },
+            MediaResolution = new PartMediaResolution
+            {
+                Level = GeminiConstants.PartMediaResolutionLevels.High,
+            },
         };
 
         Assert.Equal("""{"mediaResolution":{"level":"MEDIA_RESOLUTION_HIGH"}}""", Serialize(part));
@@ -95,7 +98,10 @@ public class SlicingTypesTests
             AudioMetadata = new AudioMetadata { StartOffset = "0s", EndOffset = "1s" },
             SpreadsheetMetadata = new SpreadsheetMetadata { SheetIndex = 1 },
             VideoMetadata = new VideoMetadata { StartOffset = "0s", EndOffset = "1s", Fps = 5 },
-            MediaResolution = new PartMediaResolution { Level = "MEDIA_RESOLUTION_LOW" },
+            MediaResolution = new PartMediaResolution
+            {
+                Level = GeminiConstants.PartMediaResolutionLevels.Low,
+            },
         };
 
         var json = Serialize(part);

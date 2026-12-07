@@ -58,7 +58,8 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             /// per turn than <see cref="Gemini4Carbon"/>. It has no free tier. It thinks at
             /// <c>medium</c> by default. It accepts the thinking levels low, medium and high, and returns
             /// HTTP 400 for xhigh (live-verified, 2026-11-16). Google says no Gemini 4 model supports
-            /// minimal. We did not test minimal on this model. Explicit caching is not supported.
+            /// minimal. Argon returned HTTP 400 for minimal in a live test on 2026-12-06 (run
+            /// 47672969781). Explicit caching is not supported.
             /// Implicit caching works for prompts of 4,096 tokens or more. The price doubles at 00:00 UTC
             /// on December 1, 2026.
             /// </summary>
@@ -528,13 +529,13 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
         /// <summary>Values for <c>SpeechConfig.textNormalization</c>.</summary>
         public static class TextNormalizations
         {
-            /// <summary>Accepted on both 3.8 TTS models on 2026-12-07.</summary>
+            /// <summary>Accepted on both 3.8 TTS models on 2026-12-06 UTC.</summary>
             public const string Auto = "AUTO";
 
-            /// <summary>Returned HTTP 400 on both 3.8 TTS models on 2026-12-07. Try your model.</summary>
+            /// <summary>Returned HTTP 400 on both 3.8 TTS models on 2026-12-06 UTC. Try your model.</summary>
             public const string Enabled = "ENABLED";
 
-            /// <summary>Returned HTTP 400 on both 3.8 TTS models on 2026-12-07. Try your model.</summary>
+            /// <summary>Returned HTTP 400 on both 3.8 TTS models on 2026-12-06 UTC. Try your model.</summary>
             public const string Disabled = "DISABLED";
         }
 
@@ -550,8 +551,8 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
         /// (<c>gemini-4-hydrogen</c>, <c>gemini-4-carbon</c>, <c>gemini-4-argon</c> and
         /// <c>gemini-4-neon</c>) do not support <see cref="Minimal"/>, says Google.
         /// <c>gemini-4-hydrogen</c> and <c>gemini-4-carbon</c> returned HTTP 400 for it in live tests on
-        /// 2026-11-16. We did not test <c>gemini-4-argon</c> or <c>gemini-4-neon</c>. Google says
-        /// <c>gemini-4-neon</c> and <c>gemini-4-hydrogen</c> accept <see cref="XHigh"/>.
+        /// 2026-11-16. Argon and Neon returned HTTP 400 for it on 2026-12-06 (run 47672969781). Google
+        /// says <c>gemini-4-neon</c> and <c>gemini-4-hydrogen</c> accept <see cref="XHigh"/>.
         /// </summary>
         public static class ThinkingLevels
         {
@@ -566,6 +567,21 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             /// Carbon and Argon on 2026-11-16).
             /// </summary>
             public const string XHigh = "xhigh";
+        }
+
+        /// <summary>
+        /// Upper case levels for <c>Part.MediaResolution.Level</c> (<c>Part.mediaResolution.level</c>).
+        /// The generation-level <see cref="MediaResolutions"/> values are lower case and apply to
+        /// <c>generationConfig.mediaResolution</c>. Live-verified on 2026-12-06: the upper case form
+        /// is the one Google reads for a part. <c>HIGH</c> equals the default prompt token count, and
+        /// <c>ULTRA_HIGH</c> doubles it.
+        /// </summary>
+        public static class PartMediaResolutionLevels
+        {
+            public const string Low = "MEDIA_RESOLUTION_LOW";
+            public const string Medium = "MEDIA_RESOLUTION_MEDIUM";
+            public const string High = "MEDIA_RESOLUTION_HIGH";
+            public const string UltraHigh = "MEDIA_RESOLUTION_ULTRA_HIGH";
         }
 
         /// <summary>

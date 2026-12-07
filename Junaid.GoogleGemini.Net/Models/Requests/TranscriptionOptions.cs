@@ -40,9 +40,10 @@ public class TranscriptionOptions
     /// How the model handles the transcript: one of the <c>GeminiConstants.TranscriptionModes</c>
     /// values. <c>"smart"</c> lets the model edit the transcript, for example with
     /// <see cref="SourceText"/>. <c>"verbatim"</c> asks for a literal transcript. Live-verified on
-    /// 2026-12-06 and 2026-12-07: the API accepted both values. An unknown field in the same object
-    /// returns HTTP 400, so Google validates the field names. The effect on the output is unproven,
-    /// because the probe audio was silent. A plain string, like the other API values in this type.
+    /// 2026-12-06 (UTC): the API accepted both values. An unknown field beside `mode` in
+    /// `transcription_config` returns HTTP 400, which validates names at that level and not inside
+    /// `mode`. The effect on the output is unproven, because the probe audio was silent. A plain
+    /// string, like the other API values in this type.
     /// </summary>
     public string? Mode { get; set; }
 
@@ -50,8 +51,8 @@ public class TranscriptionOptions
     /// Text for the model to edit in smart mode. When set, the request sends
     /// <c>mode: { "type": ..., "source_text": ... }</c>. <see cref="Mode"/> supplies the type, and
     /// <c>"smart"</c> is used when it is unset. Google's guide gives a limit of 64 KiB. The library
-    /// does not validate the text or its length. The API accepted the object shape on 2026-12-06 and
-    /// 2026-12-07; the effect was not proven on silent audio.
+    /// does not validate the text or its length. In run 47689295164 the model returned the source
+    /// text as output, so Google reads the field. Editing was not proven on silent audio.
     /// </summary>
     public string? SourceText { get; set; }
 

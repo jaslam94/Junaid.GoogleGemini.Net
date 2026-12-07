@@ -176,7 +176,7 @@ public class SpeechConfig
 
     /// <summary>
     /// How the model reads numbers, dates and similar text. One of the
-    /// <c>GeminiConstants.TextNormalizations</c> values. Live-verified on 2026-12-06 and 2026-12-07:
+    /// <c>GeminiConstants.TextNormalizations</c> values. Live-verified on 2026-12-06 UTC:
     /// <c>AUTO</c> was accepted on <c>gemini-3.8-flash-tts</c> and <c>gemini-3.8-flash-lite-tts</c>.
     /// <c>ENABLED</c> and <c>DISABLED</c> returned HTTP 400 ("not supported for this model") on both,
     /// so they may fail on other models too. The library does not validate the value. Test it against

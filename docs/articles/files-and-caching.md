@@ -147,9 +147,8 @@ library keeps `video/x-msvideo`.
 ## Process less, pay less
 
 A sliced part costs less, because Google bills only the part it reads. Set the metadata on the part
-and format the offsets with `GeminiDuration.FromSeconds`. The 6.10.0 probes ran on 2026-12-06 and
-2026-12-07 in runs 47685171639, 47685336043, 47685433802, 47685523678, 47689127151, 47689295164 and
-47689400319.
+and format the offsets with `GeminiDuration.FromSeconds`. The slicing probes ran on 2026-12-06 UTC in
+runs 47685171639 and 47689127151.
 
 - **PDF pages.** `DocumentMetadata` with `StartPage` and `EndPage`. The pages are 1-based and
   inclusive. Live-verified: a 3-page PDF used 1,751 prompt tokens unsliced and 604 for pages 2 to 2.
@@ -161,10 +160,11 @@ and format the offsets with `GeminiDuration.FromSeconds`. The 6.10.0 probes ran 
   were not tested.
 - **Video.** `VideoMetadata` with `StartOffset`, `EndOffset` and `Fps`. Live-verified at the same
   2 fps: the whole 2-second clip used 345 prompt tokens, and the 0s to 1s slice used 195.
-- **Images, video and PDF.** `Part.MediaResolution` takes a level object. Use the upper case values
-  only, for example `MEDIA_RESOLUTION_HIGH`. Live-verified on Hydrogen: `HIGH` used the same 1,136
-  image tokens as the unset default, and `ULTRA_HIGH` used 2,256. The lower case value was also
-  accepted, but it may be ignored, so do not rely on it.
+- **Images, video and PDF.** `Part.MediaResolution` takes a level object. Use
+  `GeminiConstants.PartMediaResolutionLevels`, for example `PartMediaResolutionLevels.High`.
+  Live-verified on Hydrogen: `HIGH` used the same 1,136 prompt tokens as the unset default, of which
+  1,089 were image tokens. `ULTRA_HIGH` used 2,256 prompt tokens, of which 2,209 were image tokens.
+  The lower case value may be ignored, so do not rely on it.
 
 ```csharp
 var contents = new List<Content>
@@ -178,7 +178,10 @@ var contents = new List<Content>
             {
                 FileData = new FileData { MimeType = "application/pdf", FileUri = file.Uri },
                 DocumentMetadata = new DocumentMetadata { StartPage = 2, EndPage = 2 },
-                MediaResolution = new PartMediaResolution { Level = "MEDIA_RESOLUTION_HIGH" },
+                MediaResolution = new PartMediaResolution
+                {
+                    Level = GeminiConstants.PartMediaResolutionLevels.High,
+                },
             },
             new Part { Text = "Summarize page 2." },
         ],

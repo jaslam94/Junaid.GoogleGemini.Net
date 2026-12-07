@@ -904,13 +904,14 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       `PLAN-gemini-4.md` sections 4 and 7 have the probe facts.
       1. Slicing fields on `Part` and `FunctionResponsePart`: `DocumentMetadata`, `AudioMetadata`,
          `VideoMetadata`, `SpreadsheetMetadata` and `Part.MediaResolution`. `GeminiDuration` formats
-         the offsets. The probes on 2026-12-06 and 2026-12-07 measured these prompt token counts on
+         the offsets. The probes on 2026-12-06 UTC measured these prompt token counts on
          `gemini-4-hydrogen`: PDF 1,751 to 604 for pages 2 to 2; audio 1,008 to 377 for 0s to 10s;
          spreadsheet 154 to 116 for sheet 2; video 345 to 195 for 0s to 1s at 2 fps. The new live
          tests assert that a slice uses fewer tokens.
-      2. Transcription `Mode` and `SourceText`. Google validates the field names: an unknown field
-         returns HTTP 400. The effect on the transcript is unproven, because the probe audio was
-         silent.
+      2. Transcription `Mode` and `SourceText`. An unknown field beside `mode` in
+         `transcription_config` returns HTTP 400, which validates names at that level. In run
+         47689295164 the model returned the source text as output, so Google reads `source_text`.
+         Transcript editing is unproven, because the probe audio was silent.
       3. TTS `TextNormalization`. `AUTO` is accepted on both 3.8 TTS models. `ENABLED` and
          `DISABLED` return HTTP 400 on both.
       4. `netstandard2.0` retry parity: HTTP 408 and equal jitter.
@@ -925,10 +926,10 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       JSON name, the `source_text` type and the invariant duration each failed a test when changed.
       The package is 6.10.0 and holds `net8.0`, `net9.0` and `netstandard2.0` with XML docs.
 
-      We did not verify: the effect of transcription mode and `source_text` on real speech, nested
-      diarization and timestamps, sheet index 0 and cell ranges, media resolution on video or PDF,
-      the lower case media resolution value (which may be ignored), and video slicing beyond the two
-      second clip. The new slicing live tests had not run when this entry was written.
+      We did not verify: transcript editing and the effect of nested diarization and timestamps on
+      real speech, sheet index 0 and cell ranges, media resolution on video or PDF, the lower case
+      media resolution value (which may be ignored), and video slicing beyond the two second clip.
+      The new slicing live tests had not run when this entry was written.
 ---
 
 ## Success metrics

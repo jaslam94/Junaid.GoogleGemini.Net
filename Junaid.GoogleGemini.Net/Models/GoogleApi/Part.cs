@@ -88,9 +88,10 @@ public class Part
 
     /// <summary>
     /// Per-part media resolution for an image, video or PDF part. Live-verified on 2026-12-06: the
-    /// object form <c>{"level": "MEDIA_RESOLUTION_HIGH"}</c> was accepted, and <c>ULTRA_HIGH</c>
-    /// doubled the image tokens. The lower-case <c>GeminiConstants.MediaResolutions</c> values were
-    /// accepted too, but use the upper-case discovery values. Null leaves the generation-level setting.
+    /// object form <c>{"level": "MEDIA_RESOLUTION_HIGH"}</c> was accepted. <c>HIGH</c> matched the
+    /// default prompt token count, and <c>ULTRA_HIGH</c> doubled it. Use the upper case
+    /// <c>GeminiConstants.PartMediaResolutionLevels</c> values. The lower case
+    /// <c>MediaResolutions</c> values may be ignored here. Null leaves the generation-level setting.
     /// </summary>
     [JsonPropertyName("mediaResolution")]
     public PartMediaResolution? MediaResolution { get; set; }
@@ -184,12 +185,14 @@ public class VideoMetadata
 }
 
 /// <summary>
-/// Per-part media resolution (<c>Part.mediaResolution</c>). The level is an upper-case
-/// <c>GeminiConstants.MediaResolutions</c> value, for example <c>"MEDIA_RESOLUTION_HIGH"</c>.
+/// Per-part media resolution (<c>Part.mediaResolution</c>). Set the level to one of the
+/// <c>GeminiConstants.PartMediaResolutionLevels</c> values, for example
+/// <c>MEDIA_RESOLUTION_HIGH</c>. Do not use the lower case <c>MediaResolutions</c> values here.
 /// </summary>
 public class PartMediaResolution
 {
-    /// <summary>The resolved level, for example <c>"MEDIA_RESOLUTION_HIGH"</c>.</summary>
+    /// <summary>One of the <c>GeminiConstants.PartMediaResolutionLevels</c> values, for example
+    /// <c>MEDIA_RESOLUTION_HIGH</c>.</summary>
     [JsonPropertyName("level")]
     public string? Level { get; set; }
 }

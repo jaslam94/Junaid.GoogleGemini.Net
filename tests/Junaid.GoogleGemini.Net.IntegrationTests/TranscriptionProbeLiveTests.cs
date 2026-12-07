@@ -67,8 +67,9 @@ public class TranscriptionProbeLiveTests(ITestOutputHelper output)
     [RequiresFreeProbeOptIn]
     public async Task UnknownField_IsRejected()
     {
-        // Negative control. If Google ignores this unknown field, then a 200 on the other probes
-        // does not prove that the field under test was read.
+        // Negative control at the transcription_config level. It sits beside mode, so it does not
+        // test names inside the mode object. If Google ignored this field, a 200 on the other
+        // probes would not prove that the field under test was read.
         var body = Request(new JsonObject
         {
             ["mode"] = "smart",

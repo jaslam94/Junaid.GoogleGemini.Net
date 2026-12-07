@@ -98,14 +98,18 @@ var options = new TranscriptionOptions
 };
 ```
 
-The 6.10.0 probes on 2026-12-06 and 2026-12-07 (runs 47685171639, 47685336043, 47685433802,
-47685523678, 47689127151, 47689295164 and 47689400319) accepted `"smart"`, `"verbatim"` and the object
-form with `source_text`. An unknown field returns HTTP 400 "Unknown parameter ... at
-generation_config.transcription_config", so Google validates these field names. The effect on the
-edited text is unproven, because the probe audio was silent. Google's guide gives a limit of 64 KiB
-for `source_text`. The library does not enforce the limit. It also does not validate a combination
-with `DiarizationMode` or `TimestampGranularities`, because the API accepted the nested shape and the
-effect was not measured.
+The transcription probes ran on 2026-12-06 UTC in runs 47685336043 and 47689295164. They accepted
+`"smart"`, `"verbatim"` and the object form with `source_text`. In run 47689295164 the model returned
+"The audio says hello." as model output, so Google reads `source_text`. Editing is still unproven,
+because the probe audio was silent.
+
+An unknown field beside `mode` in `transcription_config` returns HTTP 400 "Unknown parameter ... at
+generation_config.transcription_config". That shows Google checks the names at the
+`transcription_config` level. It does not show that it checks the names inside the `mode` object.
+
+Google's guide gives a limit of 64 KiB for `source_text`. The library does not enforce the limit. It
+also does not validate a combination with `DiarizationMode` or `TimestampGranularities`. The API
+accepted the nested shape, but the effect was not measured.
 
 ## Streaming
 

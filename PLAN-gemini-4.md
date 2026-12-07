@@ -81,9 +81,8 @@ differ, this file is newer.
 
 ## 4. Live results
 
-The 2026-11-16 run is 43819638043. The 6.10.0 probes ran on 2026-12-06 in runs 47685171639,
-47685336043, 47685433802 and 47685523678, and on 2026-12-07 in runs 47689127151, 47689295164 and
-47689400319.
+The 2026-11-16 run is 43819638043. The 6.10.0 probe groups ran on 2026-12-06 UTC: slicing 47685171639
+and 47689127151, transcription 47685336043 and 47689295164, and TTS 47685433802 and 47689400319.
 
 | Probe | Result |
 |---|---|
@@ -106,8 +105,8 @@ The 2026-11-16 run is 43819638043. The 6.10.0 probes ran on 2026-12-06 in runs 4
 | `Part.audioMetadata` time slice | `startOffset` and `endOffset` as `"0s"` strings were accepted on `gemini-4-hydrogen` and `gemini-3.8-flash`. A 30-second clip used 1,008 prompt tokens, and the 0s to 10s slice used 377. |
 | `Part.spreadsheetMetadata` sheet slice | `sheetIndex` is 1-based. A two-sheet workbook used 154 prompt tokens, and the sheet 2 slice used 116. Index 0 and cell ranges are untested. |
 | `Part.videoMetadata` | At the same 2 fps, the whole 2-second clip used 345 prompt tokens, and the 0s to 1s slice used 195. Proven. |
-| `Part.mediaResolution` object form | On Hydrogen: unset 1,136 image tokens, `HIGH` 1,136, lower case `high` 1,136, `ULTRA_HIGH` 2,256. `HIGH` equals the default. The lower case value may be ignored. Use the upper case values only. |
-| `transcription_config.mode` | `"smart"`, `"verbatim"` and `{type, source_text}` were accepted. An unknown field in the same object returns HTTP 400 "Unknown parameter ... at generation_config.transcription_config", so Google validates the field names. The effect is unproven, because the audio was silent. |
+| `Part.mediaResolution` object form | On Hydrogen: unset 1,136 prompt tokens (1,089 image), `HIGH` 1,136 prompt tokens (1,089 image), lower case `high` 1,136, `ULTRA_HIGH` 2,256 prompt tokens (2,209 image). `HIGH` equals the default. The lower case value may be ignored. Use the upper case `PartMediaResolutionLevels` values only. |
+| `transcription_config.mode` | `"smart"`, `"verbatim"` and `{type, source_text}` were accepted. In run 47689295164 the model output was "The audio says hello.", so Google reads `source_text`. An unknown field beside `mode` in `transcription_config` returns HTTP 400 "Unknown parameter ... at generation_config.transcription_config", which validates names at the `transcription_config` level and not inside `mode`. Editing is unproven, because the audio was silent. The nested `diarization_mode` shape was accepted, but its effect is unmeasured. |
 | `speechConfig.textNormalization` | `AUTO` was accepted on `gemini-3.8-flash-tts` and `gemini-3.8-flash-lite-tts`. `ENABLED` and `DISABLED` returned HTTP 400 "not supported for this model" on both. |
 | `labels` and the new response fields | `labels` was accepted. `responseId` and `usageMetadata.serviceTier` were present. `modelStatus` and `finishMessage` were null on Hydrogen. |
 
@@ -229,15 +228,15 @@ Vertex).
   tokens costs up to $0.70 on Carbon before 1 Dec, about twice that after.
 - `store: false` is accepted on `generateContent` in practice. Closed on 2026-12-06:
   `StoreFalse_OnHydrogen_IsAccepted_AndReturnsText` passed (run 47649010613).
-- The exact token savings of slicing. Closed on 2026-12-07: PDF 1,751 to 604, audio 1,008 to 377,
-  spreadsheet 154 to 116, video 345 to 195. See section 4.
+- The exact token savings of slicing. Closed on 2026-12-06 UTC: PDF 1,751 to 604, audio 1,008 to
+  377, spreadsheet 154 to 116, video 345 to 195. See section 4.
 - Drift review, 2026-12-06, discovery revision 20261204. No item below needs code in 6.9.0.
 - The `gemini-4-neon` and `genie-4` rows are release listings, not retirements. Google lists no
   shutdown date for either.
 - `EnvVar` and `CreateEnvironmentRequest.env` belong to agent environments. The library does not
   model them.
-- `SpeechConfig.textNormalization`: closed on 2026-12-07. `AUTO` is accepted on both 3.8 TTS models.
-  `ENABLED` and `DISABLED` return HTTP 400 on both. See section 4.
+- `SpeechConfig.textNormalization`: closed on 2026-12-06 UTC. `AUTO` is accepted on both 3.8 TTS
+  models. `ENABLED` and `DISABLED` return HTTP 400 on both. See section 4.
 - The Live API (`BidiGenerateContent*`, music generation, `LiveUsageMetadata`) and `auth_tokens`
   need no code in 6.9.0.
 - `genie-4` is not a `generateContent` model as far as we know. Ask the maintainer.

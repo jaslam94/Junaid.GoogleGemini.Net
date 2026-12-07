@@ -26,19 +26,23 @@
 			(1) Media slicing on Part and FunctionResponsePart. Set DocumentMetadata for a page
 			range, AudioMetadata or VideoMetadata for a time range, SpreadsheetMetadata for one
 			sheet, and Part.MediaResolution for a per-part level. GeminiDuration.FromSeconds
-			formats the offset strings. Measured on gemini-4-hydrogen in the probe runs on
-			2026-12-06 and 2026-12-07: PDF pages 2 to 2 used 604 prompt tokens against 1,751
-			for the whole file. Audio 0s to 10s used 377 against 1,008. Spreadsheet sheet 2
-			used 116 against 154. Video 0s to 1s at 2 fps used 195 against 345. Use the upper
-			case media resolution values. On Hydrogen, HIGH used the same 1,136 image tokens
-			as the default, and ULTRA_HIGH used 2,256.
+			formats the offset strings. Measured on gemini-4-hydrogen in runs 47685171639 and
+			47689127151 on 2026-12-06 UTC: PDF pages 2 to 2 used 604 prompt tokens against 1,751
+			for the whole file. Audio 0s to 10s used 377 against 1,008. Spreadsheet sheet 2 used 116
+			against 154. Video 0s to 1s at 2 fps used 195 against 345. Use the upper case
+			PartMediaResolutionLevels values. On Hydrogen, HIGH used the same 1,136 prompt
+			tokens as the default, of which 1,089 were image tokens. ULTRA_HIGH used 2,256
+			prompt tokens, of which 2,209 were image tokens.
 			(2) Transcription mode and source text. Set TranscriptionOptions.Mode to
-			TranscriptionModes.Smart or Verbatim, and SourceText to the text to edit. Google
-			validates the field names: an unknown field returns HTTP 400. The effect on the
-			transcript is not proven, because the probe audio was silent.
+			TranscriptionModes.Smart or Verbatim, and SourceText to the text to edit. An
+			unknown field beside mode in transcription_config returns HTTP 400 (run
+			47685336043), which shows that Google checks names at that level. In run 47689295164
+			the model returned the source text as output, so Google reads source_text. Transcript
+			editing is not proven, because the probe audio was silent.
 			(3) TTS text normalization. Set GeminiRequestOptions.TextNormalization to
 			TextNormalizations.Auto. AUTO is accepted on gemini-3.8-flash-tts and
-			gemini-3.8-flash-lite-tts. ENABLED and DISABLED return HTTP 400 on both.
+			gemini-3.8-flash-lite-tts in runs 47685433802 and 47689400319. ENABLED and DISABLED
+			return HTTP 400 on both.
 			(4) Retry parity on the netstandard2.0 build: the handler now retries HTTP 408 and
 			uses equal jitter, like Microsoft's resilience handler on .NET 8 and later.
 			(5) Request labels and response fields. GeminiRequestOptions.Labels is sent as
@@ -46,8 +50,8 @@
 			and UsageMetadata.ServiceTier are read. The client logs one warning per model when
 			Google reports LEGACY, DEPRECATED or RETIRED.
 			(6) More unit tests for the IChatClient adapter. Its behavior does not change.
-			We did not verify: the effect of transcription mode and source_text on real speech,
-			the effect of nested diarization and timestamps, sheet index 0 and cell range
+			We did not verify: transcript editing and the effect of nested diarization and
+			timestamps on real speech, sheet index 0 and cell range
 			slicing, media resolution on video or PDF, the lower case media resolution value
 			(which may be ignored), and video slicing beyond the 2-second clip. The new slicing
 			live tests had not run when this note was written. The adapter still does not map
