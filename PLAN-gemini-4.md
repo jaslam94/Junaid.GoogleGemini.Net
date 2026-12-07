@@ -82,7 +82,8 @@ differ, this file is newer.
 ## 4. Live results
 
 The 2026-11-16 run is 43819638043. The 6.10.0 probes ran on 2026-12-06 in runs 47685171639,
-47685336043, 47685433802 and 47685523678.
+47685336043, 47685433802 and 47685523678, and on 2026-12-07 in runs 47689127151, 47689295164 and
+47689400319.
 
 | Probe | Result |
 |---|---|
@@ -102,12 +103,12 @@ The 2026-11-16 run is 43819638043. The 6.10.0 probes ran on 2026-12-06 in runs 4
 | How Gemini 4 reads an unsliced Office file | Not a live probe. Google's document page, read 2026-11-18, says: `.docx`, `.dotx`, `.odt`, `.pptx`, `.doc`, `.ppt`, `.odp` become page or slide images (about 560 tokens a page). `.xlsx`, `.xls`, `.ods` become all sheets with values, formulas and sheet names. Gemini 3 reads `.docx`, `.dotx`, `.odt`, `.pptx` as extracted text, `.doc`, `.ppt`, `.odp` as images, `.xlsx` and `.xls` as CSV with values only, and `.ods` like Gemini 4. Added 2026-11-18. |
 | `gemini-4-neon` | Not in this run. Google released it on 2026-11-18, after run 43819638043. We found it through the drift report on 2026-11-23, five days later. The library now knows the model, its flat price and its live tests. Live results, 2026-12-06 (run 47656145149): `Neon_Answers`, `ThinkingLevelXHigh_OnNeon_Succeeds` and `CostGovernor_PricesARealNeonCall_FromGooglesUsage` all passed. |
 | `Part.documentMetadata` page slice | Pages 2 to 2 on a 3-page PDF cut the prompt from 1,751 to 604 tokens. |
-| `Part.audioMetadata` time slice | `startOffset` and `endOffset` as `"0s"` strings were accepted on `gemini-4-hydrogen` and `gemini-3.8-flash`. |
-| `Part.spreadsheetMetadata` sheet slice | `sheetIndex` is 1-based. Index 0 and cell ranges are untested. |
-| `Part.videoMetadata` | `startOffset`, `endOffset` and `fps` were accepted. A token saving is not proven. |
-| `Part.mediaResolution` object form | Upper and lower case both returned HTTP 200. `ULTRA_HIGH` doubled the image tokens. Use the upper case values. |
-| `transcription_config.mode` | `"smart"`, `"verbatim"` and `{type, source_text}` were accepted. Nested `diarization_mode` and `timestamp_granularities` were accepted, but the audio was silent, so the effect is unproven. |
-| `speechConfig.textNormalization` | `AUTO` worked on `gemini-3.8-flash-tts`. `ENABLED` and `DISABLED` returned HTTP 400 "not supported for this model". |
+| `Part.audioMetadata` time slice | `startOffset` and `endOffset` as `"0s"` strings were accepted on `gemini-4-hydrogen` and `gemini-3.8-flash`. A 30-second clip used 1,008 prompt tokens, and the 0s to 10s slice used 377. |
+| `Part.spreadsheetMetadata` sheet slice | `sheetIndex` is 1-based. A two-sheet workbook used 154 prompt tokens, and the sheet 2 slice used 116. Index 0 and cell ranges are untested. |
+| `Part.videoMetadata` | At the same 2 fps, the whole 2-second clip used 345 prompt tokens, and the 0s to 1s slice used 195. Proven. |
+| `Part.mediaResolution` object form | On Hydrogen: unset 1,136 image tokens, `HIGH` 1,136, lower case `high` 1,136, `ULTRA_HIGH` 2,256. `HIGH` equals the default. The lower case value may be ignored. Use the upper case values only. |
+| `transcription_config.mode` | `"smart"`, `"verbatim"` and `{type, source_text}` were accepted. An unknown field in the same object returns HTTP 400 "Unknown parameter ... at generation_config.transcription_config", so Google validates the field names. The effect is unproven, because the audio was silent. |
+| `speechConfig.textNormalization` | `AUTO` was accepted on `gemini-3.8-flash-tts` and `gemini-3.8-flash-lite-tts`. `ENABLED` and `DISABLED` returned HTTP 400 "not supported for this model" on both. |
 | `labels` and the new response fields | `labels` was accepted. `responseId` and `usageMetadata.serviceTier` were present. `modelStatus` and `finishMessage` were null on Hydrogen. |
 
 ## 5. Corrections
@@ -182,10 +183,10 @@ Not in 6.9.0: no pre-call guards, and no change to the default model.
 
 ### 6.10.0: process less, pay less (December)
 
-Status, 2026-12-06: the types are written from the probe results. The slicing fields on `Part` and
-`FunctionResponsePart`, the transcription `Mode` and `SourceText`, retry parity and the adapter unit
-tests are in. A second probe round checks the video ratio, the media-resolution baseline, an unknown
-transcription field and the flash-lite TTS model. Live assertions on the token saving are pending.
+Status, 2026-12-07: built and ready for the PR. The second probe round proved the video saving and
+the media-resolution default, validated the transcription field names and confirmed text
+normalization on both 3.8 TTS models. The slicing live tests now assert that a slice uses fewer
+prompt tokens. They have not run yet.
 
 1. Slicing on `Part` and `FunctionResponsePart`: `DocumentMetadata`, `SpreadsheetMetadata`,
    `AudioMetadata`, `VideoMetadata` and per-part `MediaResolution`. Live tests that the billed tokens
@@ -228,13 +229,15 @@ Vertex).
   tokens costs up to $0.70 on Carbon before 1 Dec, about twice that after.
 - `store: false` is accepted on `generateContent` in practice. Closed on 2026-12-06:
   `StoreFalse_OnHydrogen_IsAccepted_AndReturnsText` passed (run 47649010613).
-- The exact token savings of slicing. 6.10.0 measures it.
+- The exact token savings of slicing. Closed on 2026-12-07: PDF 1,751 to 604, audio 1,008 to 377,
+  spreadsheet 154 to 116, video 345 to 195. See section 4.
 - Drift review, 2026-12-06, discovery revision 20261204. No item below needs code in 6.9.0.
 - The `gemini-4-neon` and `genie-4` rows are release listings, not retirements. Google lists no
   shutdown date for either.
 - `EnvVar` and `CreateEnvironmentRequest.env` belong to agent environments. The library does not
   model them.
-- `SpeechConfig.textNormalization` (AUTO, DISABLED, ENABLED) goes to a later probe.
+- `SpeechConfig.textNormalization`: closed on 2026-12-07. `AUTO` is accepted on both 3.8 TTS models.
+  `ENABLED` and `DISABLED` return HTTP 400 on both. See section 4.
 - The Live API (`BidiGenerateContent*`, music generation, `LiveUsageMetadata`) and `auth_tokens`
   need no code in 6.9.0.
 - `genie-4` is not a `generateContent` model as far as we know. Ask the maintainer.

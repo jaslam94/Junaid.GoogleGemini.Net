@@ -528,13 +528,13 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
         /// <summary>Values for <c>SpeechConfig.textNormalization</c>.</summary>
         public static class TextNormalizations
         {
-            /// <summary>Live-verified on 2026-12-06 on <c>gemini-3.8-flash-tts</c>.</summary>
+            /// <summary>Accepted on both 3.8 TTS models on 2026-12-07.</summary>
             public const string Auto = "AUTO";
 
-            /// <summary>Returned HTTP 400 on <c>gemini-3.8-flash-tts</c> on 2026-12-06. Try your model.</summary>
+            /// <summary>Returned HTTP 400 on both 3.8 TTS models on 2026-12-07. Try your model.</summary>
             public const string Enabled = "ENABLED";
 
-            /// <summary>Returned HTTP 400 on <c>gemini-3.8-flash-tts</c> on 2026-12-06. Try your model.</summary>
+            /// <summary>Returned HTTP 400 on both 3.8 TTS models on 2026-12-07. Try your model.</summary>
             public const string Disabled = "DISABLED";
         }
 

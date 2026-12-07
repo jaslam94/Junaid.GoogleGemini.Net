@@ -224,9 +224,10 @@ var options = new GeminiRequestOptions
 };
 ```
 
-Live-verified on 2026-12-06 (runs 47685171639, 47685336043, 47685433802 and 47685523678): `AUTO`
-worked on `gemini-3.8-flash-tts`. `ENABLED` and `DISABLED` returned HTTP 400 ("not supported for this
-model") on that model. Test the value against your model before you rely on it. The library does not
+Live-verified on 2026-12-06 and 2026-12-07 (runs 47685171639, 47685336043, 47685433802, 47685523678,
+47689127151, 47689295164 and 47689400319): `AUTO` was accepted on `gemini-3.8-flash-tts` and on
+`gemini-3.8-flash-lite-tts`. `ENABLED` and `DISABLED` returned HTTP 400 ("not supported for this
+model") on both. Test the value against your model before you rely on it. The library does not
 validate it.
 
 ## Multi-speaker audio

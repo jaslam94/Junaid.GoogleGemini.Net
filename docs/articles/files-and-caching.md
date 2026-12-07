@@ -147,20 +147,24 @@ library keeps `video/x-msvideo`.
 ## Process less, pay less
 
 A sliced part costs less, because Google bills only the part it reads. Set the metadata on the part
-and format the offsets with `GeminiDuration.FromSeconds`. The 6.10.0 probes ran on 2026-12-06 in runs
-47685171639, 47685336043, 47685433802 and 47685523678.
+and format the offsets with `GeminiDuration.FromSeconds`. The 6.10.0 probes ran on 2026-12-06 and
+2026-12-07 in runs 47685171639, 47685336043, 47685433802, 47685523678, 47689127151, 47689295164 and
+47689400319.
 
 - **PDF pages.** `DocumentMetadata` with `StartPage` and `EndPage`. The pages are 1-based and
   inclusive. Live-verified: a 3-page PDF used 1,751 prompt tokens unsliced and 604 for pages 2 to 2.
 - **Audio.** `AudioMetadata` with `StartOffset` and `EndOffset` as duration strings. Live-verified on
-  `gemini-4-hydrogen` and `gemini-3.8-flash`.
-- **Spreadsheets.** `SpreadsheetMetadata` with `SheetIndex`, which is 1-based. Live-verified. Index 0
-  and cell ranges were not tested.
-- **Video.** `VideoMetadata` with `StartOffset`, `EndOffset` and `Fps`. Google accepted the fields. A
-  token saving is not proven.
-- **Images, video and PDF.** `Part.MediaResolution` takes a level object. Use the upper case values,
-  for example `MEDIA_RESOLUTION_HIGH`. Live-verified: `ULTRA_HIGH` doubled the image tokens. The
-  lower case constants were accepted too.
+  `gemini-4-hydrogen` and `gemini-3.8-flash`: a 30-second silent clip used 1,008 prompt tokens, and
+  the 0s to 10s slice used 377.
+- **Spreadsheets.** `SpreadsheetMetadata` with `SheetIndex`, which is 1-based. Live-verified: a
+  two-sheet workbook used 154 prompt tokens, and the sheet 2 slice used 116. Index 0 and cell ranges
+  were not tested.
+- **Video.** `VideoMetadata` with `StartOffset`, `EndOffset` and `Fps`. Live-verified at the same
+  2 fps: the whole 2-second clip used 345 prompt tokens, and the 0s to 1s slice used 195.
+- **Images, video and PDF.** `Part.MediaResolution` takes a level object. Use the upper case values
+  only, for example `MEDIA_RESOLUTION_HIGH`. Live-verified on Hydrogen: `HIGH` used the same 1,136
+  image tokens as the unset default, and `ULTRA_HIGH` used 2,256. The lower case value was also
+  accepted, but it may be ignored, so do not rely on it.
 
 ```csharp
 var contents = new List<Content>

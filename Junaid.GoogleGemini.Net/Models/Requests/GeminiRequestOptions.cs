@@ -208,9 +208,10 @@ namespace Junaid.GoogleGemini.Net.Models.Requests
 
         /// <summary>
         /// How a TTS model reads numbers, dates and similar text. One of the
-        /// <c>GeminiConstants.TextNormalizations</c> values. Live-verified on 2026-12-06:
-        /// <c>AUTO</c> worked on <c>gemini-3.8-flash-tts</c>, while <c>ENABLED</c> and
-        /// <c>DISABLED</c> returned HTTP 400 on that model. The library does not validate the value.
+        /// <c>GeminiConstants.TextNormalizations</c> values. Live-verified on 2026-12-06 and 2026-12-07:
+        /// <c>AUTO</c> was accepted on <c>gemini-3.8-flash-tts</c> and <c>gemini-3.8-flash-lite-tts</c>,
+        /// while <c>ENABLED</c> and <c>DISABLED</c> returned HTTP 400 on both. The library does not
+        /// validate the value.
         /// </summary>
         public string? TextNormalization { get; set; }
 

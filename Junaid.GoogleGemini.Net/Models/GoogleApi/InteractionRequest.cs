@@ -93,9 +93,12 @@ public class TranscriptionConfig
     public List<string>? TimestampGranularities { get; set; }
 
     /// <summary>
-    /// The transcription mode. Live-verified on 2026-12-06: the API accepted the strings
-    /// <c>"smart"</c> and <c>"verbatim"</c>, and the object form <c>{ "type": ..., "source_text": ... }</c>.
-    /// The library sends the object form when <c>TranscriptionOptions.SourceText</c> is set.
+    /// The transcription mode. Live-verified on 2026-12-06 and 2026-12-07: the API accepted the
+    /// strings <c>"smart"</c> and <c>"verbatim"</c>, and the object form
+    /// <c>{ "type": ..., "source_text": ... }</c>. An unknown field in the same object returns HTTP
+    /// 400, so Google validates the names. The effect on the transcript is unproven, because the
+    /// probe audio was silent. The library sends the object form when
+    /// <c>TranscriptionOptions.SourceText</c> is set.
     /// </summary>
     [JsonPropertyName("mode")]
     public JsonNode? Mode { get; set; }
