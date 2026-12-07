@@ -183,9 +183,9 @@ Not in 6.9.0: no pre-call guards, and no change to the default model.
 ### 6.10.0: process less, pay less (December)
 
 Status, 2026-12-07: built and ready for the PR. The second probe round proved the video saving and
-the media-resolution default, validated the transcription field names and confirmed text
-normalization on both 3.8 TTS models. The slicing live tests assert that a slice uses fewer prompt
-tokens. They passed 4 of 4 in run 47783743379 on 2026-12-07 UTC, on commit 0075980.
+the media-resolution default, validated the names at the `transcription_config` level and confirmed
+text normalization on both 3.8 TTS models. The slicing live tests assert that a slice uses fewer
+prompt tokens. They passed 4 of 4 in run 47783743379 on 2026-12-07 UTC, on commit 0075980.
 
 1. Slicing on `Part` and `FunctionResponsePart`: `DocumentMetadata`, `SpreadsheetMetadata`,
    `AudioMetadata`, `VideoMetadata` and per-part `MediaResolution`. Live tests that the billed tokens

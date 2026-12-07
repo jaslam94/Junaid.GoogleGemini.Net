@@ -40,9 +40,10 @@ public class TranscriptionOptions
     /// How the model handles the transcript: one of the <c>GeminiConstants.TranscriptionModes</c>
     /// values. <c>"smart"</c> lets the model edit the transcript, for example with
     /// <see cref="SourceText"/>. <c>"verbatim"</c> asks for a literal transcript. Live-verified on
-    /// 2026-12-06 (UTC): the API accepted both values. An unknown field beside `mode` in
-    /// `transcription_config` returns HTTP 400, which validates names at that level and not inside
-    /// `mode`. The effect on the output is unproven, because the probe audio was silent. A plain
+    /// 2026-12-06 (UTC): the API accepted both values. An unknown field beside <c>mode</c> in
+    /// <c>transcription_config</c> returns HTTP 400, which validates names at that level and not
+    /// inside <c>mode</c>. The effect on the output is unproven, because the probe audio was silent.
+    /// A plain
     /// string, like the other API values in this type.
     /// </summary>
     public string? Mode { get; set; }

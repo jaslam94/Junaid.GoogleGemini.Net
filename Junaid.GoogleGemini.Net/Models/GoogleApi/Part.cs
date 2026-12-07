@@ -81,7 +81,8 @@ public class Part
 
     /// <summary>
     /// The part of a video to read. Live-verified on 2026-12-06: <c>startOffset</c>, <c>endOffset</c>
-    /// and <c>fps</c> were accepted. A token saving is not proven. Null reads the whole video.
+    /// and <c>fps</c> were accepted. At the same 2 fps, the whole 2-second clip used 345 prompt
+    /// tokens, and the 0s to 1s slice used 195. Null reads the whole video.
     /// </summary>
     [JsonPropertyName("videoMetadata")]
     public VideoMetadata? VideoMetadata { get; set; }

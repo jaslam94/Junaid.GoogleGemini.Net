@@ -95,9 +95,10 @@ public class TranscriptionConfig
     /// <summary>
     /// The transcription mode. Live-verified on 2026-12-06 (UTC): the API accepted the strings
     /// <c>"smart"</c> and <c>"verbatim"</c>, and the object form
-    /// <c>{ "type": ..., "source_text": ... }</c>. An unknown field beside `mode` in
-    /// `transcription_config` returns HTTP 400, which validates names at that level and not inside
-    /// `mode`. The effect on the transcript is unproven, because the probe audio was silent. The
+    /// <c>{ "type": ..., "source_text": ... }</c>. An unknown field beside <c>mode</c> in
+    /// <c>transcription_config</c> returns HTTP 400, which validates names at that level and not
+    /// inside <c>mode</c>. The effect on the transcript is unproven, because the probe audio was
+    /// silent. The
     /// library sends the object form when <c>TranscriptionOptions.SourceText</c> is set.
     /// </summary>
     [JsonPropertyName("mode")]
