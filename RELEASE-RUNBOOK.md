@@ -42,6 +42,9 @@ most.
 
 2. Bump the version and write real release notes. Do not leave a stub.
    - Update `<Version>` in `Junaid.GoogleGemini.Net/Junaid.GoogleGemini.Net.csproj`.
+   - Bump `Junaid.GoogleGemini.Net.Extensions.AI` when its code or target frameworks change. Update
+     its `<Version>` and add a `PackageReleaseNotes` entry. CI pushes with `--skip-duplicate`, so an
+     old version is skipped without an error, and users never receive the new build.
    - Add a new entry to that file's `<PackageReleaseNotes>`. This is what NuGet.org shows, so it is
      the customer-facing changelog.
    - nuget.org rejects notes longer than 35,000 characters, and only at push time. Remove the

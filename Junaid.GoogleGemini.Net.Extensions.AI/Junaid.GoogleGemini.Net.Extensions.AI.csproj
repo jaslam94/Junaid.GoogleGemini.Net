@@ -11,8 +11,11 @@
 		<Description>Microsoft.Extensions.AI adapters (IChatClient, IEmbeddingGenerator) for Junaid.GoogleGemini.Net. Use Google Gemini anywhere the .NET AI abstractions are consumed. Claude (Anthropic) wrote it from start to finish. See the README.</Description>
 		<PackageTags>GoogleGemini;Gemini;Microsoft.Extensions.AI;IChatClient;AI;LLM;dotnet</PackageTags>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
-		<Version>6.2.0</Version>
+		<Version>6.3.0</Version>
 		<PackageReleaseNotes>
+			6.3.0: version bump to track the core package. Targets net8.0 and net10.0; the net9.0
+			target is gone, so apps on .NET 9 use the net8.0 build. No functional changes to the
+			adapters.
 			6.2.0: version bump to track the core package (no functional changes here). The core's
 			new cost-governance feature and CountTokensAsync model-overload fix don't affect this
 			adapter.
