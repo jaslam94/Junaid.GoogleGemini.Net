@@ -8,11 +8,11 @@
 
 	<PropertyGroup>
 		<!--
-			Multi-target: net8.0 (LTS), net9.0 (STS), and netstandard2.0 for maximum reach
+			Multi-target: net8.0 (LTS), net10.0 (LTS), and netstandard2.0 for maximum reach
 			(.NET Framework 4.6.1+, Mono, Unity, Xamarin). The netstandard2.0 build relies on the
 			polyfill packages below for APIs missing from that older surface.
 		-->
-		<TargetFrameworks>net8.0;net9.0;netstandard2.0</TargetFrameworks>
+		<TargetFrameworks>net8.0;net10.0;netstandard2.0</TargetFrameworks>
 
 		<!-- Package metadata -->
 		<Title>Junaid.GoogleGemini.Net</Title>

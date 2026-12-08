@@ -26,7 +26,7 @@ body:
     attributes:
       label: Target framework
       options:
-        - net9.0
+        - net10.0
         - net8.0
         - netstandard2.0 (.NET Framework / Mono / Unity)
         - Other (specify below)

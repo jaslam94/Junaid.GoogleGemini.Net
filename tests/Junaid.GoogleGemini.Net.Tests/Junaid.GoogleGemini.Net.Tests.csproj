@@ -2,7 +2,7 @@
 
   <PropertyGroup>
     <!-- Test against BOTH library target frameworks so we catch TFM-specific regressions. -->
-    <TargetFrameworks>net8.0;net9.0</TargetFrameworks>
+    <TargetFrameworks>net8.0;net10.0</TargetFrameworks>
 
     <!--
       On Windows, also run the suite on .NET Framework 4.8. The library multi-targets netstandard2.0,
@@ -43,7 +43,7 @@
     <ProjectReference Include="..\..\Junaid.GoogleGemini.Net\Junaid.GoogleGemini.Net.csproj" />
   </ItemGroup>
 
-  <!-- The M.E.AI adapter targets net8.0 and net9.0 only, so its tests cannot run on net48. -->
+  <!-- The M.E.AI adapter targets net8.0 and net10.0 only, so its tests cannot run on net48. -->
   <ItemGroup Condition="'$(TargetFramework)' != 'net48'">
     <ProjectReference Include="..\..\Junaid.GoogleGemini.Net.Extensions.AI\Junaid.GoogleGemini.Net.Extensions.AI.csproj" />
   </ItemGroup>
@@ -57,7 +57,7 @@
 
   <!--
     The live Office tests build their files with this helper. Compile the same file here so the unit
-    suite can prove the zip parts are valid without a live call. The integration tests target net9.0
+    suite can prove the zip parts are valid without a live call. The integration tests target net10.0
     only, so the net48 target leaves this out.
   -->
   <ItemGroup Condition="'$(TargetFramework)' != 'net48'">

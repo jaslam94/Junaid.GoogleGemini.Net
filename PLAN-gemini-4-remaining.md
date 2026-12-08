@@ -425,10 +425,9 @@ broken today. The `net8.0` build runs on .NET 10. No code uses a .NET 9 symbol (
 as the floor. Without it, .NET 8 and 9 users would get the `netstandard2.0` build and lose
 Microsoft's resilience handler.
 
-**Decision for the maintainer first.** This machine has only .NET 9 SDKs (checked on 2026-11-24:
-9.0.102, 9.0.200 and 9.0.311). A `net10.0` target needs the .NET 10 SDK to build. Either install
-the .NET 10 SDK here, or build and test the new target in CI only. Do not start WP12 before this
-answer.
+**Decision, 2026-12-08:** the maintainer installed the .NET 10 SDK (10.0.404) on this machine, so
+the `net10.0` target builds and runs here. The machine still has no .NET 8 runtime; run the
+`net8.0` tests with `DOTNET_ROLL_FORWARD=Major`.
 
 Edits, once the SDK exists:
 

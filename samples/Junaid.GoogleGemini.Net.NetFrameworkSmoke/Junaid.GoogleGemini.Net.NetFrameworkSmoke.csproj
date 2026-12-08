@@ -2,7 +2,7 @@
 
   <!--
     Runtime smoke test for the netstandard2.0 build on .NET Framework. The library multi-targets
-    net8.0;net9.0;netstandard2.0; this app forces the ns2.0 asset onto the classic .NET Framework
+    net8.0;net10.0;netstandard2.0; this app forces the ns2.0 asset onto the classic .NET Framework
     CLR to prove the polyfills (HttpPolyfills, PolySharp shims, the ns2.0 GeminiRetryHandler) and
     System.Text.Json actually RUN there, not just compile.
 
