@@ -942,7 +942,7 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       real speech, sheet index 0 and cell ranges, media resolution on video or PDF, the lower case
       media resolution value (which may be ignored), and video slicing beyond the two second clip.
 - [x] Service tier and .NET 10 (`6.11.0`): the `serviceTier` request field, tier-aware pricing, and
-      the new target set. Status: prepared on `feat/6.11.0` on 2026-12-08, not released yet.
+      the new target set. Status: released on 2026-12-08 (PR #77, tag `v6.11.0`).
       1. Request field. `GeminiRequestOptions.ServiceTier` takes a `GeminiConstants.ServiceTiers`
          value: `Standard`, `Flex` or `Priority`. The library sends `serviceTier` on every path that
          builds a `generateContent` request: text, image, chat and streaming. It does not send the
