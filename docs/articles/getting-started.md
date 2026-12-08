@@ -8,7 +8,7 @@ dotnet add package Junaid.GoogleGemini.Net
 dotnet add package Junaid.GoogleGemini.Net.Extensions.AI
 ```
 
-The package targets net8.0, net9.0, and netstandard2.0 (for .NET Framework, Unity, and Mono).
+The package targets net8.0, net10.0, and netstandard2.0 (for .NET Framework, Unity, and Mono).
 
 ## Authenticate
 

@@ -364,7 +364,7 @@ Auth, retries, rate limiting, cost governance, and telemetry add work to each ca
 
 ## Requirements
 
-- .NET 8.0, .NET 9.0, or any netstandard2.0 runtime (.NET Framework 4.6.1+, Mono, Unity)
+- .NET 8.0, .NET 10.0, or any netstandard2.0 runtime (.NET Framework 4.6.1+, Mono, Unity)
 - A Google AI Studio API key
 
 ## AI-assisted development
