@@ -128,6 +128,58 @@ public class GeminiClientTests
     }
 
     [Fact]
+    public async Task StreamAsync_WhenDataEventCarriesAnError_ThrowsGeminiApiException()
+    {
+        const string sse =
+            "data: {\"error\":{\"code\":503,\"message\":\"The model is overloaded. Try again later.\",\"status\":\"UNAVAILABLE\"}}\n" +
+            "\n";
+        var handler = FakeHttpMessageHandler.RespondWith(HttpStatusCode.OK, sse);
+        var client = CreateClient(handler);
+
+        var ex = await Assert.ThrowsAsync<GeminiApiException>(async () =>
+        {
+            await foreach (var _ in client.StreamAsync(
+                "models/x:streamGenerateContent?alt=sse", new GenerateContentRequest()))
+            {
+            }
+        });
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, ex.StatusCode);
+        Assert.Equal(503, ex.ErrorCode);
+        Assert.Equal("UNAVAILABLE", ex.Status);
+        Assert.Contains("The model is overloaded", ex.Message);
+    }
+
+    [Fact]
+    public async Task StreamAsync_WhenBareJsonBodyCarriesAnError_ThrowsGeminiApiException()
+    {
+        // Google can answer a 200 stream request with a plain JSON error body and no `data:` lines.
+        const string body =
+            "{\n" +
+            "  \"error\": {\n" +
+            "    \"code\": 503,\n" +
+            "    \"message\": \"The model is overloaded. Try again later.\",\n" +
+            "    \"status\": \"UNAVAILABLE\"\n" +
+            "  }\n" +
+            "}\n";
+        var handler = FakeHttpMessageHandler.RespondWith(HttpStatusCode.OK, body);
+        var client = CreateClient(handler);
+
+        var ex = await Assert.ThrowsAsync<GeminiApiException>(async () =>
+        {
+            await foreach (var _ in client.StreamAsync(
+                "models/x:streamGenerateContent?alt=sse", new GenerateContentRequest()))
+            {
+            }
+        });
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, ex.StatusCode);
+        Assert.Equal(503, ex.ErrorCode);
+        Assert.Equal("UNAVAILABLE", ex.Status);
+        Assert.Contains("The model is overloaded", ex.Message);
+    }
+
+    [Fact]
     public async Task PostAsync_EmitsActivity_WithGenAiTags()
     {
         var activities = new List<Activity>();
