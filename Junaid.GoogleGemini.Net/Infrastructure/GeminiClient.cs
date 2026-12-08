@@ -478,8 +478,9 @@ public class GeminiClient : IGeminiClient
                     continue;
                 }
 
-                // Google can answer a stream request with 200 and a plain JSON body instead of SSE.
-                // Detect the start of that body, then collect the rest until the end or a blank line.
+                // We have not seen Google answer a stream request with 200 and a plain JSON body.
+                // Google's Go SDK handles that case, so detect the start of a non-SSE body and
+                // collect the rest until the end or a blank line.
                 var trimmed = line.TrimStart();
                 if (trimmed.StartsWith("{", StringComparison.Ordinal)
                     || trimmed.StartsWith("[", StringComparison.Ordinal))
@@ -542,9 +543,7 @@ public class GeminiClient : IGeminiClient
             // An in-stream error uses the same envelope as a failed HTTP response. Without this
             // check, it deserializes into a GenerateContentResponse with every field null, which
             // looks like an empty chunk and hides the failure.
-            if (root.ValueKind == JsonValueKind.Object
-                && root.TryGetProperty("error", out var errorElement)
-                && errorElement.ValueKind == JsonValueKind.Object)
+            if (TryGetErrorElement(root, out var errorElement))
             {
                 var error = new ApiError
                 {
@@ -579,6 +578,34 @@ public class GeminiClient : IGeminiClient
         element.TryGetProperty(propertyName, out var value) && value.ValueKind == JsonValueKind.String
             ? value.GetString()
             : null;
+
+    // An error envelope can arrive as an object or as a one-item array. Detect both, so a 200
+    // response that carries an error is never treated as an empty chunk or skipped.
+    private static bool TryGetErrorElement(JsonElement root, out JsonElement errorElement)
+    {
+        if (root.ValueKind == JsonValueKind.Object
+            && root.TryGetProperty("error", out errorElement)
+            && errorElement.ValueKind == JsonValueKind.Object)
+        {
+            return true;
+        }
+
+        if (root.ValueKind == JsonValueKind.Array)
+        {
+            foreach (var item in root.EnumerateArray())
+            {
+                if (item.ValueKind == JsonValueKind.Object
+                    && item.TryGetProperty("error", out errorElement)
+                    && errorElement.ValueKind == JsonValueKind.Object)
+                {
+                    return true;
+                }
+            }
+        }
+
+        errorElement = default;
+        return false;
+    }
 
     // ---- Interactions API (speech-to-text; see PLAN-stt.md) ----
     //
@@ -691,7 +718,11 @@ public class GeminiClient : IGeminiClient
         }
     }
 
-    /// <summary>Streams a request to the Interactions API, yielding each named SSE event.</summary>
+    /// <summary>
+    /// Streams a request to the Interactions API, yielding each named SSE event. An <c>error</c>
+    /// event, or a plain JSON error body, throws <see cref="GeminiApiException"/> with the string
+    /// code in <see cref="GeminiApiException.InteractionErrorCode"/>.
+    /// </summary>
     public async IAsyncEnumerable<InteractionStreamEvent> StreamInteractionAsync(
         InteractionRequest request,
         [EnumeratorCancellation] CancellationToken cancellationToken = default)
@@ -819,6 +850,7 @@ public class GeminiClient : IGeminiClient
         var eventCount = 0;
         string? currentEventType = null;
         var dataBuffer = new StringBuilder();
+        var rawJsonBody = false;
         Interaction? finalInteraction = null;
 
         try
@@ -831,15 +863,24 @@ public class GeminiClient : IGeminiClient
                 if (line.Length == 0)
                 {
                     // A blank line terminates an SSE event; parse whatever we accumulated for it.
-                    var evt = ParseInteractionEvent(currentEventType, dataBuffer, correlationId);
+                    var evt = ParseInteractionEvent(currentEventType, dataBuffer, response.StatusCode, correlationId);
                     currentEventType = null;
                     dataBuffer.Clear();
+                    rawJsonBody = false;
                     if (evt is not null)
                     {
                         eventCount++;
                         finalInteraction = evt.Interaction ?? finalInteraction;
                         yield return evt;
                     }
+                    continue;
+                }
+
+                if (rawJsonBody)
+                {
+                    // Keep the rest of a plain JSON body. The newlines and indentation are valid
+                    // whitespace between JSON tokens.
+                    dataBuffer.Append(line);
                     continue;
                 }
 
@@ -854,10 +895,24 @@ public class GeminiClient : IGeminiClient
                 {
                     dataBuffer.Append(line.Substring(5).TrimStart());
                 }
+                else if (line[0] != ':'
+                    && !line.StartsWith("id:", StringComparison.Ordinal)
+                    && !line.StartsWith("retry:", StringComparison.Ordinal))
+                {
+                    // We have not seen Google answer with 200 and a plain JSON body. Google's Go SDK
+                    // handles that case, so detect the start of a non-SSE body and collect the rest.
+                    var trimmed = line.TrimStart();
+                    if (trimmed.StartsWith("{", StringComparison.Ordinal)
+                        || trimmed.StartsWith("[", StringComparison.Ordinal))
+                    {
+                        rawJsonBody = true;
+                        dataBuffer.Append(trimmed);
+                    }
+                }
             }
 
             // Flush a trailing event that had no terminating blank line.
-            var lastEvt = ParseInteractionEvent(currentEventType, dataBuffer, correlationId);
+            var lastEvt = ParseInteractionEvent(currentEventType, dataBuffer, response.StatusCode, correlationId);
             if (lastEvt is not null)
             {
                 eventCount++;
@@ -885,8 +940,12 @@ public class GeminiClient : IGeminiClient
         }
     }
 
-    /// <summary>Parses one Interactions API SSE event; returns null for a "done" sentinel or malformed data.</summary>
-    private InteractionStreamEvent? ParseInteractionEvent(string? eventType, StringBuilder dataBuffer, string correlationId)
+    /// <summary>Parses one Interactions API SSE event; returns null for a sentinel, malformed data, or a non-object event.</summary>
+    private InteractionStreamEvent? ParseInteractionEvent(
+        string? eventType,
+        StringBuilder dataBuffer,
+        HttpStatusCode responseStatus,
+        string correlationId)
     {
         if (dataBuffer.Length == 0) return null;
 
@@ -897,6 +956,23 @@ public class GeminiClient : IGeminiClient
         {
             using var doc = JsonDocument.Parse(payload);
             var root = doc.RootElement;
+
+            // An in-stream error event carries the same envelope as a failed HTTP response, but its
+            // code is a string. Without this check it becomes an event with no detail, and a bare
+            // JSON body is ignored entirely.
+            if (TryGetErrorElement(root, out var errorElement))
+            {
+                throw new GeminiApiException(
+                    ReadString(errorElement, "message") ?? "Interactions API returned an error in the stream.",
+                    responseStatus,
+                    ReadString(errorElement, "code"));
+            }
+
+            if (root.ValueKind != JsonValueKind.Object)
+            {
+                return null;
+            }
+
             var evt = new InteractionStreamEvent { EventType = eventType };
 
             if (root.TryGetProperty("interaction", out var interactionElement))

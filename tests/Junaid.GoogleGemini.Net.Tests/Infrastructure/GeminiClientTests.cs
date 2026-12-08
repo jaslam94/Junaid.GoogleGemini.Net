@@ -153,7 +153,8 @@ public class GeminiClientTests
     [Fact]
     public async Task StreamAsync_WhenBareJsonBodyCarriesAnError_ThrowsGeminiApiException()
     {
-        // Google can answer a 200 stream request with a plain JSON error body and no `data:` lines.
+        // We have not seen Google answer 200 with a plain JSON body. Google's Go SDK handles this
+        // case, so the library does too.
         const string body =
             "{\n" +
             "  \"error\": {\n" +
@@ -162,6 +163,38 @@ public class GeminiClientTests
             "    \"status\": \"UNAVAILABLE\"\n" +
             "  }\n" +
             "}\n";
+        var handler = FakeHttpMessageHandler.RespondWith(HttpStatusCode.OK, body);
+        var client = CreateClient(handler);
+
+        var ex = await Assert.ThrowsAsync<GeminiApiException>(async () =>
+        {
+            await foreach (var _ in client.StreamAsync(
+                "models/x:streamGenerateContent?alt=sse", new GenerateContentRequest()))
+            {
+            }
+        });
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, ex.StatusCode);
+        Assert.Equal(503, ex.ErrorCode);
+        Assert.Equal("UNAVAILABLE", ex.Status);
+        Assert.Contains("The model is overloaded", ex.Message);
+    }
+
+    [Fact]
+    public async Task StreamAsync_WhenJsonArrayCarriesAnError_ThrowsGeminiApiException()
+    {
+        // Not observed from Google. Google's Go SDK handles a JSON body that is not SSE, so the
+        // library does too.
+        const string body =
+            "[\n" +
+            "  {\n" +
+            "    \"error\": {\n" +
+            "      \"code\": 503,\n" +
+            "      \"message\": \"The model is overloaded. Try again later.\",\n" +
+            "      \"status\": \"UNAVAILABLE\"\n" +
+            "    }\n" +
+            "  }\n" +
+            "]\n";
         var handler = FakeHttpMessageHandler.RespondWith(HttpStatusCode.OK, body);
         var client = CreateClient(handler);
 
@@ -547,6 +580,57 @@ public class GeminiClientTests
         Assert.Equal("interaction.completed", events[3].EventType);
         Assert.Equal("completed", events[3].Interaction?.Status);
         Assert.Equal("hello", events[3].Interaction?.Text());
+    }
+
+    [Fact]
+    public async Task StreamInteractionAsync_WhenErrorEventCarriesAnError_ThrowsGeminiApiException()
+    {
+        const string sse =
+            "event: error\n" +
+            "data: {\"error\":{\"code\":\"unavailable\",\"message\":\"The model is unavailable. Try again later.\"}}\n" +
+            "\n";
+        var handler = FakeHttpMessageHandler.RespondWith(HttpStatusCode.OK, sse);
+        var client = CreateClient(handler);
+
+        var ex = await Assert.ThrowsAsync<GeminiApiException>(async () =>
+        {
+            await foreach (var _ in client.StreamInteractionAsync(
+                new InteractionRequest { Model = "gemini-3.5-transcribe", Input = [] }))
+            {
+            }
+        });
+
+        Assert.Equal("unavailable", ex.InteractionErrorCode);
+        Assert.Contains("The model is unavailable", ex.Message);
+        Assert.Equal(HttpStatusCode.OK, ex.StatusCode);
+    }
+
+    [Fact]
+    public async Task StreamInteractionAsync_WhenBareJsonBodyCarriesAnError_ThrowsGeminiApiException()
+    {
+        // We have not seen Google answer 200 with a plain JSON body. Google's Go SDK handles this
+        // case, so the library does too.
+        const string body =
+            "{\n" +
+            "  \"error\": {\n" +
+            "    \"code\": \"invalid_request\",\n" +
+            "    \"message\": \"The input is not valid.\"\n" +
+            "  }\n" +
+            "}\n";
+        var handler = FakeHttpMessageHandler.RespondWith(HttpStatusCode.OK, body);
+        var client = CreateClient(handler);
+
+        var ex = await Assert.ThrowsAsync<GeminiApiException>(async () =>
+        {
+            await foreach (var _ in client.StreamInteractionAsync(
+                new InteractionRequest { Model = "gemini-3.5-transcribe", Input = [] }))
+            {
+            }
+        });
+
+        Assert.Equal("invalid_request", ex.InteractionErrorCode);
+        Assert.Contains("The input is not valid", ex.Message);
+        Assert.Equal(HttpStatusCode.OK, ex.StatusCode);
     }
 
     // Regression test for a real mutation bug found in review: StreamInteractionAsync used to set
