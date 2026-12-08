@@ -95,7 +95,18 @@ most.
    ```
    It is marked "Latest" automatically, since it is the newest non-prerelease release.
 
-9. Clean up. Delete the merged branch, on your machine and on GitHub:
+9. Move the package validation baselines. Package validation compares each build with the last
+   published package, so the baseline must point at the version you just published. Open a small
+   PR that changes two properties:
+   - `Junaid.GoogleGemini.Net/Junaid.GoogleGemini.Net.csproj`: set
+     `PackageValidationBaselineVersion` to `X.Y.Z`.
+   - `Junaid.GoogleGemini.Net.Extensions.AI/Junaid.GoogleGemini.Net.Extensions.AI.csproj`: set
+     `PackageValidationBaselineVersion` to the version of the Extensions.AI package you just
+     published. It has its own version.
+   Do this before the next release. If you skip it, the next build validates against an older
+   package and can miss a break.
+
+10. Clean up. Delete the merged branch, on your machine and on GitHub:
    ```
    git branch -d <branch> && git push origin --delete <branch>
    ```

@@ -292,6 +292,12 @@
 		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
 		<EmbedUntrackedSources>true</EmbedUntrackedSources>
 		<GeneratePackageOnBuild Condition="'$(Configuration)' == 'Release'">true</GeneratePackageOnBuild>
+		<!--
+			Package validation compares this build with the last published package. Move the
+			baseline forward after each release; see RELEASE-RUNBOOK.md.
+		-->
+		<EnablePackageValidation>true</EnablePackageValidation>
+		<PackageValidationBaselineVersion>6.10.0</PackageValidationBaselineVersion>
 	</PropertyGroup>
 
 	<ItemGroup>
