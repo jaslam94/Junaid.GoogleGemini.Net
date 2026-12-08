@@ -40,8 +40,9 @@ public class ToolsLiveTests(GeminiFixture fixture)
         // The real, executed output -- not just the model restating the answer in prose.
         Assert.Contains("83810205", result.Output);
 
-        // The model's text summary should also land on the correct answer.
-        Assert.Contains("83,810,205", response.Text());
+        // The model's text summary should also land on the correct answer. It writes the number
+        // with or without commas.
+        Assert.Contains("83810205", response.Text().Replace(",", ""));
     }
 
     [RequiresGeminiKey]
