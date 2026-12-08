@@ -337,6 +337,18 @@ The library converts each response's real token usage to a USD cost and records 
 
 `MaxCostPerRequestUsd` is a secondary check. It estimates the cost of one call before the library sends it. The check makes one extra `CountTokensAsync` round-trip to get an exact input-token count. It skips that round-trip when you do not set `MaxCostPerRequestUsd`. It bounds the output side only when you set `MaxTokens`. If the estimate exceeds the ceiling, the call throws `GeminiRequestCostExceededException`. An estimate cannot be as exact as the daily budget. See [Cost governance](docs/articles/cost-governance.md) for what it can and cannot guarantee, the multi-instance caveat, and pricing overrides.
 
+### Service tiers
+
+Google offers three ways to pay for a call. Set `GeminiRequestOptions.ServiceTier` to one of the `GeminiConstants.ServiceTiers` values:
+
+| Tier | Price against Standard | Notes |
+| --- | --- | --- |
+| `standard` | 1.0 | The default. |
+| `flex` | 0.5 | Slower and best effort. Google targets 1 to 15 minutes and can return HTTP 503 when it has no capacity. |
+| `priority` | 1.8 | Higher rate limits. Google can serve it as standard and then bills the standard rate. |
+
+The governor prices the tier that Google reports in `UsageMetadata.ServiceTier`, not the tier you requested. The pre-call estimate uses the requested tier. A Flex request logs one warning when `TimeoutSeconds` is below 600, because Google advises 600 seconds or more. See [Cost governance](docs/articles/cost-governance.md#service-tiers) for the multipliers per model and the models we did not check.
+
 ## Batch API
 
 Submit large volumes of `generateContent` requests for asynchronous processing at Google's discounted batch rate (50% of the standard cost). Two ways in: inline for small jobs, or `CreateFromRequestsFileAsync` for larger ones, which writes and uploads the JSONL file for you so you never hand-roll the format yourself.
@@ -365,6 +377,7 @@ Auth, retries, rate limiting, cost governance, and telemetry add work to each ca
 ## Requirements
 
 - .NET 8.0, .NET 10.0, or any netstandard2.0 runtime (.NET Framework 4.6.1+, Mono, Unity)
+- .NET 9.0 apps use the `net8.0` build
 - A Google AI Studio API key
 
 ## AI-assisted development
