@@ -947,15 +947,24 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          value: `Standard`, `Flex` or `Priority`. The library sends `serviceTier` on every path that
          builds a `generateContent` request: text, image, chat and streaming. It does not send the
          tier on Batch requests.
-      2. Pricing. Flex is 0.5 times Standard and Priority is 1.8 times, on input, output and cached
-         tokens. The multipliers come from Google's pricing page and the Flex and Priority guides
-         (read 2026-11-24). The governor prices the tier in `UsageMetadata.ServiceTier`, not the tier
-         the caller requested, and compares case-insensitively. The pre-call estimate uses the
-         requested tier, through an internal `ICostGovernor` overload, so the public interface keeps
-         its shape. `ModelPricing.FlexMultiplier` and `PriorityMultiplier` are settable, and
-         `BudgetOptions.ModelPricingOverrides` covers models we did not check. `gemini-3.5-flash-lite`
-         carries absolute cached prices ($0.03 Standard, $0.02 Flex, $0.05 Priority), because its
-         Flex and Priority cached prices are not the multiplier.
+      2. Pricing. Flex is 0.5 times Standard for input and output, and Priority is 1.8 times. Cached
+         input keeps the same multipliers except on three models. `gemini-3.5-flash-lite` carries
+         absolute prices ($0.03 Standard, $0.02 Flex, $0.05 Priority). On `gemini-3.1-pro-preview`
+         and `gemini-3-flash-preview`, Flex cached input costs the same as Standard: $0.20 up to 200k
+         tokens and $0.40 above on 3.1 Pro, and $0.05 on 3 Flash Preview. Those two entries set
+         `ModelPricing.FlexCachedInputMultiplier` to 1.0, because one absolute price cannot express
+         the two volume tiers of 3.1 Pro. `CachedInputRate` uses the absolute Flex price first, then
+         the Standard cached rate times (`FlexCachedInputMultiplier` ?? `FlexMultiplier`). The
+         multipliers come from Google's pricing page and the Flex and Priority guides (read
+         2026-12-08), which also confirm Priority on `gemini-3-flash-preview` at 1.8 times. The 2.5
+         models are no longer on the page. The governor prices the tier in
+         `UsageMetadata.ServiceTier`, not the tier the caller requested, and compares
+         case-insensitively. The pre-call estimate uses the requested tier, through an internal
+         `GeminiCostGovernor` overload, so the public interface keeps its shape.
+         `ModelPricing.FlexMultiplier` and `PriorityMultiplier` are settable, and
+         `BudgetOptions.ModelPricingOverrides` covers models we did not check. An earlier draft
+         halved Flex cached input on the two preview models. The 2026-12-08 page read found that
+         error before the release.
       3. Flex behavior. Google targets 1 to 15 minutes and can return HTTP 503 when it has no
          capacity. All four live Flex calls through the library returned HTTP 503. The two
          `ServiceTierLiveTests` treat 503 as a valid answer and require the served tier to be flex
@@ -976,8 +985,8 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          and no `continuationToken`. The model refused the long prompts (95 to 139 candidate
          tokens), so no long output happened. WP14 is skipped for 6.11.0 and the loop stays unbuilt.
 
-      Verified: the Release build has 0 warnings. The unit suite passes on `net10.0` (484),
-      `net8.0` (484) and `net48` (462), and the Testing package has 6. The Extensions.AI package
+      Verified: the Release build has 0 warnings. The unit suite passes on `net10.0` (487),
+      `net8.0` (487) and `net48` (465), and the Testing package has 6. The Extensions.AI package
       6.3.0 passes package validation against 6.2.0.
 ---
 

@@ -178,31 +178,41 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Options
 
         /// <summary>
         /// Multiplier for the Flex tier, applied after the active price is chosen (the date schedule
-        /// and the high-volume tier). Google charges Flex at half the Standard rate. Checked on
-        /// Google's pricing page on 2026-11-24. We did not check it for the 2.5 models. Callers can
-        /// override it per model in <see cref="BudgetOptions.ModelPricingOverrides"/>.
+        /// and the high-volume tier). Google charges Flex at half the Standard rate for input and
+        /// output, and for cached input except where <see cref="FlexCachedInputMultiplier"/> or
+        /// <see cref="FlexCachedInputPerMillionTokensUsd"/> says otherwise. Checked on Google's
+        /// pricing page on 2026-12-08. We did not check it for the 2.5 models. Callers can override
+        /// it per model in <see cref="BudgetOptions.ModelPricingOverrides"/>.
         /// </summary>
         public decimal FlexMultiplier { get; set; } = 0.5m;
 
         /// <summary>
         /// Multiplier for the Priority tier, applied after the active price is chosen. Google charges
-        /// Priority at 1.8 times the Standard rate. Checked on Google's pricing page on 2026-11-24.
-        /// We did not check it for the 2.5 models, or for Priority on <c>gemini-3-flash-preview</c>.
-        /// Callers can override it per model in <see cref="BudgetOptions.ModelPricingOverrides"/>.
+        /// Priority at 1.8 times the Standard rate. Checked on Google's pricing page on 2026-12-08.
+        /// We did not check it for the 2.5 models. Callers can override it per model in
+        /// <see cref="BudgetOptions.ModelPricingOverrides"/>.
         /// </summary>
         public decimal PriorityMultiplier { get; set; } = 1.8m;
 
         /// <summary>
+        /// Optional multiplier for Flex cached input, applied after the active price is chosen. Null
+        /// means <see cref="FlexMultiplier"/>. Use it when Google charges Flex cached input at the
+        /// Standard rate, as it does for <c>gemini-3.1-pro-preview</c> and
+        /// <c>gemini-3-flash-preview</c> (pricing page, 2026-12-08). A single absolute price cannot
+        /// express the two volume tiers of 3.1 Pro.
+        /// </summary>
+        public decimal? FlexCachedInputMultiplier { get; set; }
+
+        /// <summary>
         /// Optional absolute Flex price for cached input, per 1,000,000 tokens. Use it when Google's
-        /// published Flex cached price is not exactly <see cref="FlexMultiplier"/> times the Standard
-        /// cached price. Example: <c>gemini-3.5-flash-lite</c> costs $0.02, not $0.015. Checked on
-        /// 2026-11-24.
+        /// published Flex cached price is not a simple multiplier of the Standard cached price.
+        /// Example: <c>gemini-3.5-flash-lite</c> costs $0.02, not $0.015. Checked on 2026-12-08.
         /// </summary>
         public decimal? FlexCachedInputPerMillionTokensUsd { get; set; }
 
         /// <summary>
         /// Optional absolute Priority price for cached input, per 1,000,000 tokens. Example:
-        /// <c>gemini-3.5-flash-lite</c> costs $0.05, not $0.054. Checked on 2026-11-24.
+        /// <c>gemini-3.5-flash-lite</c> costs $0.05, not $0.054. Checked on 2026-12-08.
         /// </summary>
         public decimal? PriorityCachedInputPerMillionTokensUsd { get; set; }
 

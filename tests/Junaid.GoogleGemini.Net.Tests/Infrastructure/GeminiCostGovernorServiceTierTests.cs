@@ -9,8 +9,8 @@ namespace Junaid.GoogleGemini.Net.Tests.Infrastructure;
 
 /// <summary>
 /// The service tier prices. Google charges Flex at half the Standard rate and Priority at 1.8 times
-/// it (pricing page, 2026-11-24). The tier comes from the response, because Google can serve a
-/// different tier than the caller asked for.
+/// it (pricing page, 2026-12-08). Flex cached input matches Standard on two preview models. The tier
+/// comes from the response, because Google can serve a different tier than the caller asked for.
 /// </summary>
 public class GeminiCostGovernorServiceTierTests
 {
@@ -61,6 +61,38 @@ public class GeminiCostGovernorServiceTierTests
         var usage = Usage(tier, prompt: 1_000_000, candidates: 1_000_000, cached: 1_000_000);
 
         Assert.Equal((decimal)expected, Cost(GeminiConstants.Models.Gemini35FlashLite, usage));
+    }
+
+    [Fact]
+    public void Flex_CachedInput_MatchesStandard_OnTheTwoPreviewModels()
+    {
+        // Google charges Flex cached input at the Standard rate on these two (pricing page,
+        // 2026-12-08). 3 Flash Preview: $0.05, not $0.025. 3.1 Pro at 100,000 tokens, below the
+        // 200,000 threshold: $0.20, not $0.10.
+        var flash = Usage("flex", prompt: 1_000_000, candidates: 0, cached: 1_000_000);
+        var pro = Usage("flex", prompt: 100_000, candidates: 0, cached: 100_000);
+
+        Assert.Equal(0.05m, Cost(GeminiConstants.Models.Gemini3Flash, flash));
+        Assert.Equal(0.02m, Cost(GeminiConstants.Models.Gemini31Pro, pro));
+    }
+
+    [Fact]
+    public void Flex_CachedInput_MatchesStandard_AboveTheProVolumeThreshold()
+    {
+        // 300,000 tokens selects 3.1 Pro's second volume tier, whose Standard cached rate is $0.40.
+        // Flex must use $0.40, not half of it. The absolute cached price could not express both tiers.
+        var usage = Usage("flex", prompt: 300_000, candidates: 0, cached: 300_000);
+
+        Assert.Equal(0.12m, Cost(GeminiConstants.Models.Gemini31Pro, usage));
+    }
+
+    [Fact]
+    public void Flex_CachedInput_UsesTheFlexMultiplier_WhenNoExceptionIsSet()
+    {
+        // Hydrogen has no Flex cached exception, so it keeps half the $0.075 Standard rate.
+        var usage = Usage("flex", prompt: 1_000_000, candidates: 0, cached: 1_000_000);
+
+        Assert.Equal(0.0375m, Cost(GeminiConstants.Models.Gemini4Hydrogen, usage));
     }
 
     [Fact]

@@ -541,8 +541,10 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
 
         /// <summary>
         /// Values for <c>GeminiRequestOptions.ServiceTier</c>. Google charges Flex at half the
-        /// Standard rate and Priority at 1.8 times it (pricing page, 2026-11-24). A Flex request can
-        /// be slow and can return HTTP 503 when capacity is full.
+        /// Standard rate and Priority at 1.8 times it (pricing page, 2026-12-08). Flex cached input
+        /// costs the same as Standard on <c>gemini-3.1-pro-preview</c> and
+        /// <c>gemini-3-flash-preview</c>. A Flex request can be slow and can return HTTP 503 when
+        /// capacity is full.
         /// </summary>
         public static class ServiceTiers
         {

@@ -129,8 +129,9 @@ public sealed class GeminiCostGovernor : ICostGovernor
     /// <see href="https://ai.google.dev/gemini-api/docs/pricing">Google's published pricing page</see>
     /// on 2026-10-10 (paid tier, Standard rate), and compared again on 2026-11-15 (no rate changed).
     /// The three Gemini 4 models were added and checked against the same page on 2026-11-18.
-    /// <c>gemini-4-neon</c> was added and checked on 2026-12-06. The Flex and Priority multipliers
-    /// and the <c>gemini-3.5-flash-lite</c> cached prices were checked on 2026-11-24.
+    /// <c>gemini-4-neon</c> was added and checked on 2026-12-06. The Flex and Priority multipliers,
+    /// the <c>gemini-3.5-flash-lite</c> cached prices and the Flex cached exception for
+    /// <c>gemini-3.1-pro-preview</c> and <c>gemini-3-flash-preview</c> were checked on 2026-12-08.
     /// Entries with an introductory price carry the rate that
     /// starts on 2027-01-01 in <see cref="ModelPricing.NextPricing"/>, and the governor switches to it
     /// on that date. This snapshot WILL still go stale as Google updates prices. Override via
@@ -183,7 +184,7 @@ public sealed class GeminiCostGovernor : ICostGovernor
                 OutputPerMillionTokensUsd = 2.50m,
                 CachedInputPerMillionTokensUsd = 0.03m,
                 // Google's cached prices for the other tiers are not the multiplier: $0.02 Flex
-                // and $0.05 Priority, against $0.03 Standard. Checked 2026-11-24.
+                // and $0.05 Priority, against $0.03 Standard. Checked 2026-12-08.
                 FlexCachedInputPerMillionTokensUsd = 0.02m,
                 PriorityCachedInputPerMillionTokensUsd = 0.05m,
             },
@@ -192,6 +193,9 @@ public sealed class GeminiCostGovernor : ICostGovernor
                 InputPerMillionTokensUsd = 2.00m,
                 OutputPerMillionTokensUsd = 12.00m,
                 CachedInputPerMillionTokensUsd = 0.20m,
+                // Flex cached input costs the same as Standard on both volume tiers ($0.20 and
+                // $0.40), so the multiplier is 1.0 rather than the default 0.5. Checked 2026-12-08.
+                FlexCachedInputMultiplier = 1.0m,
                 HighVolumeTier = new HighVolumeTier
                 {
                     ThresholdTokens = 200_000,
@@ -205,6 +209,8 @@ public sealed class GeminiCostGovernor : ICostGovernor
                 InputPerMillionTokensUsd = 0.50m,
                 OutputPerMillionTokensUsd = 3.00m,
                 CachedInputPerMillionTokensUsd = 0.05m,
+                // Flex cached input costs the same as Standard ($0.05). Checked 2026-12-08.
+                FlexCachedInputMultiplier = 1.0m,
             },
             ["gemini-3.1-flash-lite"] = new ModelPricing
             {
@@ -592,22 +598,31 @@ public sealed class GeminiCostGovernor : ICostGovernor
     }
 
     // Flex and Priority cached prices are not always the multiplier of the Standard rate. The
-    // optional absolute values cover the exceptions, for example gemini-3.5-flash-lite.
+    // optional absolute values cover the exceptions, for example gemini-3.5-flash-lite. Flex cached
+    // input can also match Standard, which needs a multiplier because 3.1 Pro has two volume tiers.
     private static decimal CachedInputRate(ModelPricing pricing, decimal standardCachedRate, string? serviceTier)
     {
-        if (string.Equals(serviceTier, GeminiConstants.ServiceTiers.Flex, StringComparison.OrdinalIgnoreCase)
-            && pricing.FlexCachedInputPerMillionTokensUsd is { } flex)
+        if (string.Equals(serviceTier, GeminiConstants.ServiceTiers.Flex, StringComparison.OrdinalIgnoreCase))
         {
-            return flex;
+            if (pricing.FlexCachedInputPerMillionTokensUsd is { } flex)
+            {
+                return flex;
+            }
+
+            return standardCachedRate * (pricing.FlexCachedInputMultiplier ?? pricing.FlexMultiplier);
         }
 
-        if (string.Equals(serviceTier, GeminiConstants.ServiceTiers.Priority, StringComparison.OrdinalIgnoreCase)
-            && pricing.PriorityCachedInputPerMillionTokensUsd is { } priority)
+        if (string.Equals(serviceTier, GeminiConstants.ServiceTiers.Priority, StringComparison.OrdinalIgnoreCase))
         {
-            return priority;
+            if (pricing.PriorityCachedInputPerMillionTokensUsd is { } priority)
+            {
+                return priority;
+            }
+
+            return standardCachedRate * pricing.PriorityMultiplier;
         }
 
-        return standardCachedRate * TierMultiplier(pricing, serviceTier);
+        return standardCachedRate;
     }
 
     private ModelPricing? ResolvePricing(string? model)

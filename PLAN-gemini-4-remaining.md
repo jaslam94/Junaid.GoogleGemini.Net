@@ -555,7 +555,7 @@ Google offers three more ways to pay: Flex (half price, slow, best effort), Prio
 higher rate limits) and Standard. Selecting them is useful to cost-aware callers, and the governor
 must price them right, or a budget undercounts Priority and overcounts Flex.
 
-Facts, from Google's pricing page and the Flex and Priority guides (read 2026-11-24, verbatim except
+Facts, from Google's pricing page and the Flex and Priority guides (read 2026-12-08, verbatim except
 where marked):
 
 - The guides describe the Interactions API (`service_tier` in the request). They never show
@@ -573,10 +573,13 @@ where marked):
   free of charge.
 - Multipliers, checked against the page for Hydrogen, Carbon, Argon, Neon, 3.8 Flash, 3.6 Flash, 3.1
   Pro (both prompt-size tiers), 3.1 Flash-Lite and both 3.8 TTS models: Flex 0.5, Priority 1.8, on
-  input, output and cached. Carbon and Argon Flex and Priority also double on 1 Dec, because the
-  multiplier follows Standard.
+  input and output. Carbon and Argon Flex and Priority also double on 1 Dec, because the multiplier
+  follows Standard.
 - Exceptions: `gemini-3.5-flash-lite` cached price is $0.03 Standard, $0.02 Flex and $0.05
-  Priority. `gemini-3-flash-preview` Priority was not read. The 2.5 models were not read.
+  Priority. On `gemini-3.1-pro-preview` and `gemini-3-flash-preview`, Flex cached input costs the
+  same as Standard: $0.20 up to 200k tokens and $0.40 above on 3.1 Pro, and $0.05 on 3 Flash
+  Preview. Priority on `gemini-3-flash-preview` was confirmed at 1.8 times on 2026-12-08. The 2.5
+  models were not read.
 
 Step 1, probe, on a billed key (Hydrogen Flex is not available on the free tier). Send
 `serviceTier: "flex"` and `"priority"` on `generateContent` to Hydrogen. Record whether Google
@@ -589,9 +592,10 @@ Step 2, build, only if the probe passes:
 1. `GeminiConstants.ServiceTiers` (`Standard`, `Flex`, `Priority`), `GeminiRequestOptions.ServiceTier`,
    `GenerateContentRequest.ServiceTier` (omitted when null), `UsageMetadata.ServiceTier`, in all
    four `RequestFactory` methods and `Clone()`.
-2. `ModelPricing`: add `FlexMultiplier` and `PriorityMultiplier` (default 0.5 and 1.8), plus an
-   optional per-field override for the 3.5 Flash-Lite cached price. Apply the multiplier after the
-   governor picks the active price (the `NextPricing` date and the `HighVolumeTier`).
+2. `ModelPricing`: add `FlexMultiplier` and `PriorityMultiplier` (default 0.5 and 1.8), an optional
+   `FlexCachedInputMultiplier` for models whose Flex cached input equals Standard, and optional
+   absolute cached prices for the 3.5 Flash-Lite exception. Apply the multiplier after the governor
+   picks the active price (the `NextPricing` date and the `HighVolumeTier`).
 3. `ComputeCost` reads `usage.ServiceTier`. A null value means Standard. An unknown model with a
    non-standard tier logs one warning and bills at Standard.
 4. If the tier shows only in the header, capture it in the send path and put it on the usage

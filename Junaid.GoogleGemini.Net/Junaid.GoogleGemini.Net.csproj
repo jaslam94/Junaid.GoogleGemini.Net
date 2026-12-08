@@ -25,15 +25,18 @@
 			to compiled code.
 			(1) Service tier. Set GeminiRequestOptions.ServiceTier to one of the
 			GeminiConstants.ServiceTiers values: Standard, Flex or Priority. Flex costs half the
-			Standard rate. Priority costs 1.8 times it. The governor prices each call from the tier
-			that Google reports in UsageMetadata.ServiceTier, not the tier you requested. The pre-call
-			estimate uses the requested tier, so a Priority request is checked at 1.8 times the
-			Standard rate. Flex is slower and best effort. Google can return HTTP 503 when it has no
-			capacity. All four live Flex calls that went through the library returned HTTP 503, so no
-			library test received a served Flex response. Priority came back as standard in the
-			probes, and that call bills at the standard rate. The client logs one warning when a Flex
-			request sets TimeoutSeconds below 600, because Google advises 600 seconds or more. The
-			public ICostGovernor interface keeps its shape.
+			Standard rate. Priority costs 1.8 times it. Flex cached input costs the same as Standard on
+			gemini-3.1-pro-preview ($0.20 up to 200k tokens, $0.40 above) and gemini-3-flash-preview
+			($0.05). Those entries use the new ModelPricing.FlexCachedInputMultiplier, because one
+			absolute price cannot express the two volume tiers of 3.1 Pro. The governor prices each
+			call from the tier that Google reports in UsageMetadata.ServiceTier, not the tier you
+			requested. The pre-call estimate uses the requested tier, so a Priority request is checked
+			at 1.8 times the Standard rate. Flex is slower and best effort. Google can return HTTP 503
+			when it has no capacity. All four live Flex calls that went through the library returned
+			HTTP 503, so no library test received a served Flex response. Priority came back as
+			standard in the probes, and that call bills at the standard rate. The client logs one
+			warning when a Flex request sets TimeoutSeconds below 600, because Google advises 600
+			seconds or more. The public ICostGovernor interface keeps its shape.
 			(2) Targets. The package now builds net8.0, net10.0 and netstandard2.0. It no longer
 			builds net9.0. Apps on .NET 9 now use the net8.0 build. The
 			Junaid.GoogleGemini.Net.Extensions.AI package is 6.3.0 for the same reason.

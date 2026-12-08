@@ -347,6 +347,8 @@ Google offers three ways to pay for a call. Set `GeminiRequestOptions.ServiceTie
 | `flex` | 0.5 | Slower and best effort. Google targets 1 to 15 minutes and can return HTTP 503 when it has no capacity. |
 | `priority` | 1.8 | Higher rate limits. Google can serve it as standard and then bills the standard rate. |
 
+Flex cached input costs half the Standard rate on most models. It costs the same as Standard on `gemini-3.1-pro-preview` ($0.20 up to 200k tokens, $0.40 above) and `gemini-3-flash-preview` ($0.05).
+
 The governor prices the tier that Google reports in `UsageMetadata.ServiceTier`, not the tier you requested. The pre-call estimate uses the requested tier. A Flex request logs one warning when `TimeoutSeconds` is below 600, because Google advises 600 seconds or more. See [Cost governance](docs/articles/cost-governance.md#service-tiers) for the multipliers per model and the models we did not check.
 
 ## Batch API

@@ -224,14 +224,18 @@ Google offers three ways to pay for a request. Set `GeminiRequestOptions.Service
 The governor prices the tier in `UsageMetadata.ServiceTier`, not the tier you requested. The two
 values can differ. In the 2026-12-07 probes, priority came back as standard on both runs.
 
-Flex and Priority use one multiplier on input, output and cached tokens: 0.5 and 1.8. Google's
-pricing page and its Flex and Priority guides (read on 2026-11-24) give those multipliers for the
-models listed there. We did not check them for the 2.5 models, or for Priority on
-`gemini-3-flash-preview`. If you call those models on Flex or Priority, set `FlexMultiplier` or
-`PriorityMultiplier` for the model in `ModelPricingOverrides`.
+Flex and Priority use one multiplier on input and output: 0.5 and 1.8. Google's pricing page and its
+Flex and Priority guides (read on 2026-12-08) give those multipliers for the models listed there.
+The page also confirms Priority on `gemini-3-flash-preview` at 1.8 times. The 2.5 models are no
+longer on the page, so we did not check them. If you call a 2.5 model on Flex or Priority, set
+`FlexMultiplier` or `PriorityMultiplier` for the model in `ModelPricingOverrides`.
 
-There is one published exception. `gemini-3.5-flash-lite` cached input costs $0.03 on Standard,
-$0.02 on Flex and $0.05 on Priority, so its table entry carries absolute overrides.
+Cached input has published exceptions. `gemini-3.5-flash-lite` costs $0.03 on Standard, $0.02 on
+Flex and $0.05 on Priority, so its table entry carries absolute overrides. On
+`gemini-3.1-pro-preview` and `gemini-3-flash-preview`, Flex cached input costs the same as
+Standard: $0.20 up to 200k tokens and $0.40 above on 3.1 Pro, and $0.05 on 3 Flash Preview. Those
+entries set `FlexCachedInputMultiplier` to 1.0. One absolute cached price cannot express 3.1 Pro's
+two volume tiers.
 
 The pre-call estimate uses the requested tier, so a Priority request is checked at 1.8 times the
 Standard rate. A custom `ICostGovernor` receives only the model and token counts. The built-in
