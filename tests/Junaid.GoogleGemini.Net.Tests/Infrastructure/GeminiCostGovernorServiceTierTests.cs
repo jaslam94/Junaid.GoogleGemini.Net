@@ -9,7 +9,7 @@ namespace Junaid.GoogleGemini.Net.Tests.Infrastructure;
 
 /// <summary>
 /// The service tier prices. Google charges Flex at half the Standard rate and Priority at 1.8 times
-/// it (pricing page, 2026-12-08). The tier comes from the response, because Google can serve a
+/// it (pricing page, 2026-11-24). The tier comes from the response, because Google can serve a
 /// different tier than the caller asked for.
 /// </summary>
 public class GeminiCostGovernorServiceTierTests

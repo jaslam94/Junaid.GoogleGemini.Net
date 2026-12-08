@@ -116,9 +116,9 @@ One pass of 12 prompts, mean of 3 runs. 108 of 108 calls completed. Answer quali
 
 | Model | Prompt tokens | Output tokens (with thoughts) | Median latency | Cost today | Cost 2027 |
 |---|---|---|---|---|---|
-| 3.8 Flash, default | 2,178 | 9,366 | 4.8 s | $0.0368 | $0.0735 |
+| 3.8 Flash, default | 2,178 | 9,367 | 4.8 s | $0.0368 | $0.0735 |
 | Hydrogen, default | 2,778 | 10,912 | 1.8 s | $0.0860 | $0.0860 |
-| Hydrogen, medium | 2,778 | 10,067 | 2.0 s | $0.0798 | $0.0798 |
+| Hydrogen, medium | 2,778 | 10,068 | 2.0 s | $0.0797 | $0.0797 |
 
 ### Service tier, 2026-12-07 (runs 47895370597 and 47898923125, commit 294e85d)
 
@@ -128,7 +128,7 @@ One pass of 12 prompts, mean of 3 runs. 108 of 108 calls completed. Answer quali
 - priority: HTTP 200, served as standard in both runs. We do not know why.
 - `usageMetadata.serviceTier` and the `x-gemini-service-tier` header agree on every HTTP 200.
 
-### Free tier, 2026-12-07 (run 47873727703, commit 294e85d)
+### Free tier, 2026-12-07 (run 47873727703, commit 558148d)
 
 `gemini-4-hydrogen` allows 5 requests a minute and 20 a day. Image models allow 0.
 

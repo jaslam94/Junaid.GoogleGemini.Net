@@ -37,6 +37,7 @@ public class ServiceTierLiveTests(ITestOutputHelper output)
 
             output.WriteLine($"served tier: {response.Usage?.ServiceTier ?? "(none)"}");
             Assert.False(string.IsNullOrWhiteSpace(response.Text()));
+            Assert.Equal("flex", response.Usage?.ServiceTier, ignoreCase: true);
         }
         catch (GeminiApiException ex) when (ex.StatusCode == HttpStatusCode.ServiceUnavailable)
         {
@@ -63,6 +64,7 @@ public class ServiceTierLiveTests(ITestOutputHelper output)
 
             output.WriteLine($"served tier: {finalUsage?.ServiceTier ?? "(none)"}");
             Assert.False(string.IsNullOrWhiteSpace(text.ToString()));
+            Assert.Equal("flex", finalUsage?.ServiceTier, ignoreCase: true);
         }
         catch (GeminiApiException ex) when (ex.StatusCode == HttpStatusCode.ServiceUnavailable)
         {

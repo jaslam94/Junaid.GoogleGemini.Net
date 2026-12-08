@@ -130,7 +130,7 @@ public sealed class GeminiCostGovernor : ICostGovernor
     /// on 2026-10-10 (paid tier, Standard rate), and compared again on 2026-11-15 (no rate changed).
     /// The three Gemini 4 models were added and checked against the same page on 2026-11-18.
     /// <c>gemini-4-neon</c> was added and checked on 2026-12-06. The Flex and Priority multipliers
-    /// and the <c>gemini-3.5-flash-lite</c> cached prices were checked on 2026-12-08.
+    /// and the <c>gemini-3.5-flash-lite</c> cached prices were checked on 2026-11-24.
     /// Entries with an introductory price carry the rate that
     /// starts on 2027-01-01 in <see cref="ModelPricing.NextPricing"/>, and the governor switches to it
     /// on that date. This snapshot WILL still go stale as Google updates prices. Override via
@@ -183,7 +183,7 @@ public sealed class GeminiCostGovernor : ICostGovernor
                 OutputPerMillionTokensUsd = 2.50m,
                 CachedInputPerMillionTokensUsd = 0.03m,
                 // Google's cached prices for the other tiers are not the multiplier: $0.02 Flex
-                // and $0.05 Priority, against $0.03 Standard. Checked 2026-12-08.
+                // and $0.05 Priority, against $0.03 Standard. Checked 2026-11-24.
                 FlexCachedInputPerMillionTokensUsd = 0.02m,
                 PriorityCachedInputPerMillionTokensUsd = 0.05m,
             },

@@ -179,13 +179,16 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Options
         /// <summary>
         /// Multiplier for the Flex tier, applied after the active price is chosen (the date schedule
         /// and the high-volume tier). Google charges Flex at half the Standard rate. Checked on
-        /// Google's pricing page on 2026-12-08.
+        /// Google's pricing page on 2026-11-24. We did not check it for the 2.5 models. Callers can
+        /// override it per model in <see cref="BudgetOptions.ModelPricingOverrides"/>.
         /// </summary>
         public decimal FlexMultiplier { get; set; } = 0.5m;
 
         /// <summary>
         /// Multiplier for the Priority tier, applied after the active price is chosen. Google charges
-        /// Priority at 1.8 times the Standard rate. Checked on Google's pricing page on 2026-12-08.
+        /// Priority at 1.8 times the Standard rate. Checked on Google's pricing page on 2026-11-24.
+        /// We did not check it for the 2.5 models, or for Priority on <c>gemini-3-flash-preview</c>.
+        /// Callers can override it per model in <see cref="BudgetOptions.ModelPricingOverrides"/>.
         /// </summary>
         public decimal PriorityMultiplier { get; set; } = 1.8m;
 
@@ -193,13 +196,13 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Options
         /// Optional absolute Flex price for cached input, per 1,000,000 tokens. Use it when Google's
         /// published Flex cached price is not exactly <see cref="FlexMultiplier"/> times the Standard
         /// cached price. Example: <c>gemini-3.5-flash-lite</c> costs $0.02, not $0.015. Checked on
-        /// 2026-12-08.
+        /// 2026-11-24.
         /// </summary>
         public decimal? FlexCachedInputPerMillionTokensUsd { get; set; }
 
         /// <summary>
         /// Optional absolute Priority price for cached input, per 1,000,000 tokens. Example:
-        /// <c>gemini-3.5-flash-lite</c> costs $0.05, not $0.054. Checked on 2026-12-08.
+        /// <c>gemini-3.5-flash-lite</c> costs $0.05, not $0.054. Checked on 2026-11-24.
         /// </summary>
         public decimal? PriorityCachedInputPerMillionTokensUsd { get; set; }
 

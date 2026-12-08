@@ -224,18 +224,22 @@ Google offers three ways to pay for a request. Set `GeminiRequestOptions.Service
 The governor prices the tier in `UsageMetadata.ServiceTier`, not the tier you requested. The two
 values can differ. In the 2026-12-07 probes, priority came back as standard on both runs.
 
-Flex and Priority use the same multiplier on input, output and cached tokens. There is one published
-exception. `gemini-3.5-flash-lite` cached input costs $0.03 on Standard, $0.02 on Flex and $0.05 on
-Priority, so its table entry carries absolute overrides. The rates are from Google's pricing page,
-read on 2026-12-08.
+Flex and Priority use one multiplier on input, output and cached tokens: 0.5 and 1.8. Google's
+pricing page and its Flex and Priority guides (read on 2026-11-24) give those multipliers for the
+models listed there. We did not check them for the 2.5 models, or for Priority on
+`gemini-3-flash-preview`. If you call those models on Flex or Priority, set `FlexMultiplier` or
+`PriorityMultiplier` for the model in `ModelPricingOverrides`.
+
+There is one published exception. `gemini-3.5-flash-lite` cached input costs $0.03 on Standard,
+$0.02 on Flex and $0.05 on Priority, so its table entry carries absolute overrides.
 
 The pre-call estimate uses the requested tier, so a Priority request is checked at 1.8 times the
 Standard rate. A custom `ICostGovernor` receives only the model and token counts. The built-in
 governor applies the tier.
 
-Flex is not available on the free tier according to Google's guide. A Flex request on a free key
-fails. The library does not send the tier on Batch requests. Batch support for the service tier is
-not verified.
+Google's guide says the free tier has no Flex. We have not tested a Flex request on a free key. The
+library does not send the tier on Batch requests. Batch support for the service tier is not
+verified.
 
 ## Rejected calls
 
