@@ -540,6 +540,25 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
         }
 
         /// <summary>
+        /// Values for <c>GeminiRequestOptions.ServiceTier</c>. Google charges Flex at half the
+        /// Standard rate and Priority at 1.8 times it (pricing page, 2026-12-08). Flex cached input
+        /// costs the same as Standard on <c>gemini-3.1-pro-preview</c> and
+        /// <c>gemini-3-flash-preview</c>. A Flex request can be slow and can return HTTP 503 when
+        /// capacity is full.
+        /// </summary>
+        public static class ServiceTiers
+        {
+            /// <summary>The default tier. The library sends nothing for this value unless you set it.</summary>
+            public const string Standard = "standard";
+
+            /// <summary>Half price, slower, and best effort. Google may return HTTP 503 when full.</summary>
+            public const string Flex = "flex";
+
+            /// <summary>1.8 times the Standard price, with higher rate limits.</summary>
+            public const string Priority = "priority";
+        }
+
+        /// <summary>
         /// Thinking levels for Gemini 3+ (<c>thinkingConfig.thinkingLevel</c>). Controls reasoning depth.
         /// Not every model accepts every level. Live-verified on 2026-10-10: <c>gemini-3.8-flash</c>
         /// accepts low, medium and high, and returns HTTP 400 for <see cref="Minimal"/>. Per Google,

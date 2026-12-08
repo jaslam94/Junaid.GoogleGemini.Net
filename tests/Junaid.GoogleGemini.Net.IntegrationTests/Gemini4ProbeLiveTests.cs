@@ -20,7 +20,7 @@ public sealed class RequiresProbeOptInAttribute : FactAttribute
         }
         else if (Environment.GetEnvironmentVariable("GeminiPaidTier") != "1")
         {
-            Skip = "Carbon and Argon are paid-only. Set GeminiPaidTier=1 to run.";
+            Skip = "This probe needs a billing-enabled key. Set GeminiPaidTier=1 to run.";
         }
         else if (Environment.GetEnvironmentVariable("GeminiProbe") != "1")
         {

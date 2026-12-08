@@ -135,6 +135,14 @@ namespace Junaid.GoogleGemini.Net.Models.Requests
         public Dictionary<string, string>? Labels { get; set; }
 
         /// <summary>
+        /// The service tier to request: one of the <c>GeminiConstants.ServiceTiers</c> values.
+        /// <c>flex</c> is half price, slower and best effort, and can return HTTP 503 when capacity
+        /// is full. <c>priority</c> costs 1.8 times Standard. <c>null</c> sends nothing. Google may
+        /// serve a different tier, so the governor prices the tier that Google reports.
+        /// </summary>
+        public string? ServiceTier { get; set; }
+
+        /// <summary>
         /// Output modalities to request (see <c>GeminiConstants.ResponseModalities</c>). Set by
         /// <c>GenerateImageAsync</c> automatically when unset; set it yourself for full control.
         /// </summary>
@@ -333,6 +341,7 @@ namespace Junaid.GoogleGemini.Net.Models.Requests
             CachedContent = CachedContent,
             Store = Store,
             Labels = Labels,
+            ServiceTier = ServiceTier,
             ResponseModalities = ResponseModalities,
             ImageAspectRatio = ImageAspectRatio,
             ImageSize = ImageSize,

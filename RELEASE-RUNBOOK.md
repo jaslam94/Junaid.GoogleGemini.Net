@@ -47,6 +47,9 @@ most.
    - nuget.org rejects notes longer than 35,000 characters, and only at push time. Remove the
      oldest entries when you need room. `ROADMAP.md` and git history keep them. The unit test
      `PackageReleaseNotesTests` fails when the notes are too long.
+   - Bump `Junaid.GoogleGemini.Net.Extensions.AI` when its code or target frameworks change. Update
+     its `<Version>` and add a `PackageReleaseNotes` entry. CI pushes with `--skip-duplicate`, so an
+     old version is skipped without an error, and users never receive the new build.
    - Add a matching entry to `ROADMAP.md` under "Phase 4." This is the fuller, maintainer-facing
      account: what broke, how it was found, how it was verified. This repo's habit is to
      over-document here, not under-document.
@@ -95,7 +98,18 @@ most.
    ```
    It is marked "Latest" automatically, since it is the newest non-prerelease release.
 
-9. Clean up. Delete the merged branch, on your machine and on GitHub:
+9. Move the package validation baselines. Package validation compares each build with the last
+   published package, so the baseline must point at the version you just published. Open a small
+   PR that changes two properties:
+   - `Junaid.GoogleGemini.Net/Junaid.GoogleGemini.Net.csproj`: set
+     `PackageValidationBaselineVersion` to `X.Y.Z`.
+   - `Junaid.GoogleGemini.Net.Extensions.AI/Junaid.GoogleGemini.Net.Extensions.AI.csproj`: set
+     `PackageValidationBaselineVersion` to the version of the Extensions.AI package you just
+     published. It has its own version.
+   Do this before the next release. If you skip it, the next build validates against an older
+   package and can miss a break.
+
+10. Clean up. Delete the merged branch, on your machine and on GitHub:
    ```
    git branch -d <branch> && git push origin --delete <branch>
    ```

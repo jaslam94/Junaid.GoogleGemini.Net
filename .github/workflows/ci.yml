@@ -37,7 +37,7 @@ jobs:
         with:
           dotnet-version: |
             8.0.x
-            9.0.x
+            10.0.x
 
       - name: Restore
         run: dotnet restore
@@ -64,7 +64,7 @@ jobs:
         with:
           dotnet-version: |
             8.0.x
-            9.0.x
+            10.0.x
 
       - name: Test on .NET Framework 4.8
         run: dotnet test tests/Junaid.GoogleGemini.Net.Tests/Junaid.GoogleGemini.Net.Tests.csproj -c Release -f net48 --verbosity normal
@@ -96,7 +96,7 @@ jobs:
         with:
           dotnet-version: |
             8.0.x
-            9.0.x
+            10.0.x
 
       # Build everything first (all TFMs, incl. core's netstandard2.0), then pack with --no-build.
       # Packing without a prior build trips NU5026 here because GeneratePackageOnBuild=true changes

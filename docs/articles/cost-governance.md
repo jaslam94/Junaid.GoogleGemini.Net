@@ -210,6 +210,41 @@ The tier for `gemini-2.5-pro` ends on December 1, 2026. Google routes that model
 high-volume tier. The built-in table switches at 08:00 UTC on that day, which is midnight Pacific
 time. The change lowers the price, so the later time never undercounts a budget.
 
+## Service tiers
+
+Google offers three ways to pay for a request. Set `GeminiRequestOptions.ServiceTier` to one of the
+`GeminiConstants.ServiceTiers` values.
+
+| Tier | Price against Standard | Notes |
+|---|---|---|
+| `standard` | 1.0 | The default. Sending nothing uses the project setting. |
+| `flex` | 0.5 | Slower and best effort. Google targets 1 to 15 minutes and can return HTTP 503 when full. |
+| `priority` | 1.8 | Higher rate limits. Google can serve it as standard, and then bills the standard rate. |
+
+The governor prices the tier in `UsageMetadata.ServiceTier`, not the tier you requested. The two
+values can differ. In the 2026-12-07 probes, priority came back as standard on both runs.
+
+Flex and Priority use one multiplier on input and output: 0.5 and 1.8. Google's pricing page and its
+Flex and Priority guides (read on 2026-12-08) give those multipliers for the models listed there.
+The page also confirms Priority on `gemini-3-flash-preview` at 1.8 times. The 2.5 models are no
+longer on the page, so we did not check them. If you call a 2.5 model on Flex or Priority, set
+`FlexMultiplier` or `PriorityMultiplier` for the model in `ModelPricingOverrides`.
+
+Cached input has published exceptions. `gemini-3.5-flash-lite` costs $0.03 on Standard, $0.02 on
+Flex and $0.05 on Priority, so its table entry carries absolute overrides. On
+`gemini-3.1-pro-preview` and `gemini-3-flash-preview`, Flex cached input costs the same as
+Standard: $0.20 up to 200k tokens and $0.40 above on 3.1 Pro, and $0.05 on 3 Flash Preview. Those
+entries set `FlexCachedInputMultiplier` to 1.0. One absolute cached price cannot express 3.1 Pro's
+two volume tiers.
+
+The pre-call estimate uses the requested tier, so a Priority request is checked at 1.8 times the
+Standard rate. A custom `ICostGovernor` receives only the model and token counts. The built-in
+governor applies the tier.
+
+Google's guide says the free tier has no Flex. We have not tested a Flex request on a free key. The
+library does not send the tier on Batch requests. Batch support for the service tier is not
+verified.
+
 ## Rejected calls
 
 The library throws two exceptions for rejected calls. Both derive from `GeminiException`, so you can

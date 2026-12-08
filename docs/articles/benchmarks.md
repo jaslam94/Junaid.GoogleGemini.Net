@@ -29,7 +29,7 @@ Keep these points in mind:
   `StdDev` columns in the raw output). The allocated-bytes numbers stayed the same from run to run,
   so they are the more reliable figures. Before you make a capacity-planning decision from this
   page, run `dotnet run -c Release --filter *` in
-  [`benchmarks/Junaid.GoogleGemini.Net.Benchmarks`](../../benchmarks/Junaid.GoogleGemini.Net.Benchmarks)
+  `benchmarks/Junaid.GoogleGemini.Net.Benchmarks`
   on your own hardware.
 - The benchmarks measure non-streaming `generateContent` only. They do not yet cover streaming,
   embeddings, or the Files and Batch APIs.

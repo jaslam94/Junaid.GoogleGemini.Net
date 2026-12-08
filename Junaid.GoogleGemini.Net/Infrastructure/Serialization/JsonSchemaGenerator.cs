@@ -10,7 +10,7 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Serialization;
 /// returns JSON shaped exactly like the requested type.
 /// </summary>
 /// <remarks>
-/// Reflection-based for portability across net8.0/net9.0. A source-generated, fully AOT-safe variant
+/// Reflection-based for portability across net8.0/net10.0. A source-generated, fully AOT-safe variant
 /// is a future enhancement (see ROADMAP). Dictionaries are not modeled (treated as objects).
 /// </remarks>
 internal static class JsonSchemaGenerator

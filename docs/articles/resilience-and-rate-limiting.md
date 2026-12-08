@@ -14,7 +14,7 @@ builder.Services.AddGemini(options =>
 
 ## Retries
 
-On net8.0 and net9.0, retries run on the `HttpClient` pipeline via
+On net8.0 and net10.0, retries run on the `HttpClient` pipeline via
 `Microsoft.Extensions.Http.Resilience` (Polly v8): exponential backoff with jitter, retrying HTTP
 429, 5xx, `HttpRequestException`, and timeouts.
 

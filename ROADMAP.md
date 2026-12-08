@@ -941,6 +941,57 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       We did not verify: transcript editing and the effect of nested diarization and timestamps on
       real speech, sheet index 0 and cell ranges, media resolution on video or PDF, the lower case
       media resolution value (which may be ignored), and video slicing beyond the two second clip.
+- [x] Service tier and .NET 10 (`6.11.0`): the `serviceTier` request field, tier-aware pricing, and
+      the new target set. Status: prepared on `feat/6.11.0` on 2026-12-08, not released yet.
+      1. Request field. `GeminiRequestOptions.ServiceTier` takes a `GeminiConstants.ServiceTiers`
+         value: `Standard`, `Flex` or `Priority`. The library sends `serviceTier` on every path that
+         builds a `generateContent` request: text, image, chat and streaming. It does not send the
+         tier on Batch requests.
+      2. Pricing. Flex is 0.5 times Standard for input and output, and Priority is 1.8 times. Cached
+         input keeps the same multipliers except on three models. `gemini-3.5-flash-lite` carries
+         absolute prices ($0.03 Standard, $0.02 Flex, $0.05 Priority). On `gemini-3.1-pro-preview`
+         and `gemini-3-flash-preview`, Flex cached input costs the same as Standard: $0.20 up to 200k
+         tokens and $0.40 above on 3.1 Pro, and $0.05 on 3 Flash Preview. Those two entries set
+         `ModelPricing.FlexCachedInputMultiplier` to 1.0, because one absolute price cannot express
+         the two volume tiers of 3.1 Pro. `CachedInputRate` uses the absolute Flex price first, then
+         the Standard cached rate times (`FlexCachedInputMultiplier` ?? `FlexMultiplier`). The
+         multipliers come from Google's pricing page and the Flex and Priority guides (read
+         2026-12-08), which also confirm Priority on `gemini-3-flash-preview` at 1.8 times. The 2.5
+         models are no longer on the page. The governor prices the tier in
+         `UsageMetadata.ServiceTier`, not the tier the caller requested, and compares
+         case-insensitively. The pre-call estimate uses the requested tier, through an internal
+         `GeminiCostGovernor` overload, so the public interface keeps its shape.
+         `ModelPricing.FlexMultiplier` and `PriorityMultiplier` are settable, and
+         `BudgetOptions.ModelPricingOverrides` covers models we did not check. An earlier draft
+         halved Flex cached input on the two preview models. The 2026-12-08 page read found that
+         error before the release.
+      3. Flex behavior. Google targets 1 to 15 minutes and can return HTTP 503 when it has no
+         capacity. The two `ServiceTierLiveTests` treat 503 as a valid answer and require the served
+         tier to be flex after HTTP 200. The first four calls through the library returned HTTP 503
+         (runs 47980189201 and 48015783400). In run 48044208946 (commit 7e133a4) the normal call and
+         the streaming call both returned `served tier: flex`. The REST probe in runs 47895370597
+         and 47898923125 got one 503 and one HTTP 200 in 56.6 s, served as flex.
+         Priority came back as standard in both probe runs, so it bills at the standard rate. The
+         client logs one warning when a Flex request sets `TimeoutSeconds` below 600.
+      4. Targets. `net10.0` added and `net9.0` dropped. The package builds `net8.0`, `net10.0` and
+         `netstandard2.0`. Apps on .NET 9 now use the `net8.0` build. CI, the tests, the sample, the
+         benchmarks and the DocFX metadata moved to 10.0.x. `Junaid.GoogleGemini.Net.Extensions.AI`
+         is 6.3.0.
+      5. Package validation. The build validates each package against the published baseline: the
+         core against 6.10.0, Extensions.AI against 6.2.0. A deliberate removal of
+         `GenerateContentResponse.ResponseId` failed the pack with `CP0002` for the baseline
+         `net8.0`, `net9.0` and `netstandard2.0` assets, and then the member was restored.
+      6. Continuation probe. Not reproduced on 2026-12-08 (run 48029964284, commit ba6a5fe, free
+         key). All three attempts on `gemini-4-hydrogen` returned HTTP 200 with `finishReason: STOP`
+         and no `continuationToken`. The model refused the long prompts (95 to 139 candidate
+         tokens), so no long output happened. WP14 is skipped for 6.11.0 and the loop stays unbuilt.
+
+      Verified: the Release build has 0 warnings. The unit suite passes on `net10.0` (487),
+      `net8.0` (487) and `net48` (465), and the Testing package has 6. The Extensions.AI package
+      6.3.0 passes package validation against 6.2.0. The full paid live run 48042202166 (commit
+      b037047) had 105 passes, 2 failures and 20 skips. One failure was a test that expected commas
+      in a number. The other was a grounding reply with no grounding metadata. After the test fix,
+      run 48044208946 (commit 7e133a4) passed both of them and the two Flex tests.
 ---
 
 ## Success metrics

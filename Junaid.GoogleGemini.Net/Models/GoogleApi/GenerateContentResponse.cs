@@ -443,8 +443,10 @@ public class UsageMetadata
     public List<ModalityTokenCount>? ToolUsePromptTokensDetails { get; set; }
 
     /// <summary>
-    /// The service tier Google used for this call, for example "standard", "flex" or "priority".
-    /// Read-only: the library does not send this field. Null when Google omits it.
+    /// The service tier Google served for this call, for example "standard", "flex" or "priority".
+    /// The library sends the requested tier in <c>GenerateContentRequest.ServiceTier</c>. Google may
+    /// serve a different tier, so the cost governor prices this value. Read-only on the response.
+    /// Null when Google omits it.
     /// </summary>
     [JsonPropertyName("serviceTier")]
     public string? ServiceTier { get; init; }

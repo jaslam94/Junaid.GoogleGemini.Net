@@ -8,19 +8,38 @@
 
 	<PropertyGroup>
 		<!--
-			Multi-target: net8.0 (LTS), net9.0 (STS), and netstandard2.0 for maximum reach
+			Multi-target: net8.0 (LTS), net10.0 (LTS), and netstandard2.0 for maximum reach
 			(.NET Framework 4.6.1+, Mono, Unity, Xamarin). The netstandard2.0 build relies on the
 			polyfill packages below for APIs missing from that older surface.
 		-->
-		<TargetFrameworks>net8.0;net9.0;netstandard2.0</TargetFrameworks>
+		<TargetFrameworks>net8.0;net10.0;netstandard2.0</TargetFrameworks>
 
 		<!-- Package metadata -->
 		<Title>Junaid.GoogleGemini.Net</Title>
 		<Description>A .NET client for the Google Gemini API. It has built-in retries and rate limiting, OpenTelemetry support, and dependency injection, and it fits naturally into ASP.NET Core. Claude (Anthropic) wrote the v6 modernization from start to finish. See the README.</Description>
 		<PackageTags>GoogleGemini;Gemini;GenerativeAI;AI;LLM;GoogleAI;dotnet;aspnetcore;IChatClient</PackageTags>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
-		<Version>6.10.0</Version>
+		<Version>6.11.0</Version>
 		<PackageReleaseNotes>
+			6.11.0: adds the service tier and changes the supported targets. There is no breaking change
+			to compiled code.
+			(1) Service tier. Set GeminiRequestOptions.ServiceTier to one of the
+			GeminiConstants.ServiceTiers values: Standard, Flex or Priority. Flex costs half the
+			Standard rate. Priority costs 1.8 times it. Flex cached input costs the same as Standard on
+			gemini-3.1-pro-preview ($0.20 up to 200k tokens, $0.40 above) and gemini-3-flash-preview
+			($0.05). Those entries use the new ModelPricing.FlexCachedInputMultiplier, because one
+			absolute price cannot express the two volume tiers of 3.1 Pro. The governor prices each
+			call from the tier that Google reports in UsageMetadata.ServiceTier, not the tier you
+			requested. The pre-call estimate uses the requested tier, so a Priority request is checked
+			at 1.8 times the Standard rate. Flex is slower and best effort. Google can return HTTP 503
+			when it has no capacity, and our live tests saw that several times before both a normal
+			and a streaming call were served as flex on 2026-12-08. Priority came back as
+			standard in the probes, and that call bills at the standard rate. The client logs one
+			warning when a Flex request sets TimeoutSeconds below 600, because Google advises 600
+			seconds or more. The public ICostGovernor interface keeps its shape.
+			(2) Targets. The package now builds net8.0, net10.0 and netstandard2.0. It no longer
+			builds net9.0. Apps on .NET 9 now use the net8.0 build. The
+			Junaid.GoogleGemini.Net.Extensions.AI package is 6.3.0 for the same reason.
 			6.10.0: adds media slicing, transcription voice editing, request labels and new response
 			fields. There is no breaking change to compiled code.
 			(1) Media slicing on Part and FunctionResponsePart. Set DocumentMetadata for a page
@@ -292,6 +311,12 @@
 		<SymbolPackageFormat>snupkg</SymbolPackageFormat>
 		<EmbedUntrackedSources>true</EmbedUntrackedSources>
 		<GeneratePackageOnBuild Condition="'$(Configuration)' == 'Release'">true</GeneratePackageOnBuild>
+		<!--
+			Package validation compares this build with the last published package. Move the
+			baseline forward after each release; see RELEASE-RUNBOOK.md.
+		-->
+		<EnablePackageValidation>true</EnablePackageValidation>
+		<PackageValidationBaselineVersion>6.10.0</PackageValidationBaselineVersion>
 	</PropertyGroup>
 
 	<ItemGroup>
