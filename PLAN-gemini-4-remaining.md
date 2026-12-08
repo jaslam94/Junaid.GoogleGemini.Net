@@ -495,6 +495,12 @@ On `generateContent`, a long output ends a hop with `finishReason: CONTINUATION`
 prompt was refused after 1,006 tokens (`PLAN-gemini-4.md` section 4). So this package starts with
 evidence.
 
+**Status for 6.11.0: skipped.** The probe ran on 2026-12-08 (run 48029964284, commit ba6a5fe) on
+the free key with `gemini-4-hydrogen`. All three attempts returned HTTP 200 with `finishReason:
+STOP` and no `continuationToken`. The model refused all three long prompts (95 to 139 candidate
+tokens), so no long output happened. This does not show that CONTINUATION never occurs. Step 2 was
+not built.
+
 Step 1, probe, on Hydrogen, which is free on the free tier. Try these in order and stop at the
 first real `CONTINUATION`:
 

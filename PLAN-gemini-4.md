@@ -245,9 +245,11 @@ landscape plan (Interactions client, Live API, Vertex).
 
 ## 9. Still open
 
-- A real `CONTINUATION` hop. Not reproduced on 2026-12-08 (run 48030616290, commit ba6a5fe). The
-  probe made three attempts on `gemini-4-hydrogen`, all HTTP 200, every one `finishReason: STOP` with
-  no `continuationToken`. The model refused each prompt. The loop stays unbuilt.
+- A real `CONTINUATION` hop. Not reproduced on 2026-12-08 (run 48029964284, commit ba6a5fe, free
+  key). All three attempts on `gemini-4-hydrogen` returned HTTP 200 with `finishReason: STOP` and
+  no `continuationToken`. The model refused all three long prompts (95 to 139 candidate tokens),
+  so no long output happened. This does not show that CONTINUATION never occurs. The loop stays
+  unbuilt.
 - `store: false` is accepted on `generateContent` in practice. Closed on 2026-12-06:
   `StoreFalse_OnHydrogen_IsAccepted_AndReturnsText` passed (run 47649010613).
 - The exact token savings of slicing. Closed on 2026-12-06 UTC: PDF 1,751 to 604, audio 1,008 to
