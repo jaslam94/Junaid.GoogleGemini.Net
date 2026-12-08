@@ -966,10 +966,11 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          halved Flex cached input on the two preview models. The 2026-12-08 page read found that
          error before the release.
       3. Flex behavior. Google targets 1 to 15 minutes and can return HTTP 503 when it has no
-         capacity. All four live Flex calls through the library returned HTTP 503. The two
-         `ServiceTierLiveTests` treat 503 as a valid answer and require the served tier to be flex
-         after HTTP 200, so neither test received a served Flex response. The REST probe in runs
-         47895370597 and 47898923125 got one 503 and one HTTP 200 in 56.6 s, served as flex.
+         capacity. The two `ServiceTierLiveTests` treat 503 as a valid answer and require the served
+         tier to be flex after HTTP 200. The first four calls through the library returned HTTP 503
+         (runs 47980189201 and 48015783400). In run 48044208946 (commit 7e133a4) the normal call and
+         the streaming call both returned `served tier: flex`. The REST probe in runs 47895370597
+         and 47898923125 got one 503 and one HTTP 200 in 56.6 s, served as flex.
          Priority came back as standard in both probe runs, so it bills at the standard rate. The
          client logs one warning when a Flex request sets `TimeoutSeconds` below 600.
       4. Targets. `net10.0` added and `net9.0` dropped. The package builds `net8.0`, `net10.0` and
@@ -987,7 +988,10 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
 
       Verified: the Release build has 0 warnings. The unit suite passes on `net10.0` (487),
       `net8.0` (487) and `net48` (465), and the Testing package has 6. The Extensions.AI package
-      6.3.0 passes package validation against 6.2.0.
+      6.3.0 passes package validation against 6.2.0. The full paid live run 48042202166 (commit
+      b037047) had 105 passes, 2 failures and 20 skips. One failure was a test that expected commas
+      in a number. The other was a grounding reply with no grounding metadata. After the test fix,
+      run 48044208946 (commit 7e133a4) passed both of them and the two Flex tests.
 ---
 
 ## Success metrics

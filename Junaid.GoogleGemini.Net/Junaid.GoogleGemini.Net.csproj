@@ -32,8 +32,8 @@
 			call from the tier that Google reports in UsageMetadata.ServiceTier, not the tier you
 			requested. The pre-call estimate uses the requested tier, so a Priority request is checked
 			at 1.8 times the Standard rate. Flex is slower and best effort. Google can return HTTP 503
-			when it has no capacity. All four live Flex calls that went through the library returned
-			HTTP 503, so no library test received a served Flex response. Priority came back as
+			when it has no capacity, and our live tests saw that several times before both a normal
+			and a streaming call were served as flex on 2026-12-08. Priority came back as
 			standard in the probes, and that call bills at the standard rate. The client logs one
 			warning when a Flex request sets TimeoutSeconds below 600, because Google advises 600
 			seconds or more. The public ICostGovernor interface keeps its shape.
