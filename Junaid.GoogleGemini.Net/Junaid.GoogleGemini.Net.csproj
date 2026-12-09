@@ -19,8 +19,18 @@
 		<Description>A .NET client for the Google Gemini API. It has built-in retries and rate limiting, OpenTelemetry support, and dependency injection, and it fits naturally into ASP.NET Core. Claude (Anthropic) wrote the v6 modernization from start to finish. See the README.</Description>
 		<PackageTags>GoogleGemini;Gemini;GenerativeAI;AI;LLM;GoogleAI;dotnet;aspnetcore;IChatClient</PackageTags>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
-		<Version>6.11.0</Version>
+		<Version>6.11.1</Version>
 		<PackageReleaseNotes>
+			6.11.1: fixes streaming error handling. There is no breaking change to compiled code.
+			(1) An in-stream error now throws GeminiApiException. Before, the stream ended without an
+			error, or the error became an empty chunk. This covers an error in a data: event, a plain
+			JSON body, and a one-item JSON array. The exception carries Google's numeric code, status
+			and message.
+			(2) Transcription streams now throw on an error event or a plain JSON body. The
+			Interactions API's error code is a string, so read InteractionErrorCode. StatusCode is 200,
+			because the HTTP response succeeded and the error arrived inside the stream.
+			We have not seen Google send an in-stream error live. Google's Go SDK handles the non-SSE
+			JSON body, so the library does too.
 			6.11.0: adds the service tier and changes the supported targets. There is no breaking change
 			to compiled code.
 			(1) Service tier. Set GeminiRequestOptions.ServiceTier to one of the

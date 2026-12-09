@@ -992,6 +992,35 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       b037047) had 105 passes, 2 failures and 20 skips. One failure was a test that expected commas
       in a number. The other was a grounding reply with no grounding metadata. After the test fix,
       run 48044208946 (commit 7e133a4) passed both of them and the two Flex tests.
+- [x] Streaming error handling (`6.11.1`): an in-stream error now throws instead of ending the
+      stream. Status: prepared on `fix/stream-error` on 2026-12-09, not released yet.
+      `Junaid.GoogleGemini.Net.Extensions.AI` does not change and stays 6.3.0.
+      1. The defect. `StreamCoreAsync` read only `data:` lines. A `data:` event holding
+         `{"error":{...}}` deserialized into a `GenerateContentResponse` with every field null, so
+         the caller got an empty chunk and the stream ended normally. A plain JSON body, with no
+         `data:` prefix, was ignored. A one-item array body was skipped.
+      2. The fix. `ParseEvent` now parses the payload and looks for an `error` object at the root or
+         in an array before it deserializes. It throws `GeminiApiException` with the numeric code as
+         `StatusCode`, plus `ErrorCode`, `Status` and the message. `StreamCoreAsync` collects a
+         non-SSE JSON body so the same check sees it.
+      3. Interactions streams. `StreamInteractionAsync` now throws on an `event: error` event or a
+         plain JSON body. `ParseInteractionEvent` uses the same detector. The Interactions code is a
+         string, so it goes in `InteractionErrorCode`. `StatusCode` is 200: the HTTP response
+         succeeded and the error arrived inside the stream.
+      4. Tests. Unit tests cover a `data:` error, a bare object body, a bare one-item array body, an
+         Interactions `event: error`, and an Interactions bare body. The three new cases were
+         written before the fix and failed with "No exception was thrown". The stream tests pass on
+         `net10.0` (492) and `net48` (470).
+      5. Live run. 48142488098 on commit 569ebd1, free key, filter `FullyQualifiedName~Stream`: 7
+         tests, 6 passed, 1 skipped. The skip was
+         `Flex_OnAStreamingCall_Succeeds_OrReportsCapacity`, which needs a paid key. No HTTP 429.
+         The run did not produce an in-stream error, so it does not prove the new path against
+         Google.
+      6. Not observed. We have not seen Google send an in-stream error live. Google's Go SDK handles
+         the non-SSE JSON body, so the library does too.
+
+      Verified: the Release build has 0 warnings. The core 6.11.1 package passes package validation
+      against 6.11.0. The unit suite passes on `net10.0` (492) and `net48` (470).
 ---
 
 ## Success metrics
