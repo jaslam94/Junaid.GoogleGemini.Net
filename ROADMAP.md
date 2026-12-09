@@ -1033,7 +1033,7 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       Not verified: we did not install 6.11.1 from nuget.org in a new project.
 - [x] Retry options and error mapping (`6.11.2`): MaxRetries = 0 now works on net8+, the allowed
       range is the same everywhere, and a bad error body keeps `GeminiApiException` and its status.
-      Status: prepared on `fix/retry-and-error-mapping` on 2026-12-09, not released yet.
+      Status: released on 2026-12-09 (PR #82, tag `v6.11.2`).
       `Junaid.GoogleGemini.Net.Extensions.AI` does not change and stays 6.3.0.
       1. How we found it. A pilot of agent-driven tests covered retries and error mapping. Agents
          wrote tests from Google's SDK rules without reading the library, and another agent read the
@@ -1070,8 +1070,13 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
 
       Verified: the Release build has 0 warnings. The unit suite passes on `net10.0` (528) and
       `net48` (506). The core 6.11.2 package passes package validation against 6.11.1.
+      Release: CI on the tag passed (run 48369122321). The publish log shows `Created` and
+      `Your package was pushed.` for `Junaid.GoogleGemini.Net` 6.11.2. Extensions.AI 6.3.0 showed
+      `Conflict`, which is expected. nuget.org served the 6.11.2 package. The core baseline moved to
+      6.11.2 in the follow-up PR.
       Not verified: the 501 and 505 retry gap recorded by the pilot remains; the client treats every
-      5xx as transient. No live run was made for this patch.
+      5xx as transient. No live run was made for this patch. We did not install 6.11.2 from nuget.org
+      in a new project.
 ---
 
 ## Success metrics
