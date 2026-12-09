@@ -1075,8 +1075,11 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       `Conflict`, which is expected. nuget.org served the 6.11.2 package. The core baseline moved to
       6.11.2 in the follow-up PR.
       Not verified: the 501 and 505 retry gap recorded by the pilot remains; the client treats every
-      5xx as transient. No live run was made for this patch. We did not install 6.11.2 from nuget.org
-      in a new project.
+      5xx as transient. No live run was made for this patch.
+      Install check, 2026-12-09: we installed 6.11.2 from nuget.org into new `net10.0` and `net48`
+      projects. `MaxRetries = 0` and `5` worked, `6` failed with "MaxRetries must be between 0 and
+      5.", and a plain-text HTTP 500 gave `GeminiApiException` with status 500. A fake HTTP handler
+      returned the 500. We made no call to Google.
 ---
 
 ## Success metrics
