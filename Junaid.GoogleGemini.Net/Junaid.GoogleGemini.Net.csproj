@@ -19,8 +19,22 @@
 		<Description>A .NET client for the Google Gemini API. It has built-in retries and rate limiting, OpenTelemetry support, and dependency injection, and it fits naturally into ASP.NET Core. Claude (Anthropic) wrote the v6 modernization from start to finish. See the README.</Description>
 		<PackageTags>GoogleGemini;Gemini;GenerativeAI;AI;LLM;GoogleAI;dotnet;aspnetcore;IChatClient</PackageTags>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
-		<Version>6.11.1</Version>
+		<Version>6.11.2</Version>
 		<PackageReleaseNotes>
+			6.11.2: fixes retry options and error mapping. There is no breaking change to compiled code.
+			(1) MaxRetries = 0 now works on net8.0 and net10.0. Before, the client failed while it was
+			built, because Polly requires at least one retry attempt. Now no retry strategy is added, so
+			retries are off, the same as net48 and GeminiRetryHandler.
+			(2) The MaxRetries range is 0 to 5 everywhere. The attribute, the options validator and the
+			message now use GeminiConstants.Defaults.MaxRetriesLimit. The default stays 3. The
+			Production preset, which sets 5, passes validation.
+			(3) A non-JSON or empty error body now throws GeminiApiException with the real HTTP status.
+			Before, PostAsync, GetAsync, PatchAsync and the non-streaming Interactions call threw
+			GeminiSerializationException. DeleteAsync and StreamAsync threw a plain GeminiException.
+			Code that catches GeminiSerializationException for a bad error body must now catch
+			GeminiApiException. When no error object can be read, the message is "Request failed with
+			status N". A JSON error body with no error object now gives that message too. ErrorCode is 0
+			when the body has no numeric code.
 			6.11.1: fixes streaming error handling. There is no breaking change to compiled code.
 			(1) An in-stream error now throws GeminiApiException. Before, the stream ended without an
 			error, or the error became an empty chunk. This covers an error in a data: event, a plain

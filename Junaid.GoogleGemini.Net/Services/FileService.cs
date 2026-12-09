@@ -185,15 +185,7 @@ namespace Junaid.GoogleGemini.Net.Services
             _logger.LogError("Files API {Operation} failed - Status: {StatusCode}, Body: {Body}",
                 operation, response.StatusCode, body);
 
-            ApiError? error = null;
-            try
-            {
-                error = JsonSerializer.Deserialize<ApiErrorResponse>(body, _json)?.Error;
-            }
-            catch (JsonException)
-            {
-                // Non-JSON error body; fall through with a generic message.
-            }
+            var error = ApiErrorBody.TryParse<ApiErrorResponse>(body, _json)?.Error;
 
             throw new GeminiApiException(
                 error?.Message ?? $"Files API {operation} failed with status {(int)response.StatusCode}.",

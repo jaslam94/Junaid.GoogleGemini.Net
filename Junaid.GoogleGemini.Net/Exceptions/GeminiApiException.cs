@@ -18,7 +18,10 @@ namespace Junaid.GoogleGemini.Net.Exceptions
         /// <summary>The machine-readable status string (e.g. "INVALID_ARGUMENT"), if available.</summary>
         public string? Status => Error?.Status;
 
-        /// <summary>The numeric error code, if available.</summary>
+        /// <summary>
+        /// The numeric error code from the error body. It is 0 when the body has no numeric code, and
+        /// null when no error object was parsed. Use <see cref="StatusCode"/> for the HTTP status.
+        /// </summary>
         public int? ErrorCode => Error?.Code;
 
         /// <summary>

@@ -309,12 +309,14 @@ Configured once, applied automatically:
 ```csharp
 builder.Services.AddGemini(options =>
 {
-    options.MaxRetries = 3;                       // retried on 429/5xx/transient with exponential backoff
+    options.MaxRetries = 3;                       // 0 to 5, default 3; 0 turns retries off
     options.RetryBaseDelay = TimeSpan.FromSeconds(2);
     options.RateLimit.Enabled = true;             // client-side token bucket
     options.RateLimit.RequestsPerMinute = 60;
 });
 ```
+
+`MaxRetries` accepts 0 to 5. The default is 3. Set it to 0 to turn retries off on every target. A non-JSON or empty error body still throws `GeminiApiException` with the HTTP status.
 
 Failures surface as typed exceptions: `GeminiApiException` (status + parsed error), `GeminiRateLimitException`, `GeminiTimeoutException`, `GeminiSerializationException`, and `GeminiContentException`, all deriving from `GeminiException`. A stream that fails after it has started throws `GeminiApiException` too. See [Streaming](docs/articles/streaming.md).
 

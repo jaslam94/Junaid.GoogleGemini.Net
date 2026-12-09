@@ -24,6 +24,12 @@ On netstandard2.0, that package is not available. The library uses an equivalent
 Either way, retries happen inside a single logical send against buffered content. A request is
 never half-sent and corrupted. Earlier hand-rolled retry code had that bug.
 
+`MaxRetries` accepts 0 to 5. The default is 3. Set it to 0 to turn retries off. On net8.0 and
+net10.0 no retry strategy is added, and on netstandard2.0 `GeminiRetryHandler` sends one attempt.
+
+An error body that is not JSON, or is empty, still throws `GeminiApiException` with the HTTP status.
+When the body has no error object, the message is `Request failed with status N`.
+
 Retries cover the response status only. An error that arrives inside a stream after HTTP 200 is not
 retried. See [Streaming](streaming.md).
 

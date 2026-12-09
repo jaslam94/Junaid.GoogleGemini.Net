@@ -144,14 +144,20 @@ namespace Junaid.GoogleGemini.Net.Extensions
             clientBuilder.AddResilienceHandler("gemini", static (builder, context) =>
             {
                 var resilienceOptions = context.ServiceProvider.GetRequiredService<IOptions<GeminiOptions>>().Value;
-                builder.AddRetry(new HttpRetryStrategyOptions
+                // Polly requires MaxRetryAttempts to be at least 1. A value of 0 means "no retries",
+                // so leave the retry strategy out. This matches GeminiRetryHandler on netstandard2.0.
+                if (resilienceOptions.MaxRetries > 0)
                 {
-                    // Defaults already retry on 5xx, 408, 429, HttpRequestException and timeouts.
-                    MaxRetryAttempts = resilienceOptions.MaxRetries,
-                    BackoffType = DelayBackoffType.Exponential,
-                    UseJitter = true,
-                    Delay = resilienceOptions.RetryBaseDelay,
-                });
+                    builder.AddRetry(new HttpRetryStrategyOptions
+                    {
+                        // Defaults already retry on 5xx, 408, 429 and HttpRequestException.
+                        // TimeoutSeconds is HttpClient.Timeout, which bounds the whole call.
+                        MaxRetryAttempts = resilienceOptions.MaxRetries,
+                        BackoffType = DelayBackoffType.Exponential,
+                        UseJitter = true,
+                        Delay = resilienceOptions.RetryBaseDelay,
+                    });
+                }
             });
 #else
             // netstandard2.0: Microsoft.Extensions.Http.Resilience isn't available, so use our own.
@@ -189,13 +195,17 @@ namespace Junaid.GoogleGemini.Net.Extensions
             batchClientBuilder.AddResilienceHandler("gemini-batch", static (builder, context) =>
             {
                 var resilienceOptions = context.ServiceProvider.GetRequiredService<IOptions<GeminiOptions>>().Value;
-                builder.AddRetry(new HttpRetryStrategyOptions
+                // Same rule as the interactive client: 0 means no retry strategy at all.
+                if (resilienceOptions.MaxRetries > 0)
                 {
-                    MaxRetryAttempts = resilienceOptions.MaxRetries,
-                    BackoffType = DelayBackoffType.Exponential,
-                    UseJitter = true,
-                    Delay = resilienceOptions.RetryBaseDelay,
-                });
+                    builder.AddRetry(new HttpRetryStrategyOptions
+                    {
+                        MaxRetryAttempts = resilienceOptions.MaxRetries,
+                        BackoffType = DelayBackoffType.Exponential,
+                        UseJitter = true,
+                        Delay = resilienceOptions.RetryBaseDelay,
+                    });
+                }
             });
 #else
             batchClientBuilder.AddHttpMessageHandler(sp =>

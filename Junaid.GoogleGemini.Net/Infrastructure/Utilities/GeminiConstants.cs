@@ -485,6 +485,12 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             public const int MaxRetries = 3;
 
             /// <summary>
+            /// The largest value that <c>GeminiOptions.MaxRetries</c> accepts. 0 turns retries off and
+            /// is always valid.
+            /// </summary>
+            public const int MaxRetriesLimit = 5;
+
+            /// <summary>
             /// Default temperature for content generation
             /// </summary>
             public const float Temperature = 0.7f;
