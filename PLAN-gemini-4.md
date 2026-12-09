@@ -1,7 +1,7 @@
 # Plan: Gemini 4 and the next releases (6.9.0 onward)
 
-Status, 2026-12-09: `6.10.0` shipped on 2026-12-07, `6.11.0` on 2026-12-08 (PR #77) and `6.11.1`
-on 2026-12-09 (PR #80). Section 7 has the scope of each. The status below is the state on
+Status, 2026-12-09: `6.10.0` shipped on 2026-12-07, `6.11.0` on 2026-12-08 (PR #77), `6.11.1`
+on 2026-12-09 (PR #80) and `6.11.2` on 2026-12-09 (PR #82). Section 7 has the scope of each. The status below is the state on
 2026-12-06.
 
 Status, 2026-12-06: `6.9.0` is released (PR #67, tag `v6.9.0`, nuget.org). `6.8.1` shipped on
@@ -244,9 +244,9 @@ after HTTP 200, now throws `GeminiApiException`. Before, the stream ended withou
 covers `StreamAsync` and `StreamInteractionAsync`. A pilot of agent-driven tests found the defect.
 `ROADMAP.md` has the full account.
 
-### 6.11.2: retry options and error mapping (prepared 2026-12-09)
+### 6.11.2: retry options and error mapping (released 2026-12-09)
 
-Status, 2026-12-09: prepared on `fix/retry-and-error-mapping`. MaxRetries = 0 now works on net8.0
+Status, 2026-12-09: released as `6.11.2` (PR #82). MaxRetries = 0 now works on net8.0
 and net10.0. The allowed range is 0 to 5, and the default stays 3. A non-JSON or empty error body
 now throws `GeminiApiException` with the real HTTP status. A pilot of agent-driven tests found the
 defects, and the pilot's tests moved into the normal suite. `ROADMAP.md` has the full account. No
