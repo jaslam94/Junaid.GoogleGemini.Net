@@ -82,9 +82,9 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Options
 
         private static void ValidateRetries(GeminiOptions options, List<string> errors)
         {
-            if (options.MaxRetries < 0 || options.MaxRetries > GeminiConstants.Defaults.MaxRetries)
+            if (options.MaxRetries < 0 || options.MaxRetries > GeminiConstants.Defaults.MaxRetriesLimit)
             {
-                errors.Add($"MaxRetries must be between 0 and {GeminiConstants.Defaults.MaxRetries}.");
+                errors.Add($"MaxRetries must be between 0 and {GeminiConstants.Defaults.MaxRetriesLimit}.");
             }
         }
 

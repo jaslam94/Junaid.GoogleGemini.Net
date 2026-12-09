@@ -32,10 +32,12 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Options
         public int TimeoutSeconds { get; set; } = GeminiConstants.Defaults.TimeoutSeconds;
 
         /// <summary>
-        /// Maximum number of retries for transient failures (HTTP 429, 5xx, network errors).
+        /// Maximum number of retries for transient failures (HTTP 429, 5xx, network errors). The
+        /// default is 3. The range is 0 to <see cref="GeminiConstants.Defaults.MaxRetriesLimit"/>.
+        /// A value of 0 turns retries off on every target.
         /// </summary>
-        [Range(0, 5)]
-        public int MaxRetries { get; set; } = 3;
+        [Range(0, GeminiConstants.Defaults.MaxRetriesLimit)]
+        public int MaxRetries { get; set; } = GeminiConstants.Defaults.MaxRetries;
 
         /// <summary>
         /// Base delay for the exponential backoff between retries. Lower it (e.g. to near-zero) in

@@ -1,4 +1,6 @@
 using System.Net;
+using System.Text;
+using Junaid.GoogleGemini.Net.Exceptions;
 using Junaid.GoogleGemini.Net.Extensions;
 using Junaid.GoogleGemini.Net.Infrastructure;
 using Junaid.GoogleGemini.Net.Services.Interfaces;
@@ -65,6 +67,38 @@ public class FileServiceTests
         var files = BuildFileService(handler);
 
         await files.DownloadFileAsync("abc"); // no "files/" prefix supplied
+    }
+
+    [Fact]
+    public async Task GetFileAsync_NonJsonErrorBody_StillThrowsGeminiApiExceptionWithStatus()
+    {
+        var handler = new FakeHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
+        {
+            Content = new StringContent("<html>Upstream error</html>", Encoding.UTF8, "text/html"),
+        });
+        var files = BuildFileService(handler);
+
+        var ex = await Assert.ThrowsAsync<GeminiApiException>(() => files.GetFileAsync("files/abc"));
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, ex.StatusCode);
+        Assert.Contains("Files API get file failed with status 503.", ex.Message);
+        Assert.Null(ex.Error);
+    }
+
+    [Fact]
+    public async Task GetFileAsync_EmptyErrorBody_StillThrowsGeminiApiExceptionWithStatus()
+    {
+        var handler = new FakeHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.InternalServerError)
+        {
+            Content = new StringContent(string.Empty, Encoding.UTF8, "application/json"),
+        });
+        var files = BuildFileService(handler);
+
+        var ex = await Assert.ThrowsAsync<GeminiApiException>(() => files.GetFileAsync("files/abc"));
+
+        Assert.Equal(HttpStatusCode.InternalServerError, ex.StatusCode);
+        Assert.Contains("Files API get file failed with status 500.", ex.Message);
+        Assert.Null(ex.Error);
     }
 
     private static IFileService BuildFileService(FakeHttpMessageHandler handler)

@@ -246,7 +246,7 @@ public class GeminiClient : IGeminiClient
             }
 
             var content = await response.Content.ReadStringAsync(cancellationToken);
-            var geminiError = JsonSerializer.Deserialize<ApiErrorResponse>(content, _jsonOptions);
+            var geminiError = ApiErrorBody.TryParse<ApiErrorResponse>(content, _jsonOptions);
             throw new GeminiApiException(
                 geminiError?.Error?.Message ?? $"Request failed with status {(int)response.StatusCode}",
                 response.StatusCode,
@@ -284,18 +284,11 @@ public class GeminiClient : IGeminiClient
             _logger.LogError("API request failed - Status: {StatusCode}, Response: {ResponseContent} [ID: {CorrelationId}]",
                 response.StatusCode, content, correlationId);
 
-            var geminiError = JsonSerializer.Deserialize<ApiErrorResponse>(content, _jsonOptions);
-            if (geminiError?.Error == null)
-            {
-                throw new GeminiApiException(
-                    $"Request failed with status {(int)response.StatusCode} and an unexpected error format.",
-                    response.StatusCode);
-            }
-
+            var geminiError = ApiErrorBody.TryParse<ApiErrorResponse>(content, _jsonOptions);
             throw new GeminiApiException(
-                geminiError.Error.Message ?? $"Request failed with status {(int)response.StatusCode}",
+                geminiError?.Error?.Message ?? $"Request failed with status {(int)response.StatusCode}",
                 response.StatusCode,
-                geminiError.Error);
+                geminiError?.Error);
         }
         catch (JsonException ex)
         {
@@ -413,7 +406,7 @@ public class GeminiClient : IGeminiClient
             _logger.LogError("Stream request failed - Status: {StatusCode}, Response: {ResponseContent} [ID: {CorrelationId}]",
                 response.StatusCode, errorContent, correlationId);
 
-            var geminiError = JsonSerializer.Deserialize<ApiErrorResponse>(errorContent, _jsonOptions);
+            var geminiError = ApiErrorBody.TryParse<ApiErrorResponse>(errorContent, _jsonOptions);
             throw new GeminiApiException(
                 geminiError?.Error?.Message ?? $"Request failed with status {(int)response.StatusCode}",
                 response.StatusCode,
@@ -829,16 +822,7 @@ public class GeminiClient : IGeminiClient
             _logger.LogError("Interactions stream request failed - Status: {StatusCode}, Response: {ResponseContent} [ID: {CorrelationId}]",
                 response.StatusCode, errorContent, correlationId);
 
-            InteractionsApiErrorResponse? interactionsError;
-            try
-            {
-                interactionsError = JsonSerializer.Deserialize<InteractionsApiErrorResponse>(errorContent, _jsonOptions);
-            }
-            catch (JsonException)
-            {
-                interactionsError = null;
-            }
-
+            var interactionsError = ApiErrorBody.TryParse<InteractionsApiErrorResponse>(errorContent, _jsonOptions);
             throw new GeminiApiException(
                 interactionsError?.Error?.Message ?? $"Request failed with status {(int)response.StatusCode}",
                 response.StatusCode,
@@ -1018,19 +1002,11 @@ public class GeminiClient : IGeminiClient
             _logger.LogError("Interactions API request failed - Status: {StatusCode}, Response: {ResponseContent} [ID: {CorrelationId}]",
                 response.StatusCode, content, correlationId);
 
-            var interactionsError = JsonSerializer.Deserialize<InteractionsApiErrorResponse>(content, _jsonOptions);
-            if (interactionsError?.Error == null)
-            {
-                throw new GeminiApiException(
-                    $"Request failed with status {(int)response.StatusCode} and an unexpected error format.",
-                    response.StatusCode,
-                    (string?)null);
-            }
-
+            var interactionsError = ApiErrorBody.TryParse<InteractionsApiErrorResponse>(content, _jsonOptions);
             throw new GeminiApiException(
-                interactionsError.Error.Message ?? $"Request failed with status {(int)response.StatusCode}",
+                interactionsError?.Error?.Message ?? $"Request failed with status {(int)response.StatusCode}",
                 response.StatusCode,
-                interactionsError.Error.Code);
+                interactionsError?.Error?.Code);
         }
         catch (JsonException ex)
         {

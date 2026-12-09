@@ -1031,6 +1031,44 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       `Junaid.GoogleGemini.Net` 6.11.1. Extensions.AI 6.3.0 showed `Conflict`, which is expected.
       nuget.org served the 6.11.1 package. The core baseline moved to 6.11.1 in the follow-up PR.
       Not verified: we did not install 6.11.1 from nuget.org in a new project.
+- [x] Retry options and error mapping (`6.11.2`): MaxRetries = 0 now works on net8+, the allowed
+      range is the same everywhere, and a bad error body keeps `GeminiApiException` and its status.
+      Status: prepared on `fix/retry-and-error-mapping` on 2026-12-09, not released yet.
+      `Junaid.GoogleGemini.Net.Extensions.AI` does not change and stays 6.3.0.
+      1. How we found it. A pilot of agent-driven tests covered retries and error mapping. Agents
+         wrote tests from Google's SDK rules without reading the library, and another agent read the
+         code. Four candidates survived review: retries could not be disabled on net8+, the public
+         range admitted values the validator rejected, and non-JSON or empty error bodies lost the
+         HTTP status on the POST and DELETE paths. A stream case was part of the same set.
+      2. MaxRetries = 0. `GeminiExtensions` adds `AddRetry` only when `MaxRetries` is above 0, on
+         both the interactive and Batch clients. Before, Polly rejected `MaxRetryAttempts = 0` while
+         the typed client was built. The netstandard2.0 `GeminiRetryHandler` already clamped to 0,
+         so all targets now send one attempt. Tests cover a direct 503 call, a timeout, and caller
+         cancellation with `MaxRetries = 0`.
+      3. Range. `GeminiConstants.Defaults.MaxRetriesLimit` is 5. `GeminiConstants.Defaults.MaxRetries`
+         stays 3. The data annotation, the validator and its message all use the new limit. The
+         Production preset (`MaxRetries = 5`) now passes validation. A test rejects 6 with the
+         message "MaxRetries must be between 0 and 5."
+      4. Error bodies. A new internal `ApiErrorBody.TryParse<T>` parses buffered error content and
+         returns null for an empty or non-JSON body. It is used in `DeleteAsync`, `HandleResponse`,
+         `StreamCoreAsync`, `HandleInteractionResponse`, the Interactions stream HTTP error path,
+         `BatchService` and `FileService`. A failed call now always throws `GeminiApiException` with
+         the real HTTP status. When no error object can be read, the message is
+         "Request failed with status N". The success path is unchanged.
+      5. ErrorCode. The doc comment now says it is 0 when the body has no numeric code and null when
+         no error object was parsed. The type stays `int?`, so package validation sees no change.
+         The `[Range]` and the validator no longer disagree.
+      6. Tests. The pilot's Campaign files moved to `tests/Junaid.GoogleGemini.Net.Tests/Infrastructure`
+         with the Campaign namespace removed. New tests cover the non-streaming Interactions path,
+         and an empty or non-JSON body at every fixed site, including `BatchService` and
+         `FileService`. The timeout test records one attempt: `TimeoutSeconds` is `HttpClient.Timeout`
+         and bounds the whole call, not one attempt. That matches the pilot's refuted finding, and
+         the misleading "timeouts" wording in the retry comment was corrected.
+
+      Verified: the Release build has 0 warnings. The unit suite passes on `net10.0` (528) and
+      `net48` (506). The core 6.11.2 package passes package validation against 6.11.1.
+      Not verified: the 501 and 505 retry gap recorded by the pilot remains; the client treats every
+      5xx as transient. No live run was made for this patch.
 ---
 
 ## Success metrics

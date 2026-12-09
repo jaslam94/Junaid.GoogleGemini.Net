@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using System.Text.Json;
 using Junaid.GoogleGemini.Net.Exceptions;
 using Junaid.GoogleGemini.Net.Extensions;
@@ -462,6 +463,40 @@ public class BatchServiceTests
         };
 
         await Assert.ThrowsAsync<GeminiException>(() => batch.GetResultsAsync(job));
+    }
+
+    // -- Error bodies -------------------------------------------------------------------------
+
+    [Fact]
+    public async Task GetAsync_NonJsonErrorBody_StillThrowsGeminiApiExceptionWithStatus()
+    {
+        var handler = new FakeHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.ServiceUnavailable)
+        {
+            Content = new StringContent("<html>Upstream error</html>", Encoding.UTF8, "text/html"),
+        });
+        var batch = BuildBatchService(handler);
+
+        var ex = await Assert.ThrowsAsync<GeminiApiException>(() => batch.GetAsync("batches/1"));
+
+        Assert.Equal(HttpStatusCode.ServiceUnavailable, ex.StatusCode);
+        Assert.Contains("Batch API get batch job failed with status 503.", ex.Message);
+        Assert.Null(ex.Error);
+    }
+
+    [Fact]
+    public async Task GetAsync_EmptyErrorBody_StillThrowsGeminiApiExceptionWithStatus()
+    {
+        var handler = new FakeHttpMessageHandler(_ => new HttpResponseMessage(HttpStatusCode.InternalServerError)
+        {
+            Content = new StringContent(string.Empty, Encoding.UTF8, "application/json"),
+        });
+        var batch = BuildBatchService(handler);
+
+        var ex = await Assert.ThrowsAsync<GeminiApiException>(() => batch.GetAsync("batches/1"));
+
+        Assert.Equal(HttpStatusCode.InternalServerError, ex.StatusCode);
+        Assert.Contains("Batch API get batch job failed with status 500.", ex.Message);
+        Assert.Null(ex.Error);
     }
 
     // -- DI wiring --------------------------------------------------------------------------------

@@ -244,6 +244,14 @@ after HTTP 200, now throws `GeminiApiException`. Before, the stream ended withou
 covers `StreamAsync` and `StreamInteractionAsync`. A pilot of agent-driven tests found the defect.
 `ROADMAP.md` has the full account.
 
+### 6.11.2: retry options and error mapping (prepared 2026-12-09)
+
+Status, 2026-12-09: prepared on `fix/retry-and-error-mapping`. MaxRetries = 0 now works on net8.0
+and net10.0. The allowed range is 0 to 5, and the default stays 3. A non-JSON or empty error body
+now throws `GeminiApiException` with the real HTTP status. A pilot of agent-driven tests found the
+defects, and the pilot's tests moved into the normal suite. `ROADMAP.md` has the full account. No
+live run was made for this patch.
+
 ### Later, one at a time
 
 The Decisions API (`gemini-decision-1`), a webhook receiver for Batch, and the bigger bets in the
