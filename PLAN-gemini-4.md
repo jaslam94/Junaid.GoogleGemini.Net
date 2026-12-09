@@ -1,5 +1,9 @@
 # Plan: Gemini 4 and the next releases (6.9.0 onward)
 
+Status, 2026-12-09: `6.10.0` shipped on 2026-12-07, `6.11.0` on 2026-12-08 (PR #77) and `6.11.1`
+on 2026-12-09 (PR #80). Section 7 has the scope of each. The status below is the state on
+2026-12-06.
+
 Status, 2026-12-06: `6.9.0` is released (PR #67, tag `v6.9.0`, nuget.org). `6.8.1` shipped on
 2026-11-16. `6.9.0` adds the four Gemini 4 models, their governor prices,
 `GeminiRequestOptions.Store`, 17 MIME mappings, the Office live tests and the Neon live tests. Unit
@@ -145,6 +149,9 @@ One pass of 12 prompts, mean of 3 runs. 108 of 108 calls completed. Answer quali
 
 ## 6. Gaps in the library today
 
+Status, 2026-12-09: items 1 to 8 are fixed in 6.9.0 to 6.11.0. Item 9 is open. The list below is
+the state on 2026-11-18.
+
 1. **No Gemini 4 constants or prices.** A Gemini 4 call works, but the governor logs one warning and
    does not count its spend. A budget is blind to Gemini 4. After 1 Dec, the error on Carbon and Argon
    is $4 and $20 per 1M tokens.
@@ -217,7 +224,10 @@ prompt tokens. They passed 4 of 4 in run 47783743379 on 2026-12-07 UTC, on commi
 3. `netstandard2.0` retry parity: jitter and 408.
 4. More unit tests for the `IChatClient` adapter.
 
-### 6.11.0: platform and default model (January)
+### 6.11.0: platform and default model (released 2026-12-08)
+
+Status, 2026-12-09: released (PR #77, tag `v6.11.0`). Items 1, 2 and 4 are done. Item 2 kept the
+default model. Item 3 is skipped, because the probe found no `CONTINUATION` hop (section 9).
 
 1. Add a `net10.0` target to all three packages and run the tests on .NET 10 and 11. Remove the
    `net9.0` target. Keep `net8.0` as the floor and `netstandard2.0`. The build machine has only the
@@ -226,6 +236,13 @@ prompt tokens. They passed 4 of 4 in run 47783743379 on 2026-12-07 UTC, on commi
 3. The continuation loop, with the governor adding every hop, if a real `CONTINUATION` hop has been
    seen by then.
 4. The service tier (Flex and Priority). Built on 2026-12-08 from the 2026-12-07 probes.
+
+### 6.11.1: streaming error handling (released 2026-12-09)
+
+Status, 2026-12-09: released (PR #80, tag `v6.11.1`). An error that Google sends inside a stream,
+after HTTP 200, now throws `GeminiApiException`. Before, the stream ended without an error. This
+covers `StreamAsync` and `StreamInteractionAsync`. A pilot of agent-driven tests found the defect.
+`ROADMAP.md` has the full account.
 
 ### Later, one at a time
 
@@ -240,11 +257,13 @@ landscape plan (Interactions client, Live API, Vertex).
    answered faster (1.8 s against 4.8 s) but used more prompt and output tokens, and it cost more
    today. From 2027 the two models have the same input and output prices, so the token difference
    drives the cost. Answer quality was not measured.
-2. **Targets.** Section 7, 6.11.0. Needs your OK to install the .NET 10 SDK on this machine, or we
-   build and test that target in CI only.
+2. **Targets.** Done in 6.11.0. The .NET 10 SDK is installed on this machine, and CI builds and
+   tests the `net10.0` target.
 
 ## 9. Still open
 
+- An in-stream error from Google, seen live. `6.11.1` handles it, and the tests use the error shape
+  that Google's JavaScript and Go SDKs handle. We have not seen Google send one.
 - A real `CONTINUATION` hop. Not reproduced on 2026-12-08 (run 48029964284, commit ba6a5fe, free
   key). All three attempts on `gemini-4-hydrogen` returned HTTP 200 with `finishReason: STOP` and
   no `continuationToken`. The model refused all three long prompts (95 to 139 candidate tokens),

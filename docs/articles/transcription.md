@@ -127,6 +127,12 @@ For every clip tested while building this feature (all a few seconds long), the 
 arrived as a single `step.delta` event. Whether long audio streams incrementally across multiple
 deltas was not confirmed; test this yourself before relying on it for a live-transcript UI.
 
+Since 6.11.1, the stream throws `GeminiApiException` when Google sends an `error` event or a plain
+JSON error body. Earlier versions gave you an event with no detail, or nothing at all. The
+Interactions API uses a string error code, so read `InteractionErrorCode`. `StatusCode` is 200,
+because the HTTP response succeeded and the error arrived inside the stream. A retry rule that
+looks only at 5xx does not catch it. We have not seen Google send this error live.
+
 ## Polling a long-running transcription
 
 `TranscribeAsync` returned `"completed"` synchronously in every live call made while building this

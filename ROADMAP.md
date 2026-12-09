@@ -993,8 +993,14 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       in a number. The other was a grounding reply with no grounding metadata. After the test fix,
       run 48044208946 (commit 7e133a4) passed both of them and the two Flex tests.
 - [x] Streaming error handling (`6.11.1`): an in-stream error now throws instead of ending the
-      stream. Status: prepared on `fix/stream-error` on 2026-12-09, not released yet.
+      stream. Status: released on 2026-12-09 (PR #80, tag `v6.11.1`).
       `Junaid.GoogleGemini.Net.Extensions.AI` does not change and stays 6.3.0.
+      0. How we found it. A pilot of agent-driven tests covered streaming only. One agent wrote
+         tests from Google's documents and did not read the library. A second agent read the code.
+         Together they raised four defect candidates, each with a failing test. A third agent tried
+         to disprove each one and dismissed all four. Three were not bugs. The fourth was this one. We checked Google's own JavaScript and
+         Go SDKs, and both treat an in-stream error as an error, so the dismissal was wrong. Lesson:
+         read each dismissed claim yourself, and do not let an agent have the last word.
       1. The defect. `StreamCoreAsync` read only `data:` lines. A `data:` event holding
          `{"error":{...}}` deserialized into a `GenerateContentResponse` with every field null, so
          the caller got an empty chunk and the stream ended normally. A plain JSON body, with no
@@ -1008,8 +1014,8 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          string, so it goes in `InteractionErrorCode`. `StatusCode` is 200: the HTTP response
          succeeded and the error arrived inside the stream.
       4. Tests. Unit tests cover a `data:` error, a bare object body, a bare one-item array body, an
-         Interactions `event: error`, and an Interactions bare body. The three new cases were
-         written before the fix and failed with "No exception was thrown". The stream tests pass on
+         Interactions `event: error`, and an Interactions bare body. All five new tests were
+         written before the fix and failed with "No exception was thrown". The unit suite passes on
          `net10.0` (492) and `net48` (470).
       5. Live run. 48142488098 on commit 569ebd1, free key, filter `FullyQualifiedName~Stream`: 7
          tests, 6 passed, 1 skipped. The skip was
@@ -1020,7 +1026,11 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          the non-SSE JSON body, so the library does too.
 
       Verified: the Release build has 0 warnings. The core 6.11.1 package passes package validation
-      against 6.11.0. The unit suite passes on `net10.0` (492) and `net48` (470).
+      against 6.11.0. The unit suite passes on `net10.0` (492) and `net48` (470). CI on the tag
+      passed (run 48287788729). The publish log shows `Created` and `Your package was pushed.` for
+      `Junaid.GoogleGemini.Net` 6.11.1. Extensions.AI 6.3.0 showed `Conflict`, which is expected.
+      nuget.org served the 6.11.1 package. The core baseline moved to 6.11.1 in the follow-up PR.
+      Not verified: we did not install 6.11.1 from nuget.org in a new project.
 ---
 
 ## Success metrics
