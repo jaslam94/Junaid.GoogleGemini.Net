@@ -1037,9 +1037,12 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       `Junaid.GoogleGemini.Net.Extensions.AI` does not change and stays 6.3.0.
       1. How we found it. A pilot of agent-driven tests covered retries and error mapping. Agents
          wrote tests from Google's SDK rules without reading the library, and another agent read the
-         code. Four candidates survived review: retries could not be disabled on net8+, the public
-         range admitted values the validator rejected, and non-JSON or empty error bodies lost the
-         HTTP status on the POST and DELETE paths. A stream case was part of the same set.
+         code. Five findings survived review:
+         - retries could not be disabled on net8.0 and later;
+         - the public MaxRetries range disagreed with the validator;
+         - a bad error body lost the HTTP status on the POST, GET and PATCH paths;
+         - a bad error body lost the HTTP status on the DELETE path;
+         - a bad error body lost the HTTP status on the stream paths.
       2. MaxRetries = 0. `GeminiExtensions` adds `AddRetry` only when `MaxRetries` is above 0, on
          both the interactive and Batch clients. Before, Polly rejected `MaxRetryAttempts = 0` while
          the typed client was built. The netstandard2.0 `GeminiRetryHandler` already clamped to 0,
