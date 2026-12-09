@@ -24,6 +24,9 @@ On netstandard2.0, that package is not available. The library uses an equivalent
 Either way, retries happen inside a single logical send against buffered content. A request is
 never half-sent and corrupted. Earlier hand-rolled retry code had that bug.
 
+Retries cover the response status only. An error that arrives inside a stream after HTTP 200 is not
+retried. See [Streaming](streaming.md).
+
 ## Client-side rate limiting
 
 A token-bucket limiter (built on `System.Threading.RateLimiting`) caps outgoing requests before they

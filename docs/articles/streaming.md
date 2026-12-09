@@ -32,6 +32,39 @@ await foreach (var chunk in gemini.StreamAsync(prompt, cancellationToken: ct))
 }
 ```
 
+## Errors
+
+A stream can fail before the first chunk or after it. Before the first chunk, the client throws on
+the HTTP status, as it does for any call.
+
+Google can also send an error after it has answered HTTP 200. Since 6.11.1, `StreamAsync` throws
+`GeminiApiException` for that error. Earlier versions ended the stream without an error, and your
+code saw a cut-off answer that looked complete. The exception carries Google's numeric code as
+`StatusCode`, and also `ErrorCode`, `Status` and the message:
+
+```csharp
+var text = new StringBuilder();
+try
+{
+    await foreach (var chunk in gemini.StreamAsync(prompt))
+        text.Append(chunk.Text());
+}
+catch (GeminiApiException ex)
+{
+    // `text` holds the chunks that arrived before the error.
+    logger.LogWarning("Stream failed with {Status} ({Code}): {Message}", ex.Status, ex.ErrorCode, ex.Message);
+}
+```
+
+Keep these points in mind:
+
+- You may already have received some chunks. Keep them if you need the partial text.
+- The retry handler sees only the response headers. It does not retry an error inside a stream.
+  Start the call again yourself if you can.
+- A stream that throws records no cost, the same as a cancelled stream.
+- We have not seen Google send an in-stream error live. The library handles the error shape that
+  Google's own JavaScript and Go SDKs handle.
+
 ## In ASP.NET Core
 
 Return the `IAsyncEnumerable` and the framework streams it:

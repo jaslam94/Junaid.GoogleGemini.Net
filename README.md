@@ -316,7 +316,7 @@ builder.Services.AddGemini(options =>
 });
 ```
 
-Failures surface as typed exceptions: `GeminiApiException` (status + parsed error), `GeminiRateLimitException`, `GeminiTimeoutException`, `GeminiSerializationException`, and `GeminiContentException`, all deriving from `GeminiException`.
+Failures surface as typed exceptions: `GeminiApiException` (status + parsed error), `GeminiRateLimitException`, `GeminiTimeoutException`, `GeminiSerializationException`, and `GeminiContentException`, all deriving from `GeminiException`. A stream that fails after it has started throws `GeminiApiException` too. See [Streaming](docs/articles/streaming.md).
 
 ## Cost governance
 

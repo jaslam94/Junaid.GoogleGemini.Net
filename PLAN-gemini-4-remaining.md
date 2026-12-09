@@ -1,8 +1,10 @@
 # Plan: the remaining Gemini 4 work, for OpenCode
 
-Status, 2026-12-06: Part 1 (WP1 to WP4) is done and released as `6.9.0` (PR #67, tag `v6.9.0`).
-Part 2 (6.10.0) and Part 3 (6.11.0) are still open. Ignore the 1 Dec deadline text in Part 1. The
-price change has passed. Section 0 and the branch names below describe the state on 2026-11-23.
+Status, 2026-12-09: all three parts are released. Part 1 (WP1 to WP4) is `6.9.0`, Part 2 is
+`6.10.0` and Part 3 is `6.11.0`, except WP14 (the continuation loop), which was skipped. `6.11.1`
+is a patch for streaming errors and is not part of this plan. Ignore the 1 Dec deadline text in
+Part 1. The price change has passed. Section 0 and the branch names below describe the state on
+2026-11-23.
 
 Written on 2026-11-23, for a coding agent that has not seen this repo before.
 Branches: `feat/gemini-4` for Part 1 (head `be8ee64` when this file was written), and a new
@@ -626,10 +628,6 @@ one, and the next session writes its packages in the same format as above.
 |---|---|
 | Pre-call guards for Gemini 4 limits | Rejected in `PLAN-gemini-4.md` section 5. Google's 400 messages are exact. |
 | Agent environments (`EnvVar`, `env`) and `genie-4` | Not a `generateContent` feature, as far as we know. We have not verified `genie-4`. |
-
-`PLAN-gemini-4.md` section 7 lists `Labels`, `ModelStatus` and `ServiceTier` under "Later". That
-list is stale. `Labels` and `ModelStatus` are WP9. `ServiceTier` is WP15. The default-model
-decision and the continuation loop are WP13 and WP14. Fix section 7 in the next docs commit.
 
 ## 8. Live runs and cost
 
