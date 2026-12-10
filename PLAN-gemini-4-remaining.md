@@ -3,7 +3,8 @@
 Status, 2026-12-09: all three parts are released. Part 1 (WP1 to WP4) is `6.9.0`, Part 2 is
 `6.10.0` and Part 3 is `6.11.0`, except WP14 (the continuation loop), which was skipped. `6.11.1`
 is a patch for streaming errors and `6.11.2` (released 2026-12-09) is a patch for retry options and
-error mapping. `6.12.0` (released 2026-12-10) adds audio input pricing and model coverage. None of these patches are part
+error mapping. `6.12.0` (released 2026-12-10) adds audio input pricing and model coverage.
+`6.12.1` is a patch for inline batch metadata and polling timeouts. None of these patches are part
 of this plan. Ignore the 1 Dec deadline text in
 Part 1. The price change has passed. Section 0 and the branch names below describe the state on
 2026-11-23.

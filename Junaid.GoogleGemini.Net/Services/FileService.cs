@@ -149,7 +149,20 @@ namespace Junaid.GoogleGemini.Net.Services
                     throw new GeminiTimeoutException($"File '{name}' did not become ACTIVE before the timeout.");
                 }
 
-                await Task.Delay(interval, cancellationToken);
+                var delay = interval;
+                if (deadline.HasValue)
+                {
+                    var remaining = deadline.Value - DateTimeOffset.UtcNow;
+                    if (remaining < delay)
+                    {
+                        delay = remaining;
+                    }
+                }
+
+                if (delay > TimeSpan.Zero)
+                {
+                    await Task.Delay(delay, cancellationToken);
+                }
             }
         }
 

@@ -206,7 +206,20 @@ namespace Junaid.GoogleGemini.Net.Services
                     throw new GeminiTimeoutException($"Batch job '{name}' did not reach a terminal state before the timeout.");
                 }
 
-                await Task.Delay(interval, cancellationToken);
+                var delay = interval;
+                if (deadline.HasValue)
+                {
+                    var remaining = deadline.Value - DateTimeOffset.UtcNow;
+                    if (remaining < delay)
+                    {
+                        delay = remaining;
+                    }
+                }
+
+                if (delay > TimeSpan.Zero)
+                {
+                    await Task.Delay(delay, cancellationToken);
+                }
             }
         }
 
@@ -310,7 +323,9 @@ namespace Junaid.GoogleGemini.Net.Services
         private async Task<TResponse> PostAsync<TRequest, TResponse>(
             string endpoint, TRequest body, string operation, CancellationToken cancellationToken)
         {
-            var json = JsonSerializer.Serialize(body, _json);
+            // Inline batch metadata is object-typed and can be an anonymous type, a caller POCO or a
+            // JsonElement. Use the reflection resolver so those types are supported.
+            var json = JsonSerializer.Serialize(body, GeminiJson.Reflection);
             using var request = new HttpRequestMessage(HttpMethod.Post, endpoint)
             {
                 Content = new StringContent(json, Encoding.UTF8, "application/json")
