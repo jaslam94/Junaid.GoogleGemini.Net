@@ -226,7 +226,10 @@ public class InlinedBatchRequest
     [JsonPropertyName("request")]
     public GenerateContentRequest Request { get; set; } = new();
 
-    /// <summary>Optional caller-supplied metadata, echoed back on the matching response.</summary>
+    /// <summary>
+    /// Optional caller-supplied metadata, echoed back on the matching response. Google's SDKs use a
+    /// string-to-string map. This property accepts any JSON-serializable value.
+    /// </summary>
     [JsonPropertyName("metadata")]
     public object? Metadata { get; set; }
 }

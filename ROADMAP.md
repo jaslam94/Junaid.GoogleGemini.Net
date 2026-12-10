@@ -1125,6 +1125,40 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       Not verified: the prices in this release came from the page read supplied on 2026-12-10. We did
       not read the page, and no live call or bill was checked. The audio split for cached input is
       only the fully-audio case.
+- [x] Batch metadata and polling bounds (`6.12.1`): inline metadata accepts caller types, and the
+      two polling methods stop at the timeout. Status: prepared on `fix/batch-metadata-timeout` on
+      2026-12-10, not released yet. `Junaid.GoogleGemini.Net.Extensions.AI` stays 6.3.1.
+      1. How we found it. The files and batch pilot reported that inline metadata threw for caller
+         types. We reproduced it on both targets. The stack named the source-generated
+         `ListInlinedBatchRequestSerializeHandler`, and the message said the context had no metadata
+         for the runtime type at `$.Metadata`. That confirms the fast path resolved the `object`
+         member against `GeminiJsonContext` alone. The reflection resolver in the chain was not
+         consulted for that member.
+      2. Metadata fix. The property stays `object?`. `BatchService` serializes the create body with
+         `GeminiJson.Default`. The `CreateBatchRequest` source-generation entry now uses Metadata
+         mode, so the full resolver chain handles the object member. Tests cover a string-to-string
+         dictionary, an anonymous type, a caller POCO and a
+         `JsonElement`. The XML comment says Google's SDKs use a string-to-string map.
+      3. Polling. `WaitUntilCompleteAsync` and `WaitUntilActiveAsync` now wait for the smaller of the
+         poll interval and the remaining time. They poll once more at the deadline, then throw
+         `GeminiTimeoutException`. A terminal state on that last poll returns the result. Tests cover
+         both methods and both outcomes. Before the fix, a 500 ms timeout took about 3.1 to 3.6
+         seconds, because each delay used the full 3 second interval.
+      4. Docs. The resilience guide and the Batch API page now say the JSONL upload in
+         `CreateFromRequestsFileAsync` and the results download in `GetResultsAsync` use the Files
+         client, which does not retry.
+      5. Tests moved. The useful non-retry tests from the pilot's `Campaign/FilesBatch` folder moved
+         into `BatchServiceTests` and `FileServiceTests`. They cover the four metadata types, both
+         polling timeouts and their last-poll terminal case, plus the Files resumable headers and raw
+         bytes, a missing upload URL, a 503 on upload, name normalization, an empty object body, list
+         paging, the endpoint methods and a cancelled wait. Each polling method also has a negative
+         poll interval test that expects `ArgumentOutOfRangeException`. The retry coverage tests were
+         left out.
+
+      Verified: the Release build has 0 warnings. The unit suite passes on `net10.0` (557) and
+      `net48` (535). The core 6.12.1 package passes package validation against 6.12.0.
+      Not verified: no live batch or file call was made. The polling tests use a fake handler and
+      short intervals.
 ---
 
 ## Success metrics

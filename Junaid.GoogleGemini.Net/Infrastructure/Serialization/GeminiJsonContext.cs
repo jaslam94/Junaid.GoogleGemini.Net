@@ -41,7 +41,9 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Serialization;
 [JsonSerializable(typeof(FileUploadStartRequest))]
 [JsonSerializable(typeof(CachedContent))]
 [JsonSerializable(typeof(CachedContentList))]
-[JsonSerializable(typeof(CreateBatchRequest))]
+// The fast path resolves an object member (inline batch metadata) against this context alone.
+// Metadata mode uses the full resolver chain instead.
+[JsonSerializable(typeof(CreateBatchRequest), GenerationMode = JsonSourceGenerationMode.Metadata)]
 [JsonSerializable(typeof(BatchJob))]
 [JsonSerializable(typeof(BatchJobList))]
 [JsonSerializable(typeof(BatchRequestLine))]

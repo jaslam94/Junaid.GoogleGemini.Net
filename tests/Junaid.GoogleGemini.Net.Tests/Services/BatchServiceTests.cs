@@ -1,6 +1,8 @@
+using System.Diagnostics;
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using Junaid.GoogleGemini.Net.Exceptions;
 using Junaid.GoogleGemini.Net.Extensions;
 using Junaid.GoogleGemini.Net.Infrastructure;
@@ -497,6 +499,142 @@ public class BatchServiceTests
         Assert.Equal(HttpStatusCode.InternalServerError, ex.StatusCode);
         Assert.Contains("Batch API get batch job failed with status 500.", ex.Message);
         Assert.Null(ex.Error);
+    }
+
+    // -- Inline metadata ----------------------------------------------------------------------
+
+    [Fact]
+    public async Task CreateAsync_WithDictionaryMetadata_PutsMetadataInTheCreateBody()
+    {
+        var metadata = await CreateWithMetadataAsync(
+            new Dictionary<string, string> { ["requestId"] = "r1" });
+
+        Assert.Equal("r1", metadata.GetProperty("requestId").GetString());
+    }
+
+    [Fact]
+    public async Task CreateAsync_WithAnonymousMetadata_PutsMetadataInTheCreateBody()
+    {
+        var metadata = await CreateWithMetadataAsync(new { key = "request-1" });
+
+        Assert.Equal("request-1", metadata.GetProperty("key").GetString());
+    }
+
+    [Fact]
+    public async Task CreateAsync_WithPocoMetadata_PutsMetadataInTheCreateBody()
+    {
+        var metadata = await CreateWithMetadataAsync(new MetadataPoco { RequestId = "r2" });
+
+        Assert.Equal("r2", metadata.GetProperty("requestId").GetString());
+    }
+
+    [Fact]
+    public async Task CreateAsync_WithJsonElementMetadata_PutsMetadataInTheCreateBody()
+    {
+        using var document = JsonDocument.Parse("""{"requestId":"r3"}""");
+        var metadata = await CreateWithMetadataAsync(document.RootElement.Clone());
+
+        Assert.Equal("r3", metadata.GetProperty("requestId").GetString());
+    }
+
+    private static async Task<JsonElement> CreateWithMetadataAsync(object metadata)
+    {
+        var fake = FakeHttpMessageHandler.RespondWith(
+            HttpStatusCode.OK, """{"name":"batches/123","metadata":{"state":"BATCH_STATE_PENDING"}}""");
+        var batch = BuildBatchService(fake);
+
+        await batch.CreateAsync(
+            "gemini-3.6-flash",
+            new[]
+            {
+                new InlinedBatchRequest
+                {
+                    Request = new GenerateContentRequest(),
+                    Metadata = metadata,
+                },
+            });
+
+        using var document = JsonDocument.Parse(fake.RequestBodies[0]!);
+        var item = document.RootElement
+            .GetProperty("batch")
+            .GetProperty("inputConfig")
+            .GetProperty("requests")
+            .GetProperty("requests")[0];
+
+        Assert.True(
+            item.TryGetProperty("metadata", out var metadataElement),
+            "the create body has no metadata: " + fake.RequestBodies[0]);
+
+        return metadataElement.Clone();
+    }
+
+    // -- WaitUntilCompleteAsync time bound ----------------------------------------------------
+
+    [Fact]
+    public async Task WaitUntilCompleteAsync_TimeoutShorterThanOnePoll_EndsNearTheTimeout()
+    {
+        var fake = FakeHttpMessageHandler.RespondWith(
+            HttpStatusCode.OK, """{"name":"batches/1","metadata":{"state":"BATCH_STATE_RUNNING"}}""");
+        var batch = BuildBatchService(fake);
+        await batch.GetAsync("batches/1"); // warm up the pipeline
+
+        var stopwatch = Stopwatch.StartNew();
+        var call = batch.WaitUntilCompleteAsync(
+            "batches/1",
+            pollInterval: TimeSpan.FromSeconds(3),
+            timeout: TimeSpan.FromMilliseconds(500));
+
+        var finished = await Task.WhenAny(call, Task.Delay(TimeSpan.FromSeconds(10)));
+        stopwatch.Stop();
+        Assert.Same(call, finished);
+
+        await Assert.ThrowsAsync<GeminiTimeoutException>(() => call);
+        Assert.True(
+            stopwatch.Elapsed < TimeSpan.FromSeconds(1.5),
+            $"a 500 ms timeout took {stopwatch.Elapsed.TotalMilliseconds:F0} ms; " +
+            $"requests = {fake.CallCount}");
+    }
+
+    [Fact]
+    public async Task WaitUntilCompleteAsync_TerminalOnTheLastPoll_ReturnsTheJob()
+    {
+        var fake = FakeHttpMessageHandler.Sequence(
+            FakeHttpMessageHandler.JsonResponse(
+                HttpStatusCode.OK, """{"name":"batches/1","metadata":{"state":"BATCH_STATE_RUNNING"}}"""),
+            FakeHttpMessageHandler.JsonResponse(
+                HttpStatusCode.OK, """{"name":"batches/1","metadata":{"state":"BATCH_STATE_SUCCEEDED"}}"""));
+        var batch = BuildBatchService(fake);
+
+        var stopwatch = Stopwatch.StartNew();
+        var job = await batch.WaitUntilCompleteAsync(
+            "batches/1",
+            pollInterval: TimeSpan.FromSeconds(3),
+            timeout: TimeSpan.FromMilliseconds(500));
+        stopwatch.Stop();
+
+        Assert.Equal("BATCH_STATE_SUCCEEDED", job.State);
+        Assert.Equal(2, fake.CallCount);
+        Assert.True(
+            stopwatch.Elapsed < TimeSpan.FromSeconds(1.5),
+            $"the last poll took {stopwatch.Elapsed.TotalMilliseconds:F0} ms");
+    }
+
+    [Fact]
+    public async Task WaitUntilCompleteAsync_NegativePollInterval_ThrowsArgumentOutOfRange()
+    {
+        var fake = FakeHttpMessageHandler.RespondWith(
+            HttpStatusCode.OK, """{"name":"batches/1","metadata":{"state":"BATCH_STATE_RUNNING"}}""");
+        var batch = BuildBatchService(fake);
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+            () => batch.WaitUntilCompleteAsync(
+                "batches/1", pollInterval: TimeSpan.FromSeconds(-1)));
+    }
+
+    private sealed class MetadataPoco
+    {
+        [JsonPropertyName("requestId")]
+        public string? RequestId { get; set; }
     }
 
     // -- DI wiring --------------------------------------------------------------------------------

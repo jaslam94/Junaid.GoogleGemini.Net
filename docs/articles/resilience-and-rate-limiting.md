@@ -60,6 +60,9 @@ raise it only for the workloads that need it.
 
 ## Batch API is the one exception
 
-`IBatchService` calls get the same retry handling described above, but they bypass the
-client-side rate limiter. Batch draws from a separate quota pool on Google's side. A limiter tuned
-for interactive per-minute requests would be wrong for it. See [Batch API](batch-api.md) for details.
+`IBatchService` calls use the Batch client, which has the same retry handling described above, and
+they bypass the client-side rate limiter. The JSONL upload in `CreateFromRequestsFileAsync` and the
+results download in `GetResultsAsync` use the Files client, which does not retry. A transient 503 on
+either step reaches you as an error. Batch draws from a separate quota pool on Google's side. A
+limiter tuned for interactive per-minute requests would be wrong for it. See
+[Batch API](batch-api.md) for details.

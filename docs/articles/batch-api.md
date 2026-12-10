@@ -148,7 +148,9 @@ whether or not you called `DeleteAsync`.
   release. This release does not have it.
 - Rate limiting. Batch calls bypass `IRateLimiter` on purpose. That limiter is tuned for interactive
   per-minute request limits, and batch draws from a separate quota pool on Google's side. Retries
-  still apply (see [Resilience & rate limiting](resilience-and-rate-limiting.md)).
+  apply to the Batch API calls, but not to the JSONL upload in `CreateFromRequestsFileAsync` or the
+  results download in `GetResultsAsync`. Both use the Files client, which does not retry. See
+  [Resilience & rate limiting](resilience-and-rate-limiting.md).
 - OpenTelemetry instrumentation. Batch calls emit no spans and no duration, token, or cost metrics.
   `IBatchService` uses its own `HttpClient` instead of the shared pipeline that emits them (see
   [Observability](observability.md)).

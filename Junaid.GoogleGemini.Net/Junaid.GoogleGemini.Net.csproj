@@ -19,8 +19,20 @@
 		<Description>A .NET client for the Google Gemini API. It has built-in retries and rate limiting, OpenTelemetry support, and dependency injection, and it fits naturally into ASP.NET Core. Claude (Anthropic) wrote the v6 modernization from start to finish. See the README.</Description>
 		<PackageTags>GoogleGemini;Gemini;GenerativeAI;AI;LLM;GoogleAI;dotnet;aspnetcore;IChatClient</PackageTags>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
-		<Version>6.12.0</Version>
+		<Version>6.12.1</Version>
 		<PackageReleaseNotes>
+			6.12.1: fixes inline batch metadata serialization and polling timeouts. There is no breaking
+			change to compiled code.
+			(1) Inline batch metadata. InlinedBatchRequest.Metadata accepts an anonymous type, a caller
+			POCO, a JsonElement or a string-to-string Dictionary. Before, only types known to the source
+			generator worked; the others threw NotSupportedException. Google's SDKs use a
+			string-to-string map.
+			(2) Polling timeouts. WaitUntilCompleteAsync and WaitUntilActiveAsync now wait for the
+			smaller of the poll interval and the remaining time. They poll once more at the deadline,
+			then throw GeminiTimeoutException. A terminal state on that last poll returns the result.
+			(3) Docs. The resilience guide and the Batch API page now say the JSONL upload in
+			CreateFromRequestsFileAsync and the results download in GetResultsAsync use the Files
+			client, which does not retry.
 			6.12.0: adds audio input pricing, three model entries and a docs correction. There is no
 			breaking change to compiled code.
 			(1) Audio input. ModelPricing has AudioInputPerMillionTokensUsd and
