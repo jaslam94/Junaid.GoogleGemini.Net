@@ -19,14 +19,6 @@ public static class GeminiJson
     /// <summary>The canonical options instance. Treat as immutable; do not mutate after first use.</summary>
     public static readonly JsonSerializerOptions Default = CreateDefault();
 
-    /// <summary>
-    /// Reflection-only options for bodies that carry caller-defined object values, such as inline
-    /// batch metadata. The source-generated fast path resolves an object member through its own
-    /// context, so an anonymous type, a caller POCO or a <c>JsonElement</c> fails there. These
-    /// options keep the same wire settings as <see cref="Default"/>.
-    /// </summary>
-    public static readonly JsonSerializerOptions Reflection = CreateReflection();
-
     private static JsonSerializerOptions CreateDefault()
     {
         var options = new JsonSerializerOptions
@@ -43,12 +35,4 @@ public static class GeminiJson
 
         return options;
     }
-
-    private static JsonSerializerOptions CreateReflection() =>
-        new()
-        {
-            DefaultIgnoreCondition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull,
-            PropertyNameCaseInsensitive = true,
-            TypeInfoResolver = new DefaultJsonTypeInfoResolver(),
-        };
 }

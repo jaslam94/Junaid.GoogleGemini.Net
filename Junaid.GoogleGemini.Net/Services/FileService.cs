@@ -155,14 +155,11 @@ namespace Junaid.GoogleGemini.Net.Services
                     var remaining = deadline.Value - DateTimeOffset.UtcNow;
                     if (remaining < delay)
                     {
-                        delay = remaining;
+                        delay = remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
                     }
                 }
 
-                if (delay > TimeSpan.Zero)
-                {
-                    await Task.Delay(delay, cancellationToken);
-                }
+                await Task.Delay(delay, cancellationToken);
             }
         }
 

@@ -1134,9 +1134,10 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          for the runtime type at `$.Metadata`. That confirms the fast path resolved the `object`
          member against `GeminiJsonContext` alone. The reflection resolver in the chain was not
          consulted for that member.
-      2. Metadata fix. The property stays `object?`. `BatchService` now serializes the create body
-         with `GeminiJson.Reflection`, a reflection-only options instance with the same wire settings.
-         Tests cover a string-to-string dictionary, an anonymous type, a caller POCO and a
+      2. Metadata fix. The property stays `object?`. `BatchService` serializes the create body with
+         `GeminiJson.Default`. The `CreateBatchRequest` source-generation entry now uses Metadata
+         mode, so the full resolver chain handles the object member. Tests cover a string-to-string
+         dictionary, an anonymous type, a caller POCO and a
          `JsonElement`. The XML comment says Google's SDKs use a string-to-string map.
       3. Polling. `WaitUntilCompleteAsync` and `WaitUntilActiveAsync` now wait for the smaller of the
          poll interval and the remaining time. They poll once more at the deadline, then throw
@@ -1150,10 +1151,12 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          into `BatchServiceTests` and `FileServiceTests`. They cover the four metadata types, both
          polling timeouts and their last-poll terminal case, plus the Files resumable headers and raw
          bytes, a missing upload URL, a 503 on upload, name normalization, an empty object body, list
-         paging, the endpoint methods and a cancelled wait. The retry coverage tests were left out.
+         paging, the endpoint methods and a cancelled wait. Each polling method also has a negative
+         poll interval test that expects `ArgumentOutOfRangeException`. The retry coverage tests were
+         left out.
 
-      Verified: the Release build has 0 warnings. The unit suite passes on `net10.0` (555) and
-      `net48` (533). The core 6.12.1 package passes package validation against 6.12.0.
+      Verified: the Release build has 0 warnings. The unit suite passes on `net10.0` (557) and
+      `net48` (535). The core 6.12.1 package passes package validation against 6.12.0.
       Not verified: no live batch or file call was made. The polling tests use a fake handler and
       short intervals.
 ---

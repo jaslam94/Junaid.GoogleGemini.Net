@@ -264,8 +264,9 @@ daily limit check is not a reservation. No live run was made for this release.
 ### 6.12.1: batch metadata and polling bounds (prepared 2026-12-10)
 
 Status, 2026-12-10: prepared on `fix/batch-metadata-timeout`. Inline batch metadata now accepts an
-anonymous type, a caller POCO, a `JsonElement` and a string-to-string dictionary. The batch create
-body uses a reflection-only serializer. `WaitUntilCompleteAsync` and `WaitUntilActiveAsync` now stop
+anonymous type, a caller POCO, a `JsonElement` and a string-to-string dictionary. The
+`CreateBatchRequest` source-generation entry uses Metadata mode, so the resolver chain handles the
+metadata object. `WaitUntilCompleteAsync` and `WaitUntilActiveAsync` now stop
 at the deadline and poll once more before they throw. The docs say the JSONL upload and results
 download use the Files client, which does not retry. No live run was made for this patch.
 

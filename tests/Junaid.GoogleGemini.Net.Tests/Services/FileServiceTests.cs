@@ -190,6 +190,18 @@ public class FileServiceTests
             $"expected the cancelled wait to end under 2 s, took {stopwatch.Elapsed}");
     }
 
+    [Fact]
+    public async Task WaitUntilActiveAsync_NegativePollInterval_ThrowsArgumentOutOfRange()
+    {
+        var handler = FakeHttpMessageHandler.RespondWith(
+            HttpStatusCode.OK, """{"name":"files/abc","state":"PROCESSING"}""");
+        var files = BuildFileService(handler);
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+            () => files.WaitUntilActiveAsync(
+                "files/abc", pollInterval: TimeSpan.FromSeconds(-1)));
+    }
+
     private static string? Header(HttpRequestMessage request, string name) =>
         request.Headers.TryGetValues(name, out var values) ? values.FirstOrDefault() : null;
 

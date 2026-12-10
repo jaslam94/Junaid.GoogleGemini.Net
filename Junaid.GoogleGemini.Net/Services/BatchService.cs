@@ -212,14 +212,11 @@ namespace Junaid.GoogleGemini.Net.Services
                     var remaining = deadline.Value - DateTimeOffset.UtcNow;
                     if (remaining < delay)
                     {
-                        delay = remaining;
+                        delay = remaining > TimeSpan.Zero ? remaining : TimeSpan.Zero;
                     }
                 }
 
-                if (delay > TimeSpan.Zero)
-                {
-                    await Task.Delay(delay, cancellationToken);
-                }
+                await Task.Delay(delay, cancellationToken);
             }
         }
 
@@ -323,9 +320,7 @@ namespace Junaid.GoogleGemini.Net.Services
         private async Task<TResponse> PostAsync<TRequest, TResponse>(
             string endpoint, TRequest body, string operation, CancellationToken cancellationToken)
         {
-            // Inline batch metadata is object-typed and can be an anonymous type, a caller POCO or a
-            // JsonElement. Use the reflection resolver so those types are supported.
-            var json = JsonSerializer.Serialize(body, GeminiJson.Reflection);
+            var json = JsonSerializer.Serialize(body, _json);
             using var request = new HttpRequestMessage(HttpMethod.Post, endpoint)
             {
                 Content = new StringContent(json, Encoding.UTF8, "application/json")

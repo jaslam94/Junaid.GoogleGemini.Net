@@ -619,6 +619,18 @@ public class BatchServiceTests
             $"the last poll took {stopwatch.Elapsed.TotalMilliseconds:F0} ms");
     }
 
+    [Fact]
+    public async Task WaitUntilCompleteAsync_NegativePollInterval_ThrowsArgumentOutOfRange()
+    {
+        var fake = FakeHttpMessageHandler.RespondWith(
+            HttpStatusCode.OK, """{"name":"batches/1","metadata":{"state":"BATCH_STATE_RUNNING"}}""");
+        var batch = BuildBatchService(fake);
+
+        await Assert.ThrowsAsync<ArgumentOutOfRangeException>(
+            () => batch.WaitUntilCompleteAsync(
+                "batches/1", pollInterval: TimeSpan.FromSeconds(-1)));
+    }
+
     private sealed class MetadataPoco
     {
         [JsonPropertyName("requestId")]
