@@ -49,6 +49,9 @@ ceiling. This check is in-memory and makes no extra HTTP call. It is exact becau
 billed tokens. It stops a runaway loop on the next iteration, which is the failure this feature
 exists to prevent.
 
+The daily check is not a reservation. Calls already in flight can pass it and push the total above
+the limit.
+
 `MaxCostPerRequestUsd` is a secondary, opt-in layer on top. It solves a different problem: reject
 one outsized call before it happens, for example a user-supplied prompt that is unexpectedly huge.
 Only callers who enable it pay for the extra round-trip. If you leave `MaxCostPerRequestUsd` unset,
@@ -201,14 +204,32 @@ The cost formula handles three details in `UsageMetadata` that are easy to miss:
   usage meter did not count them as input in our test. If it does not, the estimate is too high, which
   is the safe direction for a budget. Without this, the governor priced an agentic call at about a quarter of its real cost.
 
+Audio input can cost more than text. The built-in table sets `AudioInputPerMillionTokensUsd` and
+`CachedAudioInputPerMillionTokensUsd` for `gemini-3-flash-preview`, `gemini-3.1-flash-lite` and
+`gemini-2.5-flash-lite`. The governor prices the AUDIO entries in `PromptTokensDetails` at the audio
+rate and the rest of the input at the text rate. When the response has no modality split, all input
+is priced at the text rate. Cached input has no modality split, so the cached audio rate applies only
+when every prompt token is audio. Otherwise, cached input uses the cached text rate. The pre-flight
+estimate cannot see modality, so it prices the full input at the text rate.
+
 Two models (`gemini-2.5-pro` and `gemini-3.1-pro-preview`) have a higher rate above 200k input
-tokens. The library picks the tier from the response's actual `PromptTokenCount`. For the
-pre-flight estimate, it uses the exact counted input tokens. It never uses a guess of that count.
+tokens. The `gemini-3.1-pro-preview-customtools` variant has the same tier. The library picks the
+tier from the response's actual `PromptTokenCount` plus `ToolUsePromptTokenCount`. For the pre-flight
+estimate, it uses the exact counted input tokens. It never uses a guess of that count.
 
 The tier for `gemini-2.5-pro` ends on December 1, 2026. Google routes that model to
 `gemini-3.8-flash` from that day and bills it at that model's rates, and `gemini-3.8-flash` has no
 high-volume tier. The built-in table switches at 08:00 UTC on that day, which is midnight Pacific
 time. The change lowers the price, so the later time never undercounts a budget.
+
+The table also covers these models (pricing page, 2026-12-10). Prices are per million tokens:
+
+- `gemini-2.5-flash-lite`: $0.10 input, $0.40 output and $0.01 cached. Audio input costs $0.30, and
+  cached audio costs $0.03.
+- `gemini-nano-banana-3`: $1.50 input and $30.00 image output. Caching is not listed, so the cached
+  rate equals the input rate.
+- `gemini-3.1-pro-preview-customtools`: the same rates as `gemini-3.1-pro-preview`, including the
+  200k-token tier and the Flex cached exception.
 
 ## Service tiers
 

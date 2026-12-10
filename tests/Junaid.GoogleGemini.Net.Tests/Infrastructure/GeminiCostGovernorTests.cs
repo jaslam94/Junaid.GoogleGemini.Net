@@ -1,6 +1,7 @@
 using Junaid.GoogleGemini.Net.Exceptions;
 using Junaid.GoogleGemini.Net.Infrastructure;
 using Junaid.GoogleGemini.Net.Infrastructure.Options;
+using Junaid.GoogleGemini.Net.Infrastructure.Utilities;
 using Junaid.GoogleGemini.Net.Models.GoogleApi;
 using Microsoft.Extensions.Logging;
 using Xunit;
@@ -15,12 +16,16 @@ public class GeminiCostGovernorTests
 
     private static ModelPricing MakePricing(
         decimal inputPerMillion, decimal outputPerMillion, decimal cachedPerMillion,
-        HighVolumeTier? highVolumeTier = null) => new()
+        HighVolumeTier? highVolumeTier = null,
+        decimal? audioInputPerMillion = null,
+        decimal? cachedAudioPerMillion = null) => new()
     {
         InputPerMillionTokensUsd = inputPerMillion,
         OutputPerMillionTokensUsd = outputPerMillion,
         CachedInputPerMillionTokensUsd = cachedPerMillion,
         HighVolumeTier = highVolumeTier,
+        AudioInputPerMillionTokensUsd = audioInputPerMillion,
+        CachedAudioInputPerMillionTokensUsd = cachedAudioPerMillion,
     };
 
     private static GeminiCostGovernor CreateGovernor(
@@ -113,6 +118,244 @@ public class GeminiCostGovernorTests
         // cachedCost = 400,000/1,000,000 * 0.50 = 0.20
         // total = 0.80 (NOT 1.00 [full prompt, cache discount ignored] and NOT 1.20 [double-charged])
         Assert.Equal(0.80m, cost);
+    }
+
+    [Fact]
+    public void RecordSpend_AudioInput_UsesAudioRate_WhenSet()
+    {
+        var pricing = MakePricing(
+            inputPerMillion: 1.00m, outputPerMillion: 0m, cachedPerMillion: 0.50m,
+            audioInputPerMillion: 2.00m, cachedAudioPerMillion: 1.00m);
+        var governor = CreateGovernor(pricing);
+
+        var cost = governor.RecordSpend(TestModel, new UsageMetadata
+        {
+            PromptTokenCount = 1_000_000,
+            PromptTokensDetails =
+            [
+                new ModalityTokenCount { Modality = "TEXT", TokenCount = 400_000 },
+                new ModalityTokenCount { Modality = "AUDIO", TokenCount = 600_000 },
+            ],
+        });
+
+        // Text part: 0.4M * 1.00. Audio part: 0.6M * 2.00. Text rate for all input would give 1.00.
+        Assert.Equal(1.60m, cost);
+    }
+
+    [Fact]
+    public void RecordSpend_AudioInput_UsesTextRate_WhenAudioRateIsNotSet()
+    {
+        var pricing = MakePricing(inputPerMillion: 1.00m, outputPerMillion: 0m, cachedPerMillion: 0.50m);
+        var governor = CreateGovernor(pricing);
+
+        var cost = governor.RecordSpend(TestModel, new UsageMetadata
+        {
+            PromptTokenCount = 1_000_000,
+            PromptTokensDetails =
+            [
+                new ModalityTokenCount { Modality = "AUDIO", TokenCount = 600_000 },
+            ],
+        });
+
+        Assert.Equal(1.00m, cost);
+    }
+
+    [Fact]
+    public void RecordSpend_AudioInput_WithoutModalitySplit_UsesTextRate()
+    {
+        var pricing = MakePricing(
+            inputPerMillion: 1.00m, outputPerMillion: 0m, cachedPerMillion: 0.50m,
+            audioInputPerMillion: 2.00m, cachedAudioPerMillion: 1.00m);
+        var governor = CreateGovernor(pricing);
+
+        var cost = governor.RecordSpend(TestModel, new UsageMetadata
+        {
+            PromptTokenCount = 1_000_000,
+            PromptTokensDetails = null,
+        });
+
+        Assert.Equal(1.00m, cost);
+    }
+
+    [Fact]
+    public void RecordSpend_CachedAudio_FullyAudioPrompt_UsesCachedAudioRate()
+    {
+        var pricing = MakePricing(
+            inputPerMillion: 1.00m, outputPerMillion: 0m, cachedPerMillion: 0.50m,
+            audioInputPerMillion: 2.00m, cachedAudioPerMillion: 1.00m);
+        var governor = CreateGovernor(pricing);
+
+        var cost = governor.RecordSpend(TestModel, new UsageMetadata
+        {
+            PromptTokenCount = 1_000_000,
+            CachedContentTokenCount = 400_000,
+            PromptTokensDetails =
+            [
+                new ModalityTokenCount { Modality = "AUDIO", TokenCount = 1_000_000 },
+            ],
+        });
+
+        // Non-cached audio: 0.6M * 2.00. Cached audio: 0.4M * 1.00.
+        Assert.Equal(1.60m, cost);
+    }
+
+    [Fact]
+    public void RecordSpend_CachedAudio_PartialAudioPrompt_UsesTextCachedRate()
+    {
+        var pricing = MakePricing(
+            inputPerMillion: 1.00m, outputPerMillion: 0m, cachedPerMillion: 0.50m,
+            audioInputPerMillion: 2.00m, cachedAudioPerMillion: 1.00m);
+        var governor = CreateGovernor(pricing);
+
+        var cost = governor.RecordSpend(TestModel, new UsageMetadata
+        {
+            PromptTokenCount = 1_000_000,
+            CachedContentTokenCount = 400_000,
+            PromptTokensDetails =
+            [
+                new ModalityTokenCount { Modality = "TEXT", TokenCount = 400_000 },
+                new ModalityTokenCount { Modality = "AUDIO", TokenCount = 600_000 },
+            ],
+        });
+
+        // The cached share is text: 0.4M * 0.50. Non-cached audio: 0.6M * 2.00.
+        Assert.Equal(1.40m, cost);
+    }
+
+    [Fact]
+    public void RecordSpend_AudioInput_UsesTheHighVolumeTierAudioRate()
+    {
+        var pricing = MakePricing(
+            inputPerMillion: 1.00m, outputPerMillion: 0m, cachedPerMillion: 0m,
+            audioInputPerMillion: 2.00m, cachedAudioPerMillion: 1.00m,
+            highVolumeTier: new HighVolumeTier
+            {
+                ThresholdTokens = 100,
+                InputPerMillionTokensUsd = 10.00m,
+                OutputPerMillionTokensUsd = 0m,
+                CachedInputPerMillionTokensUsd = 0m,
+                AudioInputPerMillionTokensUsd = 20.00m,
+                CachedAudioInputPerMillionTokensUsd = 10.00m,
+            });
+        var governor = CreateGovernor(pricing);
+
+        var cost = governor.RecordSpend(TestModel, new UsageMetadata
+        {
+            PromptTokenCount = 101,
+            PromptTokensDetails =
+            [
+                new ModalityTokenCount { Modality = "AUDIO", TokenCount = 101 },
+            ],
+        });
+
+        Assert.Equal(101m / 1_000_000m * 20.00m, cost);
+    }
+
+    [Fact]
+    public void RecordSpend_AudioRate_FollowsTheSchedule()
+    {
+        var pricing = MakePricing(
+            inputPerMillion: 1.00m, outputPerMillion: 0m, cachedPerMillion: 0m,
+            audioInputPerMillion: 2.00m);
+        pricing.NextPricingEffectiveFromUtc = new DateTime(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        pricing.NextPricing = MakePricing(
+            inputPerMillion: 1.00m, outputPerMillion: 0m, cachedPerMillion: 0m,
+            audioInputPerMillion: 4.00m);
+
+        var usage = new UsageMetadata
+        {
+            PromptTokenCount = 1_000_000,
+            PromptTokensDetails =
+            [
+                new ModalityTokenCount { Modality = "AUDIO", TokenCount = 1_000_000 },
+            ],
+        };
+
+        var before = CreateGovernor(pricing, clock: () => new DateTime(2026, 12, 31, 23, 59, 59, DateTimeKind.Utc))
+            .RecordSpend(TestModel, usage);
+        var after = CreateGovernor(pricing, clock: () => new DateTime(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc))
+            .RecordSpend(TestModel, usage);
+
+        Assert.Equal(2.00m, before);
+        Assert.Equal(4.00m, after);
+    }
+
+    [Fact]
+    public void DefaultPricing_25FlashLite_ChargesTextAndAudioRates()
+    {
+        var governor = new GeminiCostGovernor(new BudgetOptions(), static (_, _) => { });
+
+        var text = governor.RecordSpend(GeminiConstants.Models.Gemini25FlashLite, new UsageMetadata
+        {
+            PromptTokenCount = 1_000_000,
+            CandidatesTokenCount = 1_000_000,
+        });
+        var cached = governor.RecordSpend(GeminiConstants.Models.Gemini25FlashLite, new UsageMetadata
+        {
+            PromptTokenCount = 1_000_000,
+            CachedContentTokenCount = 1_000_000,
+        });
+        var audio = governor.RecordSpend(GeminiConstants.Models.Gemini25FlashLite, new UsageMetadata
+        {
+            PromptTokenCount = 1_000_000,
+            PromptTokensDetails =
+            [
+                new ModalityTokenCount { Modality = "AUDIO", TokenCount = 1_000_000 },
+            ],
+        });
+
+        Assert.Equal(0.50m, text);
+        Assert.Equal(0.01m, cached);
+        Assert.Equal(0.30m, audio);
+    }
+
+    [Fact]
+    public void DefaultPricing_NanoBanana3_ChargesTheImageRate()
+    {
+        var governor = new GeminiCostGovernor(new BudgetOptions(), static (_, _) => { });
+
+        var cost = governor.RecordSpend(GeminiConstants.Models.GeminiNanoBanana3, new UsageMetadata
+        {
+            PromptTokenCount = 1_000_000,
+            CandidatesTokenCount = 1_000_000,
+        });
+        var cached = governor.RecordSpend(GeminiConstants.Models.GeminiNanoBanana3, new UsageMetadata
+        {
+            PromptTokenCount = 1_000_000,
+            CachedContentTokenCount = 1_000_000,
+        });
+
+        Assert.Equal(31.50m, cost);
+        Assert.Equal(1.50m, cached);
+    }
+
+    [Fact]
+    public void DefaultPricing_CustomTools_Matches31ProIncludingTheTierAndFlexCachedRate()
+    {
+        var governor = new GeminiCostGovernor(new BudgetOptions(), static (_, _) => { });
+
+        var below = governor.RecordSpend(GeminiConstants.Models.Gemini31ProCustomTools, new UsageMetadata
+        {
+            PromptTokenCount = 100_000,
+            CandidatesTokenCount = 100_000,
+        });
+        var above = governor.RecordSpend(GeminiConstants.Models.Gemini31ProCustomTools, new UsageMetadata
+        {
+            PromptTokenCount = 300_000,
+            CandidatesTokenCount = 100_000,
+        });
+        var flexCached = governor.RecordSpend(GeminiConstants.Models.Gemini31ProCustomTools, new UsageMetadata
+        {
+            PromptTokenCount = 1_000_000,
+            CachedContentTokenCount = 1_000_000,
+            ServiceTier = "flex",
+        });
+
+        Assert.Equal(1.40m, below);
+        Assert.Equal(3.00m, above);
+        // 1M tokens selects the 200k tier, whose Standard cached rate is $0.40. The Flex cached
+        // exception keeps it at $0.40 instead of halving it.
+        Assert.Equal(0.40m, flexCached);
     }
 
     [Fact]

@@ -19,8 +19,23 @@
 		<Description>A .NET client for the Google Gemini API. It has built-in retries and rate limiting, OpenTelemetry support, and dependency injection, and it fits naturally into ASP.NET Core. Claude (Anthropic) wrote the v6 modernization from start to finish. See the README.</Description>
 		<PackageTags>GoogleGemini;Gemini;GenerativeAI;AI;LLM;GoogleAI;dotnet;aspnetcore;IChatClient</PackageTags>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
-		<Version>6.11.2</Version>
+		<Version>6.12.0</Version>
 		<PackageReleaseNotes>
+			6.12.0: adds audio input pricing, three model entries and a docs correction. There is no
+			breaking change to compiled code.
+			(1) Audio input. ModelPricing has AudioInputPerMillionTokensUsd and
+			CachedAudioInputPerMillionTokensUsd. When set, the governor prices the AUDIO part of
+			PromptTokensDetails at the audio rate. When they are unset, or when the response has no
+			modality split, all input uses the text rate. Cached input has no modality split, so the
+			cached audio rate applies only when every prompt token is audio. The built-in values are set
+			for gemini-3-flash-preview, gemini-3.1-flash-lite and gemini-2.5-flash-lite.
+			(2) Models. Adds constants and pricing for gemini-2.5-flash-lite, gemini-nano-banana-3 and
+			gemini-3.1-pro-preview-customtools. The customtools entry matches gemini-3.1-pro-preview,
+			including its 200k-token tier and Flex cached rate.
+			(3) Docs. The high-volume tier now says it uses PromptTokenCount plus
+			ToolUsePromptTokenCount. The guide also says the daily check is not a reservation.
+			(4) A call to a model with no pricing entry records no spend, emits no cost metric, and logs
+			one warning per model. Token usage is still recorded.
 			6.11.2: fixes retry options and error mapping. There is no breaking change to compiled code.
 			(1) MaxRetries = 0 now works on net8.0 and net10.0. Before, the client failed while it was
 			built, because Polly requires at least one retry attempt. Now no retry strategy is added, so

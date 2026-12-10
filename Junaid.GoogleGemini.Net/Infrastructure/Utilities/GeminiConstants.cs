@@ -110,6 +110,9 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             [Obsolete("Google deprecated gemini-3.5-flash on 2026-10-08 and routes it to gemini-3.6-flash. Use Models.Gemini38Flash or Models.Gemini36Flash.")]
             public const string Gemini35Flash = "gemini-3.5-flash";
             public const string Gemini31Pro = "gemini-3.1-pro-preview";
+            /// <summary>The Gemini 3.1 Pro preview with its custom-tools variant. Same prices as
+            /// <see cref="Gemini31Pro"/>, including the 200k-token tier and the Flex cached rate.</summary>
+            public const string Gemini31ProCustomTools = "gemini-3.1-pro-preview-customtools";
             public const string Gemini3Flash = "gemini-3-flash-preview";
             /// <summary>
             /// GA (July 2026), the most cost-effective model in the 3.5 class. Also ignores
@@ -128,6 +131,10 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             /// <see cref="RecommendedImage"/> still points at the older model.
             /// </summary>
             public const string GeminiNanoBanana21 = "gemini-nano-banana-2.1";
+            /// <summary>Native image generation, the next Nano Banana model. Priced per token at the
+            /// same input rate as 2.1 and the same image output rate. Caching is not listed, so the
+            /// cached rate equals the input rate.</summary>
+            public const string GeminiNanoBanana3 = "gemini-nano-banana-3";
             /// <summary>
             /// Highest-quality native image generation (Nano Banana Pro). GA (May 2026, unsuffixed
             /// name); the earlier "-preview"-suffixed model ID this constant used to hold was shut
@@ -206,6 +213,9 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             /// </summary>
             [Obsolete("Google deprecated gemini-2.5-flash on 2026-11-02. From 2026-12-01 it routes to gemini-3.5-flash-lite and bills at that model's rates. Use Models.Gemini35FlashLite or Models.Gemini38Flash.")]
             public const string Gemini25Flash = "gemini-2.5-flash";
+            /// <summary>Older low-cost model. Google limits access to projects that used the 2.5
+            /// models before September 18, 2026. Audio input costs more than text input.</summary>
+            public const string Gemini25FlashLite = "gemini-2.5-flash-lite";
             /// <summary>Google shut this model down on September 29, 2025. Use <see cref="Gemini38Flash"/>.</summary>
             [Obsolete("Google shut down gemini-1.5-pro on 2025-09-29. Use Models.Gemini38Flash.")]
             public const string Gemini15Pro = "gemini-1.5-pro";

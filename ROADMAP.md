@@ -1080,6 +1080,40 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       projects. `MaxRetries = 0` and `5` worked, `6` failed with "MaxRetries must be between 0 and
       5.", and a plain-text HTTP 500 gave `GeminiApiException` with status 500. A fake HTTP handler
       returned the 500. We made no call to Google.
+- [x] Audio input pricing and model coverage (`6.12.0`): audio input now has its own rate, and the
+      pricing table covers three more models. Status: prepared on `fix/cost-docs-models` on
+      2026-12-10, not released yet. `Junaid.GoogleGemini.Net.Extensions.AI` stays 6.3.0.
+      1. Docs correction. The high-volume tier is selected from `PromptTokenCount` plus
+         `ToolUsePromptTokenCount`, which is what the code already did. The guide, the cost-formula
+         comment and the `HighVolumeTier` XML comment now say so. The guide also says the daily limit
+         check is not a reservation, so calls already in flight can pass it and push the total above
+         the limit.
+      2. Audio input. `ModelPricing` has `AudioInputPerMillionTokensUsd` and
+         `CachedAudioInputPerMillionTokensUsd`. `HighVolumeTier` has the same two optional rates.
+         When set, the governor prices the AUDIO entries in `PromptTokensDetails` at the audio rate
+         and the rest of the input at the text rate. When the values are unset, or the response has
+         no modality split, all input uses the text rate. Cached input has no modality split, so the
+         cached audio rate applies only when every prompt token is audio. Otherwise cached input uses
+         the cached text rate. The pre-call estimate prices input at the text rate because it cannot
+         see modality. Built-in values cover `gemini-3-flash-preview` ($1.00 audio, $0.10 cached),
+         `gemini-3.1-flash-lite` ($0.50, $0.05) and `gemini-2.5-flash-lite` ($0.30, $0.03).
+      3. Models. Added constants and default pricing for `gemini-2.5-flash-lite` ($0.10 input,
+         $0.40 output, $0.01 cached), `gemini-nano-banana-3` ($1.50 input, $30.00 image output,
+         cached equal to input) and `gemini-3.1-pro-preview-customtools` (same as
+         `gemini-3.1-pro-preview`, including the 200k tier and the Flex cached rate).
+      4. Models left out. The library has no client for the Live, Omni or `gemini-decision-1` models.
+         Embeddings have a client, but `EmbedContentResponse` has no usage, so the governor cannot
+         price them. `gemini-2.5-flash-image` is priced per image and has no token rate, so it stays
+         out.
+      5. Tests. Added ten unit tests: audio versus text input, the no-split fallback, fully audio and
+         partial-audio cached input, the audio high-volume tier, the audio schedule, and each new
+         model. The three audio undercount tests failed before the fix.
+
+      Verified: the Release build has 0 warnings. The unit suite passes on `net10.0` (538) and
+      `net48` (516). The core 6.12.0 package passes package validation against 6.11.2.
+      Not verified: the prices in this release came from the page read supplied on 2026-12-10. We did
+      not read the page, and no live call or bill was checked. The audio split for cached input is
+      only the fully-audio case.
 ---
 
 ## Success metrics
