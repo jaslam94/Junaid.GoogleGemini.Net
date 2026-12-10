@@ -1,7 +1,7 @@
 # Plan: Gemini 4 and the next releases (6.9.0 onward)
 
 Status, 2026-12-09: `6.10.0` shipped on 2026-12-07, `6.11.0` on 2026-12-08 (PR #77), `6.11.1`
-on 2026-12-09 (PR #80) and `6.11.2` on 2026-12-09 (PR #82). Section 7 has the scope of each. The status below is the state on
+on 2026-12-09 (PR #80), `6.11.2` on 2026-12-09 (PR #82) and `6.12.0` on 2026-12-10 (PR #85). Section 7 has the scope of each. The status below is the state on
 2026-12-06.
 
 Status, 2026-12-06: `6.9.0` is released (PR #67, tag `v6.9.0`, nuget.org). `6.8.1` shipped on
@@ -252,9 +252,9 @@ now throws `GeminiApiException` with the real HTTP status. A pilot of agent-driv
 defects, and the pilot's tests moved into the normal suite. `ROADMAP.md` has the full account. No
 live run was made for this patch.
 
-### 6.12.0: audio input pricing and new models (prepared 2026-12-10)
+### 6.12.0: audio input pricing and new models (released 2026-12-10)
 
-Status, 2026-12-10: prepared on `fix/cost-docs-models`. `ModelPricing` has optional audio input and
+Status, 2026-12-10: released as `6.12.0` (PR #85), with Extensions.AI `6.3.1`. `ModelPricing` has optional audio input and
 cached audio rates, and the built-in table sets them for `gemini-3-flash-preview`,
 `gemini-3.1-flash-lite` and `gemini-2.5-flash-lite`. The table also gains
 `gemini-2.5-flash-lite`, `gemini-nano-banana-3` and `gemini-3.1-pro-preview-customtools`. The guide

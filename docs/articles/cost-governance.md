@@ -312,9 +312,9 @@ release does not cover:
 - Per-minute and per-hour budgets. The library supports daily budgets only (UTC calendar day), for
   now.
 - `gemini-2.5-flash-image`, the older "Nano Banana" model. Google prices its output per image and
-  publishes no per-token equivalent. The four current image models (`gemini-nano-banana-2.1`,
-  `gemini-3.1-flash-image`, `gemini-3-pro-image`, and `gemini-3.1-flash-lite-image`) are priced per
-  1M tokens on input and output. They have built-in pricing entries like any text model.
+  publishes no per-token equivalent. The five current image models (`gemini-nano-banana-3`,
+  `gemini-nano-banana-2.1`, `gemini-3.1-flash-image`, `gemini-3-pro-image`, and
+  `gemini-3.1-flash-lite-image`) are priced per 1M tokens on input and output. They have built-in pricing entries like any text model.
 - The [Batch API](batch-api.md) (`IBatchService`). It bypasses cost governance on purpose.
   `BatchService` uses its own `HttpClient` instead of the shared pipeline that `ICostGovernor` hooks
   into. Batch is also priced at a 50% discount that this library's pricing model does not yet

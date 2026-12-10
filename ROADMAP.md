@@ -1081,8 +1081,8 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       5.", and a plain-text HTTP 500 gave `GeminiApiException` with status 500. A fake HTTP handler
       returned the 500. We made no call to Google.
 - [x] Audio input pricing and model coverage (`6.12.0`): audio input now has its own rate, and the
-      pricing table covers three more models. Status: prepared on `fix/cost-docs-models` on
-      2026-12-10, not released yet. `Junaid.GoogleGemini.Net.Extensions.AI` 6.3.1 ships with this
+      pricing table covers three more models. Status: released on 2026-12-10 (PR #85, tag
+      `v6.12.0`). `Junaid.GoogleGemini.Net.Extensions.AI` 6.3.1 ships with this
       release. It pins System.Text.Json 10.0.16 to clear advisory GHSA-jhxf-6qff-p2jg.
       1. Docs correction. The high-volume tier is selected from `PromptTokenCount` plus
          `ToolUsePromptTokenCount`, which is what the code already did. The guide, the cost-formula
@@ -1117,6 +1117,10 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       Verified: the Release build has 0 warnings. The unit suite passes on `net10.0` (539) and
       `net48` (517). The core 6.12.0 package passes package validation against 6.11.2. Extensions.AI
       6.3.1 passes package validation against 6.3.0.
+      Release: CI on the tag passed (run 48539855916). The publish log shows `Created` and
+      `Your package was pushed.` for `Junaid.GoogleGemini.Net` 6.12.0 and for
+      `Junaid.GoogleGemini.Net.Extensions.AI` 6.3.1. nuget.org served both. Both baselines moved in
+      the follow-up PR.
       Not verified: the prices in this release came from the page read supplied on 2026-12-10. We did
       not read the page, and no live call or bill was checked. The audio split for cached input is
       only the fully-audio case.
