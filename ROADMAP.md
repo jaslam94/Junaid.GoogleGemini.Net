@@ -780,8 +780,9 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          of the 2027-01-01 change, which raises the price and uses 00:00 UTC. The 2.5 Flash rates
          already equal the 3.5 Flash-Lite rates, so it has no schedule, and a test fails if one of
          them changes. We checked every built-in rate against the pricing page again. None changed.
-         We have not seen a bill or a response from the routed models. Check `ModelVersion` after the
-         date. The constants for the shut-down 1.x models are `[Obsolete]` too. So are `embedding-001`
+         We have not seen a bill or a response from the routed models. On 2026-12-10 we called both
+         models live with a paid key (run 48546120473). Both returned HTTP 404, "no longer available
+         to new users". Our project is new, so we cannot test the routing. It stays unverified. The constants for the shut-down 1.x models are `[Obsolete]` too. So are `embedding-001`
          (shut down 2025-10-30) and `text-embedding-004` (shut down 2026-01-14), and
          `EmbeddingModels` no longer lists them. The first pass of this release missed these two, and
          the second pass found them by checking every model constant against Google's deprecations
