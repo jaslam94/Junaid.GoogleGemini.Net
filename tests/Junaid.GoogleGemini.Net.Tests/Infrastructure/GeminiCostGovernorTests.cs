@@ -310,6 +310,37 @@ public class GeminiCostGovernorTests
     }
 
     [Fact]
+    public void DefaultPricing_25FlashLite_FlexCachedTextAndAudioMatchStandard()
+    {
+        var governor = new GeminiCostGovernor(new BudgetOptions(), static (_, _) => { });
+
+        var flexText = governor.RecordSpend(GeminiConstants.Models.Gemini25FlashLite, new UsageMetadata
+        {
+            PromptTokenCount = 1_000_000,
+            CachedContentTokenCount = 1_000_000,
+            PromptTokensDetails =
+            [
+                new ModalityTokenCount { Modality = "TEXT", TokenCount = 1_000_000 },
+            ],
+            ServiceTier = "flex",
+        });
+        var flexAudio = governor.RecordSpend(GeminiConstants.Models.Gemini25FlashLite, new UsageMetadata
+        {
+            PromptTokenCount = 1_000_000,
+            CachedContentTokenCount = 1_000_000,
+            PromptTokensDetails =
+            [
+                new ModalityTokenCount { Modality = "AUDIO", TokenCount = 1_000_000 },
+            ],
+            ServiceTier = "flex",
+        });
+
+        // Flex keeps the Standard cached prices: $0.01 for text and $0.03 for audio.
+        Assert.Equal(0.01m, flexText);
+        Assert.Equal(0.03m, flexAudio);
+    }
+
+    [Fact]
     public void DefaultPricing_NanoBanana3_ChargesTheImageRate()
     {
         var governor = new GeminiCostGovernor(new BudgetOptions(), static (_, _) => { });

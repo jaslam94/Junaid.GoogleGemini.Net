@@ -268,6 +268,9 @@ public sealed class GeminiCostGovernor : ICostGovernor
                 CachedInputPerMillionTokensUsd = 0.01m,
                 AudioInputPerMillionTokensUsd = 0.30m,
                 CachedAudioInputPerMillionTokensUsd = 0.03m,
+                // Google charges the same cached price on Flex as on Standard ($0.01, and $0.03 for
+                // audio). Checked on the pricing page read on 2026-12-10.
+                FlexCachedInputMultiplier = 1.0m,
             },
 
             // Native image generation models. Confirmed (2026-08-15) these ARE priced per-1M-tokens on
@@ -599,7 +602,7 @@ public sealed class GeminiCostGovernor : ICostGovernor
 
         var audioInputRate = (rates.AudioInput ?? rates.Input) * multiplier;
         var cachedAudioRate = rates.CachedAudio is { } cachedAudio
-            ? cachedAudio * multiplier
+            ? CachedAudioInputRate(pricing, cachedAudio, usage.ServiceTier)
             : cachedRate;
         // The response has no per-modality split for cached tokens. Use the cached audio rate only
         // when every prompt token is audio, because then every cached token is audio too.
@@ -673,6 +676,23 @@ public sealed class GeminiCostGovernor : ICostGovernor
         }
 
         return 1.0m;
+    }
+
+    // Cached audio follows the same Flex cached exception as text. 2.5 Flash Lite and 3 Flash
+    // Preview keep the Standard cached price on Flex. Priority uses its multiplier.
+    private static decimal CachedAudioInputRate(ModelPricing pricing, decimal standardCachedAudioRate, string? serviceTier)
+    {
+        if (string.Equals(serviceTier, GeminiConstants.ServiceTiers.Flex, StringComparison.OrdinalIgnoreCase))
+        {
+            return standardCachedAudioRate * (pricing.FlexCachedInputMultiplier ?? pricing.FlexMultiplier);
+        }
+
+        if (string.Equals(serviceTier, GeminiConstants.ServiceTiers.Priority, StringComparison.OrdinalIgnoreCase))
+        {
+            return standardCachedAudioRate * pricing.PriorityMultiplier;
+        }
+
+        return standardCachedAudioRate;
     }
 
     // Flex and Priority cached prices are not always the multiplier of the Standard rate. The
