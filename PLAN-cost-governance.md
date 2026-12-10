@@ -4,6 +4,13 @@ Status: implemented and shipped in 6.2.0. We keep this file as a historical reco
 cross-reference specific sections of it, for example the cost formula in §6.3 and the design
 rationale in §4.
 
+Addendum, 2026-12-10: `6.12.0` adds optional audio input and cached audio rates to `ModelPricing`.
+It also adds entries for `gemini-2.5-flash-lite`, `gemini-nano-banana-3` and
+`gemini-3.1-pro-preview-customtools`. The high-volume tier uses `PromptTokenCount` plus
+`ToolUsePromptTokenCount`; the earlier wording in this file named only `PromptTokenCount`. The daily
+limit check is not a reservation, so calls already in flight can pass it and push the total above the
+limit.
+
 Audience: an AI coding agent (Cursor) that implements this directly against the current `master`
 branch.
 

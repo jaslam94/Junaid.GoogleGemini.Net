@@ -179,6 +179,22 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Options
         public decimal CachedInputPerMillionTokensUsd { get; set; }
 
         /// <summary>
+        /// Optional USD per 1,000,000 audio input tokens. Null means audio input uses
+        /// <see cref="InputPerMillionTokensUsd"/>. The governor reads the AUDIO entries in
+        /// <c>UsageMetadata.PromptTokensDetails</c>. When the response has no modality split, all input
+        /// uses the text rate.
+        /// </summary>
+        public decimal? AudioInputPerMillionTokensUsd { get; set; }
+
+        /// <summary>
+        /// Optional USD per 1,000,000 cached audio input tokens. Null means cached audio input uses
+        /// <see cref="CachedInputPerMillionTokensUsd"/>. The governor applies this rate only when every
+        /// prompt token is audio, because <c>UsageMetadata</c> has no per-modality split for cached
+        /// tokens. A partial-audio prompt prices all cached input at the text cached rate.
+        /// </summary>
+        public decimal? CachedAudioInputPerMillionTokensUsd { get; set; }
+
+        /// <summary>
         /// Multiplier for the Flex tier, applied after the active price is chosen (the date schedule
         /// and the high-volume tier). Google charges Flex at half the Standard rate for input and
         /// output, and for cached input except where <see cref="FlexCachedInputMultiplier"/> or
@@ -246,8 +262,9 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Options
     /// <summary>The above-threshold pricing tier for models that have one.</summary>
     public class HighVolumeTier
     {
-        /// <summary>Token count above which the higher rate applies (compared against the request's
-        /// actual PromptTokenCount, since the tier is determined by realized usage, not an estimate).</summary>
+        /// <summary>Token count above which the higher rate applies. The governor compares it with
+        /// <c>UsageMetadata.PromptTokenCount</c> plus <c>ToolUsePromptTokenCount</c>, because the tier
+        /// follows realized usage, not an estimate.</summary>
         public int ThresholdTokens { get; set; }
 
         /// <summary>USD per 1,000,000 standard-rate input tokens, above the threshold.</summary>
@@ -258,6 +275,14 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Options
 
         /// <summary>USD per 1,000,000 cached-content input tokens, above the threshold.</summary>
         public decimal CachedInputPerMillionTokensUsd { get; set; }
+
+        /// <summary>USD per 1,000,000 audio input tokens, above the threshold. Null means the base
+        /// entry's audio rate, or its text input rate when that is also null.</summary>
+        public decimal? AudioInputPerMillionTokensUsd { get; set; }
+
+        /// <summary>USD per 1,000,000 cached audio input tokens, above the threshold. Null means the
+        /// base entry's cached audio rate, or its cached text rate when that is also null.</summary>
+        public decimal? CachedAudioInputPerMillionTokensUsd { get; set; }
     }
 
     /// <summary>

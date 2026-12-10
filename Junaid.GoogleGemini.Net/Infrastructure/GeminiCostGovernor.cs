@@ -124,6 +124,25 @@ public sealed class GeminiCostGovernor : ICostGovernor
             },
         };
 
+    // The rate card shared by gemini-3.1-pro-preview and its customtools variant.
+    private static ModelPricing Gemini31ProPricing() =>
+        new()
+        {
+            InputPerMillionTokensUsd = 2.00m,
+            OutputPerMillionTokensUsd = 12.00m,
+            CachedInputPerMillionTokensUsd = 0.20m,
+            // Flex cached input costs the same as Standard on both volume tiers ($0.20 and
+            // $0.40), so the multiplier is 1.0 rather than the default 0.5. Checked 2026-12-08.
+            FlexCachedInputMultiplier = 1.0m,
+            HighVolumeTier = new HighVolumeTier
+            {
+                ThresholdTokens = 200_000,
+                InputPerMillionTokensUsd = 4.00m,
+                OutputPerMillionTokensUsd = 18.00m,
+                CachedInputPerMillionTokensUsd = 0.40m,
+            },
+        };
+
     /// <summary>
     /// Built-in USD-per-1,000,000-token pricing, re-verified against
     /// <see href="https://ai.google.dev/gemini-api/docs/pricing">Google's published pricing page</see>
@@ -188,27 +207,15 @@ public sealed class GeminiCostGovernor : ICostGovernor
                 FlexCachedInputPerMillionTokensUsd = 0.02m,
                 PriorityCachedInputPerMillionTokensUsd = 0.05m,
             },
-            ["gemini-3.1-pro-preview"] = new ModelPricing
-            {
-                InputPerMillionTokensUsd = 2.00m,
-                OutputPerMillionTokensUsd = 12.00m,
-                CachedInputPerMillionTokensUsd = 0.20m,
-                // Flex cached input costs the same as Standard on both volume tiers ($0.20 and
-                // $0.40), so the multiplier is 1.0 rather than the default 0.5. Checked 2026-12-08.
-                FlexCachedInputMultiplier = 1.0m,
-                HighVolumeTier = new HighVolumeTier
-                {
-                    ThresholdTokens = 200_000,
-                    InputPerMillionTokensUsd = 4.00m,
-                    OutputPerMillionTokensUsd = 18.00m,
-                    CachedInputPerMillionTokensUsd = 0.40m,
-                },
-            },
+            ["gemini-3.1-pro-preview"] = Gemini31ProPricing(),
+            ["gemini-3.1-pro-preview-customtools"] = Gemini31ProPricing(),
             ["gemini-3-flash-preview"] = new ModelPricing
             {
                 InputPerMillionTokensUsd = 0.50m,
                 OutputPerMillionTokensUsd = 3.00m,
                 CachedInputPerMillionTokensUsd = 0.05m,
+                AudioInputPerMillionTokensUsd = 1.00m,
+                CachedAudioInputPerMillionTokensUsd = 0.10m,
                 // Flex cached input costs the same as Standard ($0.05). Checked 2026-12-08.
                 FlexCachedInputMultiplier = 1.0m,
             },
@@ -217,6 +224,8 @@ public sealed class GeminiCostGovernor : ICostGovernor
                 InputPerMillionTokensUsd = 0.25m,
                 OutputPerMillionTokensUsd = 1.50m,
                 CachedInputPerMillionTokensUsd = 0.025m,
+                AudioInputPerMillionTokensUsd = 0.50m,
+                CachedAudioInputPerMillionTokensUsd = 0.05m,
             },
             // Deprecated on 2026-11-02. From 2026-12-01 Google routes gemini-2.5-pro to
             // gemini-3.8-flash and bills it at that model's rates (the deprecations page says so, and
@@ -250,6 +259,19 @@ public sealed class GeminiCostGovernor : ICostGovernor
                 OutputPerMillionTokensUsd = 2.50m,
                 CachedInputPerMillionTokensUsd = 0.03m,
             },
+            // Older model. Google limits access to projects that used the 2.5 models before
+            // 2026-09-18. Text, image and video input use the input rate. Audio input costs more.
+            ["gemini-2.5-flash-lite"] = new ModelPricing
+            {
+                InputPerMillionTokensUsd = 0.10m,
+                OutputPerMillionTokensUsd = 0.40m,
+                CachedInputPerMillionTokensUsd = 0.01m,
+                AudioInputPerMillionTokensUsd = 0.30m,
+                CachedAudioInputPerMillionTokensUsd = 0.03m,
+                // Google charges the same cached price on Flex as on Standard ($0.01, and $0.03 for
+                // audio). Checked on the pricing page read on 2026-12-10.
+                FlexCachedInputMultiplier = 1.0m,
+            },
 
             // Native image generation models. Confirmed (2026-08-15) these ARE priced per-1M-tokens on
             // both sides, same shape as text models. The "likely per-image, needs separate design"
@@ -280,6 +302,14 @@ public sealed class GeminiCostGovernor : ICostGovernor
             // unsupported on this model, so the cached rate equals the input rate. The input rate is
             // three times that of gemini-3.1-flash-image. The image output rate is half.
             ["gemini-nano-banana-2.1"] = new ModelPricing
+            {
+                InputPerMillionTokensUsd = 1.50m,
+                OutputPerMillionTokensUsd = 30.00m,
+                CachedInputPerMillionTokensUsd = 1.50m,
+            },
+            // Nano Banana 3: same input and image output rates as 2.1. Caching is not listed, so the
+            // cached rate equals the input rate.
+            ["gemini-nano-banana-3"] = new ModelPricing
             {
                 InputPerMillionTokensUsd = 1.50m,
                 OutputPerMillionTokensUsd = 30.00m,
@@ -527,15 +557,23 @@ public sealed class GeminiCostGovernor : ICostGovernor
     }
 
     // Cost formula (see PLAN-cost-governance.md §6.3):
-    //   tier = usage.PromptTokenCount > pricing.HighVolumeTier?.ThresholdTokens ? HighVolumeTier : base
+    //   tier = PromptTokenCount + ToolUsePromptTokenCount > pricing.HighVolumeTier?.ThresholdTokens
+    //          ? HighVolumeTier : base
     //   billableInputTokens = PromptTokenCount - CachedContentTokenCount + ToolUsePromptTokenCount
-    //   inputCost  = billableInputTokens / 1e6 * tier.InputPerMillionTokensUsd
-    //   cachedCost = CachedContentTokenCount / 1e6 * tier.CachedInputPerMillionTokensUsd
+    //   audioInputTokens = the AUDIO entries in PromptTokensDetails, capped at the non-cached prompt
+    //   inputCost  = text tokens / 1e6 * tier.InputPerMillionTokensUsd * tierMultiplier
+    //              + audio tokens / 1e6 * (tier.AudioInputPerMillionTokensUsd ?? Input)
+    //                * tierMultiplier
+    //   cachedCost = text cached tokens / 1e6 * tier.CachedInputPerMillionTokensUsd
+    //              + audio cached tokens / 1e6
+    //                * (tier.CachedAudioInputPerMillionTokensUsd ?? CachedInput)
     //   outputCost = (CandidatesTokenCount + ThoughtsTokenCount) / 1e6 * tier.OutputPerMillionTokensUsd
     // ThoughtsTokenCount is billed as OUTPUT per Gemini's own docs (see the XML doc comment on
     // UsageMetadata.ThoughtsTokenCount). Pricing only CandidatesTokenCount would silently undercount
-    // every thinking-enabled call. All math is `decimal`; only the final OTel Counter<double>.Record
-    // call (in GeminiTelemetry.RecordCost) casts to double.
+    // every thinking-enabled call. Audio input is split only when the response carries
+    // PromptTokensDetails. Cached input has no modality split, so only a fully audio prompt can use
+    // the cached audio rate. All math is `decimal`; only the final OTel Counter<double>.Record call
+    // (in GeminiTelemetry.RecordCost) casts to double.
     private decimal? ComputeCost(string? model, UsageMetadata usage)
     {
         var pricing = ResolvePricing(model);
@@ -555,19 +593,60 @@ public sealed class GeminiCostGovernor : ICostGovernor
         var multiplier = TierMultiplier(pricing, usage.ServiceTier);
         var cachedRate = CachedInputRate(pricing, rates.Cached, usage.ServiceTier);
 
-        var billableInputTokens = Math.Max(0, usage.PromptTokenCount - usage.CachedContentTokenCount)
+        var cachedTokens = Math.Max(0, usage.CachedContentTokenCount);
+        var nonCachedPromptTokens = Math.Max(0, usage.PromptTokenCount - cachedTokens);
+        var audioPromptTokens = AudioPromptTokens(usage);
+        var billableAudioTokens = Math.Min(audioPromptTokens, nonCachedPromptTokens);
+        var billableTextTokens = nonCachedPromptTokens - billableAudioTokens
             + Math.Max(0, usage.ToolUsePromptTokenCount);
-        var inputCost = billableInputTokens / 1_000_000m * rates.Input * multiplier;
-        var cachedCost = usage.CachedContentTokenCount / 1_000_000m * cachedRate;
+
+        var audioInputRate = (rates.AudioInput ?? rates.Input) * multiplier;
+        var cachedAudioRate = rates.CachedAudio is { } cachedAudio
+            ? CachedAudioInputRate(pricing, cachedAudio, usage.ServiceTier)
+            : cachedRate;
+        // The response has no per-modality split for cached tokens. Use the cached audio rate only
+        // when every prompt token is audio, because then every cached token is audio too.
+        var cachedAudioTokens = audioPromptTokens > 0 && audioPromptTokens >= usage.PromptTokenCount
+            ? cachedTokens
+            : 0;
+        var cachedTextTokens = cachedTokens - cachedAudioTokens;
+
+        var inputCost = billableTextTokens / 1_000_000m * rates.Input * multiplier
+            + billableAudioTokens / 1_000_000m * audioInputRate;
+        var cachedCost = cachedTextTokens / 1_000_000m * cachedRate
+            + cachedAudioTokens / 1_000_000m * cachedAudioRate;
         var outputCost = (usage.CandidatesTokenCount + usage.ThoughtsTokenCount) / 1_000_000m * rates.Output * multiplier;
 
         return inputCost + cachedCost + outputCost;
     }
 
+    // Sums the AUDIO entries in PromptTokensDetails, capped at PromptTokenCount. Returns 0 when the
+    // response has no modality split.
+    private static int AudioPromptTokens(UsageMetadata usage)
+    {
+        if (usage.PromptTokensDetails is not { Count: > 0 } details)
+        {
+            return 0;
+        }
+
+        var tokens = 0;
+        foreach (var detail in details)
+        {
+            if (string.Equals(detail.Modality, "AUDIO", StringComparison.OrdinalIgnoreCase))
+            {
+                tokens += Math.Max(0, detail.TokenCount);
+            }
+        }
+
+        return Math.Min(tokens, Math.Max(0, usage.PromptTokenCount));
+    }
+
     // Shared by ComputeCost (exact, post-call) and CheckEstimatedRequestCost (pre-flight estimate):
     // both select the high-volume tier the same way: strictly above the threshold, based on the
     // request's actual/counted input token count, never an assumption.
-    private static (decimal Input, decimal Output, decimal Cached) SelectRates(ModelPricing pricing, int inputTokensForTierSelection)
+    private static (decimal Input, decimal Output, decimal Cached, decimal? AudioInput, decimal? CachedAudio) SelectRates(
+        ModelPricing pricing,
+        int inputTokensForTierSelection)
     {
         var tier = inputTokensForTierSelection > pricing.HighVolumeTier?.ThresholdTokens
             ? pricing.HighVolumeTier
@@ -576,7 +655,9 @@ public sealed class GeminiCostGovernor : ICostGovernor
         return (
             tier?.InputPerMillionTokensUsd ?? pricing.InputPerMillionTokensUsd,
             tier?.OutputPerMillionTokensUsd ?? pricing.OutputPerMillionTokensUsd,
-            tier?.CachedInputPerMillionTokensUsd ?? pricing.CachedInputPerMillionTokensUsd);
+            tier?.CachedInputPerMillionTokensUsd ?? pricing.CachedInputPerMillionTokensUsd,
+            tier?.AudioInputPerMillionTokensUsd ?? pricing.AudioInputPerMillionTokensUsd,
+            tier?.CachedAudioInputPerMillionTokensUsd ?? pricing.CachedAudioInputPerMillionTokensUsd);
     }
 
     // Google charges Flex at half the Standard price and Priority at 1.8 times it. The multiplier
@@ -595,6 +676,23 @@ public sealed class GeminiCostGovernor : ICostGovernor
         }
 
         return 1.0m;
+    }
+
+    // Cached audio follows the same Flex cached exception as text. 2.5 Flash Lite and 3 Flash
+    // Preview keep the Standard cached price on Flex. Priority uses its multiplier.
+    private static decimal CachedAudioInputRate(ModelPricing pricing, decimal standardCachedAudioRate, string? serviceTier)
+    {
+        if (string.Equals(serviceTier, GeminiConstants.ServiceTiers.Flex, StringComparison.OrdinalIgnoreCase))
+        {
+            return standardCachedAudioRate * (pricing.FlexCachedInputMultiplier ?? pricing.FlexMultiplier);
+        }
+
+        if (string.Equals(serviceTier, GeminiConstants.ServiceTiers.Priority, StringComparison.OrdinalIgnoreCase))
+        {
+            return standardCachedAudioRate * pricing.PriorityMultiplier;
+        }
+
+        return standardCachedAudioRate;
     }
 
     // Flex and Priority cached prices are not always the multiplier of the Standard rate. The

@@ -252,6 +252,15 @@ now throws `GeminiApiException` with the real HTTP status. A pilot of agent-driv
 defects, and the pilot's tests moved into the normal suite. `ROADMAP.md` has the full account. No
 live run was made for this patch.
 
+### 6.12.0: audio input pricing and new models (prepared 2026-12-10)
+
+Status, 2026-12-10: prepared on `fix/cost-docs-models`. `ModelPricing` has optional audio input and
+cached audio rates, and the built-in table sets them for `gemini-3-flash-preview`,
+`gemini-3.1-flash-lite` and `gemini-2.5-flash-lite`. The table also gains
+`gemini-2.5-flash-lite`, `gemini-nano-banana-3` and `gemini-3.1-pro-preview-customtools`. The guide
+now says the high-volume tier uses `PromptTokenCount` plus `ToolUsePromptTokenCount`, and that the
+daily limit check is not a reservation. No live run was made for this release.
+
 ### Later, one at a time
 
 The Decisions API (`gemini-decision-1`), a webhook receiver for Batch, and the bigger bets in the

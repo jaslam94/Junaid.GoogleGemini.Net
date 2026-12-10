@@ -191,7 +191,8 @@ foreach (var image in response.Images())
 Defaults to the efficient flash image model; pass `Model = GeminiConstants.Models.Gemini3ProImage` for
 higher quality, or `ImageAspectRatio`/`ImageSize` (Gemini 3+ image models) for finer control. Google's
 newer Nano Banana 2.1 is available as `GeminiConstants.Models.GeminiNanoBanana21`. It is not the
-default yet, because it sometimes returns no image for simple prompts. See
+default yet, because it sometimes returns no image for simple prompts. Nano Banana 3 is available as
+`GeminiConstants.Models.GeminiNanoBanana3`. See
 [docs/articles/image-generation.md](docs/articles/image-generation.md).
 
 ### Text-to-speech
