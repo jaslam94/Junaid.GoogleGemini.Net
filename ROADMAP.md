@@ -1126,8 +1126,8 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       not read the page, and no live call or bill was checked. The audio split for cached input is
       only the fully-audio case.
 - [x] Batch metadata and polling bounds (`6.12.1`): inline metadata accepts caller types, and the
-      two polling methods stop at the timeout. Status: prepared on `fix/batch-metadata-timeout` on
-      2026-12-10, not released yet. `Junaid.GoogleGemini.Net.Extensions.AI` stays 6.3.1.
+      two polling methods stop at the timeout. Status: released 2026-12-10 (PR #88, tag `v6.12.1`).
+      `Junaid.GoogleGemini.Net.Extensions.AI` stays 6.3.1.
       1. How we found it. The files and batch pilot reported that inline metadata threw for caller
          types. We reproduced it on both targets. The stack named the source-generated
          `ListInlinedBatchRequestSerializeHandler`, and the message said the context had no metadata
@@ -1157,8 +1157,9 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
 
       Verified: the Release build has 0 warnings. The unit suite passes on `net10.0` (557) and
       `net48` (535). The core 6.12.1 package passes package validation against 6.12.0.
-      Not verified: no live batch or file call was made. The polling tests use a fake handler and
-      short intervals.
+      The three live batch tests passed on `master` before the tag (run 48603322857).
+      Not verified: no live call sent inline metadata of the new types. The polling tests use a fake
+      handler and short intervals.
 ---
 
 ## Success metrics

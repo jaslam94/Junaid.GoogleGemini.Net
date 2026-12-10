@@ -261,14 +261,15 @@ cached audio rates, and the built-in table sets them for `gemini-3-flash-preview
 now says the high-volume tier uses `PromptTokenCount` plus `ToolUsePromptTokenCount`, and that the
 daily limit check is not a reservation. No live run was made for this release.
 
-### 6.12.1: batch metadata and polling bounds (prepared 2026-12-10)
+### 6.12.1: batch metadata and polling bounds (released 2026-12-10)
 
-Status, 2026-12-10: prepared on `fix/batch-metadata-timeout`. Inline batch metadata now accepts an
+Status, 2026-12-10: released (PR #88, tag `v6.12.1`). Inline batch metadata now accepts an
 anonymous type, a caller POCO, a `JsonElement` and a string-to-string dictionary. The
 `CreateBatchRequest` source-generation entry uses Metadata mode, so the resolver chain handles the
 metadata object. `WaitUntilCompleteAsync` and `WaitUntilActiveAsync` now stop
 at the deadline and poll once more before they throw. The docs say the JSONL upload and results
-download use the Files client, which does not retry. No live run was made for this patch.
+download use the Files client, which does not retry. The three live batch tests passed before the
+tag. No live call sent inline metadata of the new types.
 
 ### Later, one at a time
 
