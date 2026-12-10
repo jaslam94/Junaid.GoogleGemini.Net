@@ -233,7 +233,9 @@ public sealed class GeminiCostGovernor : ICostGovernor
             // switches to the 3.8 Flash schedule, which has its own change on 2027-01-01. 3.8 Flash has
             // no high-volume tier, so the tier ends with the switch. This is a schedule read from
             // Google's pages. We have not seen a bill, and we have not seen a response from the routed
-            // model yet. Check GenerateContentResponse.ModelVersion after 2026-12-01.
+            // model. On 2026-12-10 a live call from a new project returned HTTP 404 ("no longer
+            // available to new users"), so we cannot test the routing. Only a project that used the
+            // 2.5 models before 2026-09-18 can show it, in GenerateContentResponse.ModelVersion.
             ["gemini-2.5-pro"] = new ModelPricing
             {
                 InputPerMillionTokensUsd = 1.25m,
