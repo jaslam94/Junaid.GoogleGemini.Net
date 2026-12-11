@@ -1160,6 +1160,41 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       The three live batch tests passed on `master` before the tag (run 48603322857).
       Not verified: no live call sent inline metadata of the new types. The polling tests use a fake
       handler and short intervals.
+- [x] Extensions.AI mapping (`6.12.2`, companion `6.3.2`): streaming metadata, instructions, JSON
+      response format, usage and response identity now reach the caller. Status: prepared on
+      `fix/extensions-ai-findings` on 2026-12-11, not released yet.
+      1. Streaming. A chunk is no longer skipped because it has no text. Each update carries the
+         finish reason when present, `ResponseId` and `ModelId`, and one `MessageId` is shared by the
+         stream. Usage is emitted once, from the last usage seen, as `UsageContent`. A test runs
+         `ToChatResponse()` on a stream with repeated cumulative usage and checks the counts are not
+         added twice.
+      2. Instructions. `ChatOptions.Instructions` is appended to the system instruction, after any
+         system message text.
+      3. Response format. Every JSON response format, including one built with
+         `ChatResponseFormat.ForJsonSchema`, sets `responseMimeType` to `application/json`. The
+         adapter does not send the schema yet, so the model does not know the requested shape.
+      4. Usage. `OutputTokenCount` is candidates plus thoughts. `ReasoningTokenCount` and
+         `CachedInputTokenCount` are set.
+      5. Identity. `ModelId` comes from `modelVersion`, or the requested model when it is missing.
+         `ResponseId` is copied from the response. Streaming does the same on every update.
+      6. Embeddings. `EmbeddingService.BatchEmbedContentAsync` throws when the embedding count
+         differs from the input count, on both overloads. The adapter also checks the count before it
+         returns.
+      7. Docs. `docs/articles/extensions-ai.md` lists what is mapped. It says the adapter does not
+         send tools, function calls or results, data or URI content, a response schema or reasoning
+         options, and that it drops them without an error. It says Seed is cut to 32 bits.
+
+      Tests moved from the pilot's `Campaign/ExtensionsAI` folder into
+      `tests/Junaid.GoogleGemini.Net.Tests/ExtensionsAI`: request mapping, response mapping,
+      streaming, streaming metadata and embedding count. The tests for tools, function and media
+      mapping, schema and embedding usage were left out because those features are not in this
+      change.
+
+      Verified: the Release build has 0 warnings. The unit suite passes on `net10.0` (579) and
+      `net48` (537). The core 6.12.2 package passes package validation against 6.12.1. Extensions.AI
+      6.3.2 passes package validation against 6.3.1.
+      Not verified: no live call was made. The adapter still does not map tools, function calls or
+      results, data or URI content, a response schema, reasoning options or embedding usage.
 ---
 
 ## Success metrics

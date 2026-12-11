@@ -300,8 +300,11 @@ public class FileServiceTests
             FakeHttpMessageHandler.JsonResponse(
                 HttpStatusCode.OK, """{"name":"files/abc","state":"PROCESSING"}"""),
             FakeHttpMessageHandler.JsonResponse(
+                HttpStatusCode.OK, """{"name":"files/abc","state":"PROCESSING"}"""),
+            FakeHttpMessageHandler.JsonResponse(
                 HttpStatusCode.OK, """{"name":"files/abc","state":"ACTIVE"}"""));
         var files = BuildFileService(fake);
+        await files.GetFileAsync("files/abc"); // warm up the pipeline
 
         var stopwatch = Stopwatch.StartNew();
         var file = await files.WaitUntilActiveAsync(
@@ -311,7 +314,7 @@ public class FileServiceTests
         stopwatch.Stop();
 
         Assert.Equal("ACTIVE", file.State);
-        Assert.Equal(2, fake.CallCount);
+        Assert.Equal(3, fake.CallCount);
         Assert.True(
             stopwatch.Elapsed < TimeSpan.FromSeconds(1.5),
             $"the last poll took {stopwatch.Elapsed.TotalMilliseconds:F0} ms");

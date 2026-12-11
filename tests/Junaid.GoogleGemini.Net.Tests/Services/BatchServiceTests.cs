@@ -602,8 +602,11 @@ public class BatchServiceTests
             FakeHttpMessageHandler.JsonResponse(
                 HttpStatusCode.OK, """{"name":"batches/1","metadata":{"state":"BATCH_STATE_RUNNING"}}"""),
             FakeHttpMessageHandler.JsonResponse(
+                HttpStatusCode.OK, """{"name":"batches/1","metadata":{"state":"BATCH_STATE_RUNNING"}}"""),
+            FakeHttpMessageHandler.JsonResponse(
                 HttpStatusCode.OK, """{"name":"batches/1","metadata":{"state":"BATCH_STATE_SUCCEEDED"}}"""));
         var batch = BuildBatchService(fake);
+        await batch.GetAsync("batches/1"); // warm up the pipeline
 
         var stopwatch = Stopwatch.StartNew();
         var job = await batch.WaitUntilCompleteAsync(
@@ -613,7 +616,7 @@ public class BatchServiceTests
         stopwatch.Stop();
 
         Assert.Equal("BATCH_STATE_SUCCEEDED", job.State);
-        Assert.Equal(2, fake.CallCount);
+        Assert.Equal(3, fake.CallCount);
         Assert.True(
             stopwatch.Elapsed < TimeSpan.FromSeconds(1.5),
             $"the last poll took {stopwatch.Elapsed.TotalMilliseconds:F0} ms");

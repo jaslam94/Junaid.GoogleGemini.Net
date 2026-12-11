@@ -97,7 +97,7 @@ namespace Junaid.GoogleGemini.Net.Services
                     batchRequest,
                     cancellationToken);
 
-                ValidateBatchEmbeddingResponse(response);
+                ValidateBatchEmbeddingResponse(response, texts.Length);
                 Logger?.LogDebug("Generated {Count} embeddings with model {Model}", response.Embeddings?.Length ?? 0, model);
                 return response;
             }
@@ -216,7 +216,7 @@ namespace Junaid.GoogleGemini.Net.Services
                     batchRequest,
                     cancellationToken);
 
-                ValidateBatchEmbeddingResponse(response);
+                ValidateBatchEmbeddingResponse(response, inputs.Count);
                 Logger?.LogDebug("Generated {Count} embeddings with model {Model}", response.Embeddings?.Length ?? 0, model);
                 return response;
             }
@@ -377,11 +377,17 @@ namespace Junaid.GoogleGemini.Net.Services
             }
         }
 
-        private static void ValidateBatchEmbeddingResponse(BatchEmbedContentResponse response)
+        private static void ValidateBatchEmbeddingResponse(BatchEmbedContentResponse response, int expectedCount)
         {
             if (response?.Embeddings == null || response.Embeddings.Length == 0)
             {
                 throw new InvalidOperationException("No embeddings were generated");
+            }
+
+            if (response.Embeddings.Length != expectedCount)
+            {
+                throw new InvalidOperationException(
+                    $"Expected {expectedCount} embeddings but got {response.Embeddings.Length}");
             }
 
             for (int i = 0; i < response.Embeddings.Length; i++)
