@@ -52,6 +52,14 @@ public class GenerationConfig
     [JsonPropertyName("responseSchema")]
     public JsonNode? ResponseSchema { get; set; }
 
+    /// <summary>
+    /// A JSON Schema the JSON output must conform to. Used with <see cref="ResponseMimeType"/> =
+    /// <c>application/json</c>. Do not set it together with <see cref="ResponseSchema"/>. Google
+    /// supports a subset of JSON Schema.
+    /// </summary>
+    [JsonPropertyName("responseJsonSchema")]
+    public JsonNode? ResponseJsonSchema { get; set; }
+
     /// <summary>Deterministic sampling seed.</summary>
     [JsonPropertyName("seed")]
     public int? Seed { get; set; }

@@ -162,7 +162,7 @@ public class ChatRequestMappingTests
     }
 
     [Fact]
-    public async Task JsonSchemaResponseFormat_SetsMimeType_AndSendsNoSchema()
+    public async Task JsonSchemaResponseFormat_SetsMimeType_AndSendsTheSchema()
     {
         using var schema = JsonDocument.Parse("""{"type":"object","properties":{"name":{"type":"string"}}}""");
         var format = ChatResponseFormat.ForJsonSchema(schema.RootElement.Clone(), "person");
@@ -177,11 +177,10 @@ public class ChatRequestMappingTests
         var body = ExtensionsAITestSupport.Body(handler);
         var mimeType = body["generationConfig"]?["responseMimeType"]?.GetValue<string>()
             ?? body["responseMimeType"]?.GetValue<string>();
-        var sent = body.ToJsonString();
 
         Assert.Equal("application/json", mimeType);
-        Assert.DoesNotContain("responseSchema", sent, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("response_schema", sent, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("object", body["generationConfig"]!["responseJsonSchema"]!["type"]!.GetValue<string>());
+        Assert.Null(body["generationConfig"]!["responseSchema"]);
     }
 }
 #endif

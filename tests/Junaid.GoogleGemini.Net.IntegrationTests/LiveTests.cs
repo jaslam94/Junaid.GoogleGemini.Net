@@ -142,7 +142,7 @@ public class LiveTests(GeminiFixture fixture)
                 Instructions = "Answer in French.",
             });
 
-        Assert.NotNull(JsonNode.Parse(response.Text));
+        Assert.False(string.IsNullOrWhiteSpace(JsonNode.Parse(response.Text)!["city"]?.GetValue<string>()));
         Assert.False(string.IsNullOrWhiteSpace(response.ResponseId));
         Assert.True(response.Usage?.OutputTokenCount > 0);
     }

@@ -46,6 +46,10 @@
   <!-- The M.E.AI adapter targets net8.0 and net10.0 only, so its tests cannot run on net48. -->
   <ItemGroup Condition="'$(TargetFramework)' != 'net48'">
     <ProjectReference Include="..\..\Junaid.GoogleGemini.Net.Extensions.AI\Junaid.GoogleGemini.Net.Extensions.AI.csproj" />
+    <!-- UseFunctionInvocation and GetResponseAsync<T>, to test the adapter the way an app uses it. -->
+    <PackageReference Include="Microsoft.Extensions.AI" Version="10.6.0" />
+    <!-- Microsoft.Extensions.AI needs this version or later. net48 keeps the 8.0 reference above. -->
+    <PackageReference Update="Microsoft.Extensions.Logging.Abstractions" Version="10.0.8" />
   </ItemGroup>
   <ItemGroup Condition="'$(TargetFramework)' == 'net48'">
     <Compile Remove="ExtensionsAI\**" />
