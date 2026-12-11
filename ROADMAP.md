@@ -1241,6 +1241,11 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       Probe run 48818944942: `gemini-3.5-transcribe` returned only the first sentence of the
       two-speaker clip with no config, and also with a vocabulary alone. So the vocabulary is not
       the cause. The transcription guide says what we saw.
+
+      Verified: the Release build has 0 warnings. The unit suite passes on `net10.0` (633) and
+      `net48` (545). The full paid live suite on the branch had 139 tests, 119 passed, 20 skipped and
+      none failed (run 48820304948).
+      Not verified: long audio, and `segment` timestamps, with a vocabulary.
 ---
 
 ## Success metrics
