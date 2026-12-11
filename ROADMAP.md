@@ -1227,6 +1227,20 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       and function calling tests passed on the paid key (run 48772431947).
       Not verified: no live test sends a file URI or audio through the adapter, and Gemini 2.5
       models were not tried with `Reasoning`.
+- [x] Custom vocabulary with diarization (`6.13.1`). The full live run before 6.13.0 failed on
+      `CustomVocabularyWithDiarization_RealApiRejectsWithInvalidRequest` (run 48773237130, and run
+      48774752079 on `master`, issue #93). Google no longer returns HTTP 400 for it, so the guard in
+      `TranscriptionOptions.Validate()` blocked a request that works. The guard is gone. The public
+      method stays and does nothing. Extensions.AI stays at 6.4.0.
+
+      Probe run 48796416830 used made-up spellings on a two-speaker clip. Google applied the
+      vocabulary together with diarization, with word timestamps and with both, on
+      `gemini-3.5-transcribe` and `gemini-transcribe-1`. `gemini-3.5-transcribe` used "Jaxxon" and
+      not "Phlaura". `gemini-transcribe-1` used both.
+
+      Probe run 48818944942: `gemini-3.5-transcribe` returned only the first sentence of the
+      two-speaker clip with no config, and also with a vocabulary alone. So the vocabulary is not
+      the cause. The transcription guide says what we saw.
 ---
 
 ## Success metrics

@@ -1,5 +1,8 @@
 # Plan: Speech-to-text (STT) for Junaid.GoogleGemini.Net
 
+Update, 2026-12-11: Google now accepts `custom_vocabulary` with diarization and timestamps.
+`6.13.1` removed the client-side guard. The text below shows the API as it was in September 2026.
+
 Status: implemented and shipped in `6.6.0`. We verified the research live against the real API on
 2026-09-07 (design, before any code). After implementation, we verified it live again in the same
 session, through the actual `ITranscriptionService` and `IGeminiClient` code and not raw REST calls.

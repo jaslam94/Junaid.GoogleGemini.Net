@@ -74,12 +74,24 @@ numeric value.
 Set `CustomVocabulary` to bias recognition toward domain-specific terms:
 
 ```csharp
-var options = new TranscriptionOptions { CustomVocabulary = ["Gemini", "Junaid.GoogleGemini.Net"] };
+var options = new TranscriptionOptions
+{
+    CustomVocabulary = ["Gemini", "Junaid.GoogleGemini.Net"],
+    DiarizationMode = "speaker",
+};
 ```
 
-`CustomVocabulary` cannot be combined with `DiarizationMode` or `TimestampGranularities`. The API
-rejects that combination with HTTP 400, so this library checks for it up front and throws
-`ArgumentException` before any network call.
+You can use it together with `DiarizationMode` and `TimestampGranularities`. Versions before 6.13.1
+threw `ArgumentException` for that, because Google rejected it then.
+
+The vocabulary is a bias and not a rule. The model can still use another spelling.
+
+## Short transcripts
+
+In our tests on 2026-12-11, `gemini-3.5-transcribe` returned only the first sentence of a two-speaker
+clip when we set no diarization and no timestamps. With `DiarizationMode = "speaker"` it returned the
+whole clip. A one-speaker clip was complete without it. We tested one clip of each kind. For audio
+with more than one speaker, set `DiarizationMode` and check the result.
 
 ## Language hints
 

@@ -19,8 +19,14 @@
 		<Description>A .NET client for the Google Gemini API. It has built-in retries and rate limiting, OpenTelemetry support, and dependency injection, and it fits naturally into ASP.NET Core. Claude (Anthropic) wrote the v6 modernization from start to finish. See the README.</Description>
 		<PackageTags>GoogleGemini;Gemini;GenerativeAI;AI;LLM;GoogleAI;dotnet;aspnetcore;IChatClient</PackageTags>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
-		<Version>6.13.0</Version>
+		<Version>6.13.1</Version>
 		<PackageReleaseNotes>
+			6.13.1: custom vocabulary now works with diarization and timestamps in transcription.
+			There is no breaking change.
+			(1) Google rejected CustomVocabulary with DiarizationMode or TimestampGranularities before,
+			so the library threw ArgumentException for it. Google now accepts and applies all of them,
+			on gemini-3.5-transcribe and gemini-transcribe-1. The library sends the request.
+			(2) TranscriptionOptions.Validate() stays and does nothing.
 			6.13.0: adds JSON Schema fields, fixes Text() with thoughts and ships Extensions.AI 6.4.0
 			with function calling. There is no breaking change to compiled code, but read (1) and (4).
 			(1) Text() skips thought parts. With IncludeThoughts set, Text(), TryGetText,

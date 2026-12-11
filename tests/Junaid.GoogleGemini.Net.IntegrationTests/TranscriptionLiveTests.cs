@@ -105,33 +105,47 @@ public class TranscriptionLiveTests(GeminiFixture fixture)
         Assert.Contains("streaming", text, StringComparison.OrdinalIgnoreCase);
     }
 
-    // PLAN-stt.md §8: confirms the client-side guard in TranscriptionOptions.Validate() (unit-tested
-    // in TranscriptionTests) actually matches the real API's rejection, by bypassing that guard and
-    // calling IGeminiClient directly with the conflicting combination.
+    // Google rejected custom vocabulary with diarization until December 2026 (#93). "Jaxxon" is a
+    // spelling that the model does not choose by itself, so it shows that the vocabulary was applied.
     [RequiresGeminiKey]
-    public async Task PostInteractionAsync_CustomVocabularyWithDiarization_RealApiRejectsWithInvalidRequest()
+    public async Task TranscribeAsync_CustomVocabularyWithDiarizationAndTimestamps_AppliesAll()
     {
-        var wav = await GenerateSpeechWavAsync("Vocabulary conflict test.");
+        var wav = await GenerateVocabularyClipAsync();
 
-        var request = new InteractionRequest
+        var interaction = await Transcription.TranscribeAsync(wav, "audio/wav", new TranscriptionOptions
         {
-            Model = GeminiConstants.Models.Gemini35Transcribe,
-            Input = [new InteractionInput { Type = "audio", Data = Convert.ToBase64String(wav), MimeType = "audio/wav" }],
-            GenerationConfig = new InteractionGenerationConfig
-            {
-                TranscriptionConfig = new TranscriptionConfig
-                {
-                    CustomVocabulary = ["Gemini"],
-                    DiarizationMode = "speaker",
-                },
-            },
-        };
+            CustomVocabulary = ["Jaxxon"],
+            DiarizationMode = "speaker",
+            TimestampGranularities = ["word"],
+        });
 
-        var ex = await Assert.ThrowsAsync<GeminiApiException>(() => Client.PostInteractionAsync(request));
-
-        Assert.Equal(HttpStatusCode.BadRequest, ex.StatusCode);
-        Assert.Equal("invalid_request", ex.InteractionErrorCode);
+        Assert.Contains("Jaxxon", interaction.GetTextOrThrow(), StringComparison.Ordinal);
+        var words = interaction.Words();
+        Assert.True(words.Select(w => w.Speaker).Where(s => s is not null).Distinct().Count() >= 2);
+        Assert.Contains(words, w => w.StartOffset is not null);
     }
+
+    [RequiresGeminiKey]
+    public async Task StreamTranscribeAsync_CustomVocabularyWithDiarization_AppliesTheVocabulary()
+    {
+        var wav = await GenerateVocabularyClipAsync();
+
+        var text = new System.Text.StringBuilder();
+        await foreach (var evt in Transcription.StreamTranscribeAsync(wav, "audio/wav", new TranscriptionOptions
+        {
+            CustomVocabulary = ["Jaxxon"],
+            DiarizationMode = "speaker",
+        }))
+        {
+            text.Append(evt.DeltaText);
+        }
+
+        Assert.Contains("Jaxxon", text.ToString(), StringComparison.Ordinal);
+    }
+
+    private Task<byte[]> GenerateVocabularyClipAsync() => GenerateMultiSpeakerSpeechWavAsync(
+        "TTS the following conversation between Joe and Jane: " +
+        "Joe: Hey Jane, did Jackson restart the server? Jane: Yes Joe, Jackson restarted it an hour ago.");
 
     private async Task<byte[]> GenerateSpeechWavAsync(string prompt)
     {
