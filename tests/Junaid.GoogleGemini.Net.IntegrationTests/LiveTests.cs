@@ -104,6 +104,49 @@ public class LiveTests(GeminiFixture fixture)
         Assert.False(string.IsNullOrWhiteSpace(response.Text));
     }
 
+    [RequiresGeminiKey]
+    public async Task ChatClient_Streaming_CarriesFinishReasonUsageAndIds()
+    {
+        var chat = fixture.Get<IChatClient>();
+
+        var updates = new List<ChatResponseUpdate>();
+        await foreach (var update in chat.GetStreamingResponseAsync(
+            [new ChatMessage(ChatRole.User, "Count from 1 to 20, one number per line.")]))
+        {
+            updates.Add(update);
+        }
+
+        var response = updates.ToChatResponse();
+        Assert.False(string.IsNullOrWhiteSpace(response.Text));
+        Assert.Equal(ChatFinishReason.Stop, response.FinishReason);
+        Assert.False(string.IsNullOrWhiteSpace(response.ResponseId));
+        Assert.StartsWith("gemini-", response.ModelId);
+        Assert.Single(updates.SelectMany(u => u.Contents).OfType<UsageContent>());
+        Assert.True(response.Usage?.InputTokenCount > 0);
+        Assert.True(response.Usage!.OutputTokenCount > 0);
+        Assert.True(response.Usage.InputTokenCount + response.Usage.OutputTokenCount <= response.Usage.TotalTokenCount);
+    }
+
+    [RequiresGeminiKey]
+    public async Task ChatClient_JsonSchemaFormat_ReturnsJson()
+    {
+        var chat = fixture.Get<IChatClient>();
+        using var schema = System.Text.Json.JsonDocument.Parse(
+            """{"type":"object","properties":{"city":{"type":"string"}}}""");
+
+        var response = await chat.GetResponseAsync(
+            [new ChatMessage(ChatRole.User, "Name one city in France.")],
+            new ChatOptions
+            {
+                ResponseFormat = ChatResponseFormat.ForJsonSchema(schema.RootElement.Clone()),
+                Instructions = "Answer in French.",
+            });
+
+        Assert.NotNull(JsonNode.Parse(response.Text));
+        Assert.False(string.IsNullOrWhiteSpace(response.ResponseId));
+        Assert.True(response.Usage?.OutputTokenCount > 0);
+    }
+
     // ---- Gemini 3 function calling + thoughtSignature round-trip (the marquee beta.2 fix) ----
 
     [Trait("Suite", "Smoke")]
