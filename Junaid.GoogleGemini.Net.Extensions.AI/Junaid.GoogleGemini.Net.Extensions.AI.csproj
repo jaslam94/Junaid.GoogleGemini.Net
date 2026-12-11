@@ -11,8 +11,26 @@
 		<Description>Microsoft.Extensions.AI adapters (IChatClient, IEmbeddingGenerator) for Junaid.GoogleGemini.Net. Use Google Gemini anywhere the .NET AI abstractions are consumed. Claude (Anthropic) wrote it from start to finish. See the README.</Description>
 		<PackageTags>GoogleGemini;Gemini;Microsoft.Extensions.AI;IChatClient;AI;LLM;dotnet</PackageTags>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
-		<Version>6.3.2</Version>
+		<Version>6.4.0</Version>
 		<PackageReleaseNotes>
+			6.4.0: function calling, images and files, typed output and reasoning.
+			Read these behaviour changes before you upgrade.
+			(a) Tools now reach the model. If you already pass ChatOptions.Tools, the model can ask for
+			a function call, and UseFunctionInvocation() runs it. The finish reason is then ToolCalls.
+			(b) The adapter throws NotSupportedException for content or a tool that it cannot send, and
+			for ConversationId and ContinuationToken. Before, it dropped them without an error.
+			(c) The schema of a JSON response format is now sent to Google. Google supports only part
+			of JSON Schema.
+			(d) ReasoningOptions now reaches the model. ReasoningEffort.None sends the "minimal" level.
+			gemini-3.8-flash and gemini-4-hydrogen reject it with HTTP 400.
+			New:
+			(1) Function calling with parallel calls, streaming and ToolMode. The adapter keeps Gemini's
+			thought signatures in the history. Add response messages to the history as they are.
+			(2) HostedWebSearchTool maps to Google Search, also together with your functions.
+			(3) DataContent and UriContent go to the model. Inline data comes back as DataContent.
+			(4) GetResponseAsync&lt;T&gt;() returns JSON in the shape of T.
+			(5) Thought summaries arrive as TextReasoningContent when Reasoning.Output asks for them.
+			Code execution and file search are not mapped yet.
 			6.3.2: improves chat mapping.
 			(1) Streaming keeps the closing chunk. It sets FinishReason, one UsageContent from the last
 			usage, a shared MessageId, ResponseId and ModelId. Before, a chunk with no text was skipped,

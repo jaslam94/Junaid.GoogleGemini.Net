@@ -19,8 +19,23 @@
 		<Description>A .NET client for the Google Gemini API. It has built-in retries and rate limiting, OpenTelemetry support, and dependency injection, and it fits naturally into ASP.NET Core. Claude (Anthropic) wrote the v6 modernization from start to finish. See the README.</Description>
 		<PackageTags>GoogleGemini;Gemini;GenerativeAI;AI;LLM;GoogleAI;dotnet;aspnetcore;IChatClient</PackageTags>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
-		<Version>6.12.2</Version>
+		<Version>6.13.0</Version>
 		<PackageReleaseNotes>
+			6.13.0: adds JSON Schema fields, fixes Text() with thoughts and ships Extensions.AI 6.4.0
+			with function calling. There is no breaking change to compiled code, but read (1) and (4).
+			(1) Text() skips thought parts. With IncludeThoughts set, Text(), TryGetText,
+			GetTextOrThrow, GenerateAsync&lt;T&gt; and the Action&lt;string&gt; stream handlers no longer
+			return the thought summary with the answer. Google's SDKs do the same. Read thought parts
+			from Candidates[0].Content.Parts, where Thought is true.
+			(2) JSON Schema. New FunctionDeclaration.ParametersJsonSchema,
+			GeminiRequestOptions.ResponseJsonSchema and GenerationConfig.ResponseJsonSchema take a
+			JsonNode. Setting ResponseSchema and ResponseJsonSchema together throws
+			InvalidOperationException.
+			(3) New ToolConfig.IncludeServerSideToolInvocations. Google needs it to use search and
+			functions in one request.
+			(4) Extensions.AI 6.4.0. The companion now sends tools, function calls and results, images
+			and files, response schemas and reasoning options. It now throws for what it cannot send.
+			See its release notes before you upgrade.
 			6.12.2: fixes embedding batch count checks and ships Extensions.AI 6.3.2. There is no
 			breaking change to compiled code.
 			(1) Embeddings. BatchEmbedContentAsync throws InvalidOperationException when the number of

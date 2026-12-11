@@ -25,6 +25,24 @@ var person = await gemini.GenerateAsync<Person>(
     new GeminiRequestOptions { Model = "gemini-3.8-flash", ThinkingLevel = "low" });
 ```
 
+## Send your own JSON Schema
+
+Set `ResponseJsonSchema` when you need a schema that `T` cannot express, such as an `enum` list.
+`GenerateAsync<T>` then sends your schema and not the derived one.
+
+```csharp
+var options = new GeminiRequestOptions
+{
+    ResponseMimeType = "application/json",
+    ResponseJsonSchema = JsonNode.Parse("""
+        {"type":"object","properties":{"mood":{"enum":["happy","sad"]}},"required":["mood"]}
+        """),
+};
+```
+
+Set `ResponseSchema` or `ResponseJsonSchema`, not both. The request throws
+`InvalidOperationException` when you set both. Google supports only part of JSON Schema.
+
 ## Tips
 
 - Prefer simple classes/records with `string`, numbers, `bool`, enums, arrays/lists, and nested objects.

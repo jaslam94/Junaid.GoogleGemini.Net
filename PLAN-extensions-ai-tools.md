@@ -1,6 +1,9 @@
 # Plan: tools, data content and schemas in the Extensions.AI adapter
 
-Status, 2026-12-11: planned. Nothing here is built yet.
+Status, 2026-12-11: built, for release as 6.13.0 and 6.4.0. The maintainer accepted D1 to D4.
+The `ROADMAP.md` entry holds the probe results and run ids. Differences from this plan: the core and
+the adapter went in one PR, the mapping is in `GeminiContentMapper.cs`, and the live tests are in
+`AdapterLiveTests.cs`. The rest of this file is the plan as written before the work.
 
 This plan is for a coding agent and for the maintainer. Read `CLAUDE.md` first and follow its
 writing rules.

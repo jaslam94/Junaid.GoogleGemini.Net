@@ -110,7 +110,7 @@ Console.WriteLine(recipe.Title);
 ```csharp
 var response = await gemini.GenerateAsync("...");
 
-string text = response.Text();                 // "" if there was no text (never a placeholder)
+string text = response.Text();                 // "" if there was no text. Skips thought summaries
 if (response.TryGetText(out var t)) { /* ... */ }
 string guaranteed = response.GetTextOrThrow();  // throws GeminiContentException if blocked/empty
 
@@ -278,8 +278,8 @@ var models = await modelInfo.ListModelsAsync();
 
 Use Gemini anywhere the .NET AI abstractions are consumed (Semantic Kernel, agent frameworks, middleware):
 
-The adapter covers text chat and embeddings. It does not send tools, function calls or non-text
-content yet. See the [adapter guide](docs/articles/extensions-ai.md).
+The adapter covers chat, function calling, web search, images and files, typed output, reasoning
+and embeddings. See the [adapter guide](docs/articles/extensions-ai.md) for the limits.
 
 ```csharp
 builder.Services.AddGemini(builder.Configuration.GetSection("Gemini"));
