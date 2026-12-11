@@ -27,7 +27,8 @@
 			returned embeddings differs from the number of inputs. Both batch overloads check. Before, a
 			short response was returned as success.
 			(2) Extensions.AI 6.3.2. The companion improves streaming metadata, ChatOptions.Instructions,
-			the JSON response format, usage counts, ModelId and ResponseId. See its release notes.
+			every JSON response format (application/json, with no schema yet), usage counts, ModelId and
+			ResponseId. See its release notes.
 			6.12.1: fixes inline batch metadata serialization and polling timeouts. There is no breaking
 			change to compiled code.
 			(1) Inline batch metadata. InlinedBatchRequest.Metadata accepts an anonymous type, a caller

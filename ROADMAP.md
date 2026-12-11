@@ -1170,8 +1170,9 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          added twice.
       2. Instructions. `ChatOptions.Instructions` is appended to the system instruction, after any
          system message text.
-      3. Response format. `ChatResponseFormat.Json` sets `responseMimeType` to `application/json`.
-         A schema is not mapped yet.
+      3. Response format. Every JSON response format, including one built with
+         `ChatResponseFormat.ForJsonSchema`, sets `responseMimeType` to `application/json`. The
+         adapter does not send the schema yet, so the model does not know the requested shape.
       4. Usage. `OutputTokenCount` is candidates plus thoughts. `ReasoningTokenCount` and
          `CachedInputTokenCount` are set.
       5. Identity. `ModelId` comes from `modelVersion`, or the requested model when it is missing.
@@ -1189,7 +1190,7 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       mapping, schema and embedding usage were left out because those features are not in this
       change.
 
-      Verified: the Release build has 0 warnings. The unit suite passes on `net10.0` (578) and
+      Verified: the Release build has 0 warnings. The unit suite passes on `net10.0` (579) and
       `net48` (537). The core 6.12.2 package passes package validation against 6.12.1. Extensions.AI
       6.3.2 passes package validation against 6.3.1.
       Not verified: no live call was made. The adapter still does not map tools, function calls or

@@ -18,8 +18,9 @@
 			usage, a shared MessageId, ResponseId and ModelId. Before, a chunk with no text was skipped,
 			so finish reason and usage were lost.
 			(2) ChatOptions.Instructions is added to the system instruction, with the system messages.
-			(3) ResponseFormat = ChatResponseFormat.Json sets responseMimeType application/json. A
-			response schema is not mapped.
+			(3) Every JSON response format sets responseMimeType application/json. This includes a format
+			built with ChatResponseFormat.ForJsonSchema. The adapter does not send the schema yet, so
+			the model does not know the requested shape.
 			(4) Usage sets OutputTokenCount to candidates plus thoughts, and sets ReasoningTokenCount
 			and CachedInputTokenCount.
 			(5) ModelId uses the response's modelVersion, or the requested model when it is missing.

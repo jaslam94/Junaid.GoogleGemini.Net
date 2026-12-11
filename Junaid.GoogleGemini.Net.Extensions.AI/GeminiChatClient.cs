@@ -172,7 +172,7 @@ public sealed class GeminiChatClient : IChatClient
         {
             result.Seed = unchecked((int)seed);
         }
-        if (options.ResponseFormat == ChatResponseFormat.Json)
+        if (options.ResponseFormat is ChatResponseFormatJson)
         {
             result.ResponseMimeType = "application/json";
         }

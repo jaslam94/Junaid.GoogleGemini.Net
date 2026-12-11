@@ -1,6 +1,7 @@
 #if !NETFRAMEWORK
 using System.Collections.Generic;
 using System.Net;
+using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading.Tasks;
 using Junaid.GoogleGemini.Net.Tests.Infrastructure;
@@ -158,6 +159,29 @@ public class ChatRequestMappingTests
         var sent = body["generationConfig"]?["seed"]?.GetValue<long>();
 
         Assert.Equal(7, sent);
+    }
+
+    [Fact]
+    public async Task JsonSchemaResponseFormat_SetsMimeType_AndSendsNoSchema()
+    {
+        using var schema = JsonDocument.Parse("""{"type":"object","properties":{"name":{"type":"string"}}}""");
+        var format = ChatResponseFormat.ForJsonSchema(schema.RootElement.Clone(), "person");
+        var handler = FakeHttpMessageHandler.RespondWith(HttpStatusCode.OK, ExtensionsAITestSupport.OkJson);
+        using var provider = ExtensionsAITestSupport.BuildProvider(handler);
+        var chat = ExtensionsAITestSupport.CreateChatClient(provider);
+
+        await chat.GetResponseAsync(
+            [new ChatMessage(ChatRole.User, "give me a person")],
+            new ChatOptions { ResponseFormat = format });
+
+        var body = ExtensionsAITestSupport.Body(handler);
+        var mimeType = body["generationConfig"]?["responseMimeType"]?.GetValue<string>()
+            ?? body["responseMimeType"]?.GetValue<string>();
+        var sent = body.ToJsonString();
+
+        Assert.Equal("application/json", mimeType);
+        Assert.DoesNotContain("responseSchema", sent, StringComparison.OrdinalIgnoreCase);
+        Assert.DoesNotContain("response_schema", sent, StringComparison.OrdinalIgnoreCase);
     }
 }
 #endif
