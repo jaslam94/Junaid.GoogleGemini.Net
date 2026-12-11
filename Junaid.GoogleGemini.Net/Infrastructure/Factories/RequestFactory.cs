@@ -142,6 +142,11 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Factories
                 return new GenerationConfig();
             }
 
+            if (options.ResponseSchema is not null && options.ResponseJsonSchema is not null)
+            {
+                throw new InvalidOperationException("Set only one of ResponseSchema or ResponseJsonSchema, not both.");
+            }
+
             return new GenerationConfig
             {
                 Temperature = options.Temperature,
@@ -153,6 +158,7 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Factories
                 Seed = options.Seed,
                 ResponseMimeType = options.ResponseMimeType,
                 ResponseSchema = options.ResponseSchema,
+                ResponseJsonSchema = options.ResponseJsonSchema,
                 MediaResolution = options.MediaResolution,
                 ThinkingConfig = BuildThinkingConfig(options),
                 ResponseModalities = options.ResponseModalities,

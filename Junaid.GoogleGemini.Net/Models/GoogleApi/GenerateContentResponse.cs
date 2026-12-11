@@ -91,8 +91,9 @@ public class GenerateContentResponse
         if (Candidates is not { Length: > 0 }) return null;
         if (Candidates[0].Content?.Parts is not { Count: > 0 } parts) return null;
 
-        // A candidate can legitimately contain several text parts; join them.
-        var joined = string.Concat(parts.Where(p => p.Text is not null).Select(p => p.Text));
+        // A candidate can legitimately contain several text parts; join them. Thought summaries
+        // (IncludeThoughts) are not part of the answer, so skip them, as Google's SDKs do.
+        var joined = string.Concat(parts.Where(p => p.Text is not null && p.Thought != true).Select(p => p.Text));
         return string.IsNullOrEmpty(joined) ? null : joined;
     }
 

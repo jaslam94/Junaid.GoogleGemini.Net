@@ -67,7 +67,10 @@ namespace Junaid.GoogleGemini.Net.Services
             // Constrain the request to JSON and derive a schema from T (unless the caller set them).
             var structuredOptions = options?.Clone() ?? new GeminiRequestOptions();
             structuredOptions.ResponseMimeType ??= "application/json";
-            structuredOptions.ResponseSchema ??= JsonSchemaGenerator.Generate(typeof(T));
+            if (structuredOptions.ResponseJsonSchema is null)
+            {
+                structuredOptions.ResponseSchema ??= JsonSchemaGenerator.Generate(typeof(T));
+            }
 
             var response = await GenerateAsync(prompt, structuredOptions, cancellationToken);
             var json = response.GetTextOrThrow();

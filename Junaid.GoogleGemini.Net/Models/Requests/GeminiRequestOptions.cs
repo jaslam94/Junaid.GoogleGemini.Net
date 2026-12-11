@@ -62,6 +62,13 @@ namespace Junaid.GoogleGemini.Net.Models.Requests
         public JsonNode? ResponseSchema { get; set; }
 
         /// <summary>
+        /// A JSON Schema the JSON output must conform to. Set <see cref="ResponseMimeType"/> to
+        /// <c>application/json</c> with it. Setting it together with <see cref="ResponseSchema"/> throws
+        /// <see cref="InvalidOperationException"/>.
+        /// </summary>
+        public JsonNode? ResponseJsonSchema { get; set; }
+
+        /// <summary>
         /// Thinking/reasoning token budget (Gemini 2.5). <c>0</c> disables thinking where allowed;
         /// <c>-1</c> lets the model decide. Mutually exclusive with <see cref="ThinkingLevel"/>. Google's
         /// docs tell Gemini 3.6 and later users to use <see cref="ThinkingLevel"/> instead. In live tests
@@ -326,6 +333,7 @@ namespace Junaid.GoogleGemini.Net.Models.Requests
             SystemInstruction = SystemInstruction,
             ResponseMimeType = ResponseMimeType,
             ResponseSchema = ResponseSchema,
+            ResponseJsonSchema = ResponseJsonSchema,
             ThinkingBudget = ThinkingBudget,
             ThinkingLevel = ThinkingLevel,
             MediaResolution = MediaResolution,

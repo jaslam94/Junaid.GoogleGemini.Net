@@ -1202,6 +1202,31 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       Not verified: the embedding count failure was not seen live, because Google returned every
       embedding. The adapter still does not map tools, function calls or results, data or URI
       content, a response schema, reasoning options or embedding usage.
+- [x] Function calling and JSON Schema in the adapter (`6.13.0`, Extensions.AI `6.4.0`).
+      `GeminiChatClient` mapped text only and dropped everything else without an error.
+      Microsoft's `AIFunctionFactory` and agent loops could not work with it. It now sends
+      tools, function calls and results, images and files, response schemas and reasoning
+      options, and it throws for what it cannot send. `PLAN-extensions-ai-tools.md` has the design.
+
+      Probes on `gemini-3.8-flash` (runs 48770704219 and 48771018912) showed:
+      1. Of two parallel calls, only the first has a `thoughtSignature`. A call turn without it
+         returns HTTP 400. Call ids are optional.
+      2. In a stream, the signature of a text answer arrives on a last part with empty text.
+      3. `parametersJsonSchema` and `responseJsonSchema` accept the schemas that
+         `Microsoft.Extensions.AI` builds, with type arrays, `enum`, `default` and nested objects.
+      4. Google Search plus a function returns HTTP 400 without
+         `includeServerSideToolInvocations`. With it, the response also holds server tool parts.
+         The next turn works without them.
+      5. `gemini-3.8-flash` rejects `minimal` and `xhigh`. `gemini-4-hydrogen` rejects
+         `minimal` and accepts `xhigh`.
+
+      The core also changes `Text()` to skip thought parts, as Google's SDKs do.
+
+      Verified: the Release build has 0 warnings. The unit suite passes on `net10.0` (632) and
+      `net48` (544). Disabling the signature storage made 8 tests fail. 16 live adapter, embedding
+      and function calling tests passed on the paid key (run 48772431947).
+      Not verified: no live test sends a file URI or audio through the adapter, and Gemini 2.5
+      models were not tried with `Reasoning`.
 ---
 
 ## Success metrics
