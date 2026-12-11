@@ -377,7 +377,7 @@
 			baseline forward after each release; see RELEASE-RUNBOOK.md.
 		-->
 		<EnablePackageValidation>true</EnablePackageValidation>
-		<PackageValidationBaselineVersion>6.12.1</PackageValidationBaselineVersion>
+		<PackageValidationBaselineVersion>6.12.2</PackageValidationBaselineVersion>
 	</PropertyGroup>
 
 	<ItemGroup>

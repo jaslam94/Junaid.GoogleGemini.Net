@@ -1165,8 +1165,8 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       Not verified: no live call sent inline metadata of the new types. The polling tests use a fake
       handler and short intervals.
 - [x] Extensions.AI mapping (`6.12.2`, companion `6.3.2`): streaming metadata, instructions, JSON
-      response format, usage and response identity now reach the caller. Status: prepared on
-      `fix/extensions-ai-findings` on 2026-12-11, not released yet.
+      response format, usage and response identity now reach the caller. Status: released
+      2026-12-11 (PR #90, tag `v6.12.2`).
       1. Streaming. A chunk is no longer skipped because it has no text. Each update carries the
          finish reason when present, `ResponseId` and `ModelId`, and one `MessageId` is shared by the
          stream. Usage is emitted once, from the last usage seen, as `UsageContent`. A test runs
@@ -1197,8 +1197,11 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       Verified: the Release build has 0 warnings. The unit suite passes on `net10.0` (579) and
       `net48` (537). The core 6.12.2 package passes package validation against 6.12.1. Extensions.AI
       6.3.2 passes package validation against 6.3.1.
-      Not verified: no live call was made. The adapter still does not map tools, function calls or
-      results, data or URI content, a response schema, reasoning options or embedding usage.
+      Six live adapter tests passed on the paid key before the tag (run 48764679526). They cover
+      streaming metadata and the JSON response format.
+      Not verified: the embedding count failure was not seen live, because Google returned every
+      embedding. The adapter still does not map tools, function calls or results, data or URI
+      content, a response schema, reasoning options or embedding usage.
 ---
 
 ## Success metrics
