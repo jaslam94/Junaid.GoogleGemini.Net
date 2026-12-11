@@ -131,9 +131,11 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             /// <see cref="RecommendedImage"/> still points at the older model.
             /// </summary>
             public const string GeminiNanoBanana21 = "gemini-nano-banana-2.1";
-            /// <summary>Native image generation, the next Nano Banana model. Priced per token at the
-            /// same input rate as 2.1 and the same image output rate. Caching is not listed, so the
-            /// cached rate equals the input rate.</summary>
+            /// <summary>Native image generation, Nano Banana 3 (released December 8, 2026). Google's
+            /// deprecations page names it as the replacement for <see cref="Gemini31FlashImage"/>. Priced
+            /// per token at the same input rate as 2.1 and the same image output rate. Caching is not
+            /// listed, so the cached rate equals the input rate. This library has not tested the model
+            /// against the real API.</summary>
             public const string GeminiNanoBanana3 = "gemini-nano-banana-3";
             /// <summary>
             /// Highest-quality native image generation (Nano Banana Pro). GA (May 2026, unsuffixed
@@ -145,7 +147,8 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             /// High-efficiency native image generation (Nano Banana 2). GA (May 2026, unsuffixed
             /// name); the earlier "-preview"-suffixed model ID this constant used to hold was shut
             /// down June 25, 2026. Pass this value, not the old preview string. Google deprecated this
-            /// model on October 6, 2026 (no shutdown date yet) in favor of <see cref="GeminiNanoBanana21"/>.
+            /// model on October 6, 2026 (no shutdown date yet). Its deprecations page now names
+            /// <see cref="GeminiNanoBanana3"/> as the replacement.
             /// </summary>
             public const string Gemini31FlashImage = "gemini-3.1-flash-image";
             /// <summary>
@@ -191,6 +194,8 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             // shape. Do not pass this to GenerateAsync or any other generateContent-based method; use
             // ITranscriptionService instead. GA (August 26, 2026), live-verified request/response
             // shape, see PLAN-stt.md. Not listed in ContentGenerationModels for that reason.
+            // Google named gemini-transcribe-1 as the replacement on 2026-12-10, with no shutdown date.
+            // This library has not tested that model and has no price for it.
             public const string Gemini35Transcribe = "gemini-3.5-transcribe";
 
             // Older models. Since September 18, 2026 Google limits access to the 2.5 models to projects
@@ -280,7 +285,8 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             /// <c>GenerateContentResponse.FinishReason</c> when no image comes back. Pass
             /// <see cref="Gemini3ProImage"/> for higher quality, or <see cref="Gemini31FlashLiteImage"/>
             /// for the fastest and cheapest option. Change this default once Google sets a shutdown
-            /// date for the old model.
+            /// date for the old model. Google's deprecations page now names <see cref="GeminiNanoBanana3"/>
+            /// as the replacement. We have not tested that model.
             /// </summary>
             public static string RecommendedImage => Gemini31FlashImage;
 
@@ -293,8 +299,9 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             public static string RecommendedTts => Gemini38FlashLiteTts;
 
             /// <summary>
-            /// The recommended model for speech-to-text (only one option exists today, see
-            /// <see cref="Gemini35Transcribe"/>). Called through the Interactions API, not
+            /// The recommended model for speech-to-text, <see cref="Gemini35Transcribe"/>. Google named
+            /// <c>gemini-transcribe-1</c> as its replacement on December 10, 2026. This library has not
+            /// tested that model. Called through the Interactions API, not
             /// <c>generateContent</c>; use <see cref="Junaid.GoogleGemini.Net.Services.Interfaces.ITranscriptionService"/>.
             /// </summary>
             public static string RecommendedTranscription => Gemini35Transcribe;

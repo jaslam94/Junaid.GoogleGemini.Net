@@ -9,6 +9,10 @@ This document is the living plan. Each phase can ship on its own. We plan, revie
 phase at a time. Every architectural decision below includes the reason for it, so the document
 also works as a reference for how to build a good .NET library.
 
+Phases 0 to 3 are the original plan from the start of v6. They are done, and they keep their
+original wording and checkboxes. For what shipped after them, read Phase 4. Today the core package
+builds `net8.0`, `net10.0` and `netstandard2.0`. `Extensions.AI` builds `net8.0` and `net10.0`.
+
 ---
 
 ## Guiding principles
@@ -73,7 +77,7 @@ also works as a reference for how to build a good .NET library.
     It depends on `Microsoft.Extensions.AI.Abstractions`.
   - Why: this keeps optional and heavy dependencies out of the core. It also follows the convention
     that every competitor follows.
-- Multi-target `net8.0;net9.0;netstandard2.0`.
+- Multi-target `net8.0;net10.0;netstandard2.0`. Release 6.11.0 replaced `net9.0` with `net10.0`.
   - Why: `netstandard2.0` reaches .NET Framework, Unity, and older runtimes. The official SDK has
     that reach, and we did not.
 

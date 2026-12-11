@@ -217,9 +217,9 @@ tokens. The `gemini-3.1-pro-preview-customtools` variant has the same tier. The 
 tier from the response's actual `PromptTokenCount` plus `ToolUsePromptTokenCount`. For the pre-flight
 estimate, it uses the exact counted input tokens. It never uses a guess of that count.
 
-The tier for `gemini-2.5-pro` ends on December 1, 2026. Google routes that model to
-`gemini-3.8-flash` from that day and bills it at that model's rates, and `gemini-3.8-flash` has no
-high-volume tier. The built-in table switches at 08:00 UTC on that day, which is midnight Pacific
+The built-in table drops the `gemini-2.5-pro` tier on December 1, 2026. Google announced that it
+routes that model to `gemini-3.8-flash` from that day and bills it at that model's rates, and
+`gemini-3.8-flash` has no high-volume tier. The built-in table switches at 08:00 UTC on that day, which is midnight Pacific
 time. The change lowers the price, so the later time never undercounts a budget.
 
 The table also covers these models (pricing page, 2026-12-10). Prices are per million tokens:
@@ -305,7 +305,8 @@ Cost governance covers every call that returns `GenerateContentResponse` with `U
 means text generation, vision, chat, image generation, and their streaming counterparts. This
 release does not cover:
 
-- Embeddings. `EmbedContentResponse` has no usage or token field today.
+- Embeddings. Google's API defines a usage field on embedding responses. The library does not read
+  it yet, so it records no spend for embedding calls.
 - The Files API and context-caching management calls (creating and deleting cached content). The
   library covers only the generation calls that reference a `CachedContent`, because they still
   return `GenerateContentResponse`.

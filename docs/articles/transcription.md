@@ -4,6 +4,12 @@ Gemini's dedicated transcription model, `gemini-3.5-transcribe`, turns spoken au
 adds speaker diarization, word-level timestamps, and custom vocabulary biasing on top of a plain
 transcript.
 
+> **New model.** Google released `gemini-transcribe-1` on December 10, 2026. Its deprecations page
+> names it as the replacement for `gemini-3.5-transcribe`, and names `gemini-transcribe-live-1` for the
+> live model. Google has set no shutdown date for either old model. The library still uses
+> `gemini-3.5-transcribe` by default. We have not tested the new model, and the library has no price
+> for it, so cost governance records no spend for it.
+
 Unlike every other feature in this library, this model is not called through `generateContent`.
 It lives behind a different endpoint, the Interactions API. `ITranscriptionService` wraps that for
 you, so you never build the request shape by hand.
@@ -29,8 +35,8 @@ Console.WriteLine(interaction.GetTextOrThrow());
 
 ```csharp
 string text = interaction.Text();                 // "" if none, never throws
-bool found = interaction.TryGetText(out var text); // false + null when there is none
-string text = interaction.GetTextOrThrow();        // throws GeminiContentException if none
+bool found = interaction.TryGetText(out var maybeText); // false + null when there is none
+string guaranteed = interaction.GetTextOrThrow();  // throws GeminiContentException if none
 ```
 
 ## Large files

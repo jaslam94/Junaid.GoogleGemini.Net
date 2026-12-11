@@ -8,14 +8,12 @@ the current major version. We do not backport them to older ones.
 
 | Package | Supported |
 |---|---|
-| `Junaid.GoogleGemini.Net` >= 6.4.1 | Yes |
-| `Junaid.GoogleGemini.Net` < 6.4.1 | No, upgrade |
-| `Junaid.GoogleGemini.Net.Extensions.AI` >= 6.2.0 | Yes |
-| `Junaid.GoogleGemini.Net.Extensions.AI` < 6.2.0 | No, upgrade |
-| 5.x (pre-modernization) | No |
+| `Junaid.GoogleGemini.Net`, latest release | Yes |
+| `Junaid.GoogleGemini.Net.Extensions.AI`, latest release | Yes |
+| Any older release, including 5.x | No, upgrade |
 
-If you are on an older 6.x release, check the [changelog](ROADMAP.md) before you upgrade. v6 has
-breaking changes.
+Check the [changelog](ROADMAP.md) before you upgrade. If you are on 5.x, also read the
+[migration guide](docs/articles/migration-v5-to-v6.md), because v6 has breaking changes.
 
 ## Reporting a Vulnerability
 

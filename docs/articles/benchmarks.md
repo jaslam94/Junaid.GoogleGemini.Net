@@ -96,7 +96,8 @@ network or disk I/O is involved, so the benchmarks measure only this library's o
 
 All three send the same prompt. The fake handler always returns the same response shape (one
 candidate, 12 prompt tokens, 28 candidate tokens), so the comparison is fair. The runs use
-`[MemoryDiagnoser]` on .NET 9 in the Release configuration.
+`[MemoryDiagnoser]` in the Release configuration. The numbers above came from .NET 9 runs. The
+benchmark project now targets `net10.0`, and we have not run it again.
 
 To reproduce:
 
