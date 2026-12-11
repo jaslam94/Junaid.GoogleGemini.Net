@@ -194,6 +194,8 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             // shape. Do not pass this to GenerateAsync or any other generateContent-based method; use
             // ITranscriptionService instead. GA (August 26, 2026), live-verified request/response
             // shape, see PLAN-stt.md. Not listed in ContentGenerationModels for that reason.
+            // Google named gemini-transcribe-1 as the replacement on 2026-12-10, with no shutdown date.
+            // This library has not tested that model and has no price for it.
             public const string Gemini35Transcribe = "gemini-3.5-transcribe";
 
             // Older models. Since September 18, 2026 Google limits access to the 2.5 models to projects
@@ -297,8 +299,9 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             public static string RecommendedTts => Gemini38FlashLiteTts;
 
             /// <summary>
-            /// The recommended model for speech-to-text (only one option exists today, see
-            /// <see cref="Gemini35Transcribe"/>). Called through the Interactions API, not
+            /// The recommended model for speech-to-text, <see cref="Gemini35Transcribe"/>. Google named
+            /// <c>gemini-transcribe-1</c> as its replacement on December 10, 2026. This library has not
+            /// tested that model. Called through the Interactions API, not
             /// <c>generateContent</c>; use <see cref="Junaid.GoogleGemini.Net.Services.Interfaces.ITranscriptionService"/>.
             /// </summary>
             public static string RecommendedTranscription => Gemini35Transcribe;
