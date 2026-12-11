@@ -18,22 +18,22 @@ public class TranscriptionOptions
     public IReadOnlyList<string>? LanguageCodes { get; set; }
 
     /// <summary>
-    /// Domain-specific terms to bias recognition toward. Confirmed live: the API rejects this
-    /// (HTTP 400, "custom_vocabulary is incompatible with diarization") when combined with
-    /// <see cref="DiarizationMode"/> or <see cref="TimestampGranularities"/>. This is validated
-    /// client-side in the constructors that use this type, before any network call.
+    /// Domain-specific terms to bias recognition toward. It is a bias, so the model can still use
+    /// another spelling. It works together with <see cref="DiarizationMode"/> and
+    /// <see cref="TimestampGranularities"/> (live-verified 2026-12-11, run 48796416830). Google
+    /// rejected that combination before.
     /// </summary>
     public IReadOnlyList<string>? CustomVocabulary { get; set; }
 
     /// <summary>
     /// Set to <c>"speaker"</c> for per-word speaker labels (see <see cref="GoogleApi.InteractionAnnotation.Speaker"/>).
-    /// Confirmed incompatible with <see cref="CustomVocabulary"/>. Plain <c>string</c>, not an enum,
-    /// matching this library's existing approach to API string values that Google can add to without
-    /// a library update (see <c>GeminiConstants.Models</c>' own doc comment).
+    /// Plain <c>string</c>, not an enum, matching this library's existing approach to API string
+    /// values that Google can add to without a library update (see <c>GeminiConstants.Models</c>'
+    /// own doc comment).
     /// </summary>
     public string? DiarizationMode { get; set; }
 
-    /// <summary>e.g. <c>["word"]</c>. Confirmed incompatible with <see cref="CustomVocabulary"/>.</summary>
+    /// <summary>e.g. <c>["word"]</c>.</summary>
     public IReadOnlyList<string>? TimestampGranularities { get; set; }
 
     /// <summary>
@@ -58,20 +58,11 @@ public class TranscriptionOptions
     public string? SourceText { get; set; }
 
     /// <summary>
-    /// Throws <see cref="ArgumentException"/> if <see cref="CustomVocabulary"/> is set together with
-    /// <see cref="DiarizationMode"/> or <see cref="TimestampGranularities"/>: this is a real,
-    /// live-confirmed HTTP 400 from the API (see <c>PLAN-stt.md</c> §3.4), so it is caught here
-    /// instead of on a wasted network round-trip.
+    /// Does nothing. Before 6.13.1 it threw for <see cref="CustomVocabulary"/> with
+    /// <see cref="DiarizationMode"/> or <see cref="TimestampGranularities"/>. Google now accepts that
+    /// combination. The method stays so that code which calls it still works.
     /// </summary>
     public void Validate()
     {
-        if (CustomVocabulary is { Count: > 0 } &&
-            (DiarizationMode is not null || TimestampGranularities is { Count: > 0 }))
-        {
-            throw new ArgumentException(
-                $"{nameof(CustomVocabulary)} cannot be combined with {nameof(DiarizationMode)} or " +
-                $"{nameof(TimestampGranularities)}. The Gemini API rejects this combination " +
-                "(confirmed: \"custom_vocabulary is incompatible with diarization.\"). Use one or the other.");
-        }
     }
 }

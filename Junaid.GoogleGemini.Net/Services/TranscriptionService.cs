@@ -114,7 +114,6 @@ public class TranscriptionService : ITranscriptionService
     private static InteractionRequest BuildRequest(InteractionInput input, TranscriptionOptions? options)
     {
         options ??= new TranscriptionOptions();
-        options.Validate();
         ValidationUtilities.ValidateModelName(options.Model);
 
         TranscriptionConfig? transcriptionConfig = null;

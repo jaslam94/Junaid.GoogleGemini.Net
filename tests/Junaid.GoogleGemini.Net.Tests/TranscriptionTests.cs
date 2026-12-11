@@ -124,12 +124,12 @@ public class TranscriptionTests
         Assert.Contains("\"timestamp_granularities\":[\"word\"]", body);
     }
 
-    // PLAN-stt.md §3.4: real, confirmed HTTP 400 ("custom_vocabulary is incompatible with
-    // diarization") when these are combined. Caught client-side, before any network call.
+    // Google rejected this combination until December 2026. The library must send it now (#93).
     [Theory]
     [InlineData("speaker", null)]
     [InlineData(null, "word")]
-    public async Task TranscribeAsync_CustomVocabularyWithDiarizationOrTimestamps_ThrowsWithoutNetworkCall(
+    [InlineData("speaker", "word")]
+    public async Task TranscribeAsync_CustomVocabularyWithDiarizationOrTimestamps_SendsBoth(
         string? diarizationMode, string? timestampGranularity)
     {
         var handler = FakeHttpMessageHandler.RespondWith(HttpStatusCode.OK, "{}");
@@ -142,15 +142,26 @@ public class TranscriptionTests
             TimestampGranularities = timestampGranularity is null ? null : [timestampGranularity],
         };
 
-        await Assert.ThrowsAsync<ArgumentException>(() => service.TranscribeAsync([1], "audio/wav", options));
-        Assert.Empty(handler.Requests);
+        await service.TranscribeAsync([1], "audio/wav", options);
+
+        var body = handler.RequestBodies[0]!;
+        Assert.Contains("\"custom_vocabulary\":[\"Gemini\"]", body);
+        Assert.Equal(diarizationMode is not null, body.Contains("\"diarization_mode\":\"speaker\""));
+        Assert.Equal(timestampGranularity is not null, body.Contains("\"timestamp_granularities\":[\"word\"]"));
     }
 
+    // Validate() is public. It stays, and it accepts the combination that it used to reject.
     [Fact]
-    public void TranscriptionOptions_CustomVocabularyAlone_DoesNotThrow()
+    public void TranscriptionOptions_Validate_DoesNotThrow()
     {
-        var options = new TranscriptionOptions { CustomVocabulary = ["Gemini"] };
-        options.Validate(); // Should not throw.
+        var options = new TranscriptionOptions
+        {
+            CustomVocabulary = ["Gemini"],
+            DiarizationMode = "speaker",
+            TimestampGranularities = ["word"],
+        };
+
+        options.Validate();
     }
 
     // PLAN-stt.md §3.4: the Interactions API's error body has a STRING `code` (e.g.
@@ -160,14 +171,14 @@ public class TranscriptionTests
     [Fact]
     public async Task TranscribeAsync_ApiError_SurfacesRealMessageAndCode_NotASerializationException()
     {
-        const string errorJson = """{"error":{"message":"custom_vocabulary is incompatible with diarization.","code":"invalid_request"}}""";
+        const string errorJson = """{"error":{"message":"Unknown parameter 'unknown_field' at 'generation_config.transcription_config'.","code":"invalid_request"}}""";
         var handler = FakeHttpMessageHandler.RespondWith(HttpStatusCode.BadRequest, errorJson);
         var service = CreateService(handler);
 
         var ex = await Assert.ThrowsAsync<GeminiApiException>(
             () => service.TranscribeAsync([1], "audio/wav"));
 
-        Assert.Equal("custom_vocabulary is incompatible with diarization.", ex.Message);
+        Assert.Equal("Unknown parameter 'unknown_field' at 'generation_config.transcription_config'.", ex.Message);
         Assert.Equal("invalid_request", ex.InteractionErrorCode);
         Assert.Equal(HttpStatusCode.BadRequest, ex.StatusCode);
     }

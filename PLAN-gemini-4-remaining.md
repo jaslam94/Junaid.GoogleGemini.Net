@@ -292,7 +292,8 @@ Shapes from Google's transcribe guide. They are not yet verified against our `Tr
   "timestamp_granularities": ["word"]}`. The library today sends `diarization_mode` beside `mode`,
   not inside it. Check this against the real API before you change anything.
 - Smart mode cannot combine with `timestamp_granularities` or `diarization_mode`. `custom_vocabulary`
-  cannot combine with diarization or word timestamps (the library already guards this).
+  cannot combine with diarization or word timestamps (the library already guards this). Update,
+  2026-12-11: Google now accepts it, and `6.13.1` removed the guard.
 
 Steps:
 

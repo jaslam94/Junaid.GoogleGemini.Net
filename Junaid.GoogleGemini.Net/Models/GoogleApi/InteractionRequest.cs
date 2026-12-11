@@ -60,9 +60,8 @@ public class InteractionGenerationConfig
 
 /// <summary>
 /// Transcription options, live-verified field by field against the real API (see <c>PLAN-stt.md</c>
-/// §3.2/§3.5). <see cref="CustomVocabulary"/> is confirmed rejected by the API (HTTP 400) when
-/// combined with <see cref="DiarizationMode"/> or <see cref="TimestampGranularities"/>; see
-/// <see cref="Requests.TranscriptionOptions"/>, which validates this client-side before the call.
+/// §3.2/§3.5). <see cref="CustomVocabulary"/> works together with <see cref="DiarizationMode"/> and
+/// <see cref="TimestampGranularities"/> (live-verified 2026-12-11).
 /// </summary>
 public class TranscriptionConfig
 {
@@ -71,8 +70,7 @@ public class TranscriptionConfig
     [JsonPropertyName("language_codes")]
     public List<string>? LanguageCodes { get; set; }
 
-    /// <summary>Domain-specific terms to bias recognition toward. Confirmed incompatible with
-    /// <see cref="DiarizationMode"/>/<see cref="TimestampGranularities"/> (real HTTP 400).</summary>
+    /// <summary>Domain-specific terms to bias recognition toward.</summary>
     [JsonPropertyName("custom_vocabulary")]
     public List<string>? CustomVocabulary { get; set; }
 
