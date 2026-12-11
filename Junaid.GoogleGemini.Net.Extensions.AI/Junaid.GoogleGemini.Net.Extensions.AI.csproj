@@ -11,8 +11,22 @@
 		<Description>Microsoft.Extensions.AI adapters (IChatClient, IEmbeddingGenerator) for Junaid.GoogleGemini.Net. Use Google Gemini anywhere the .NET AI abstractions are consumed. Claude (Anthropic) wrote it from start to finish. See the README.</Description>
 		<PackageTags>GoogleGemini;Gemini;Microsoft.Extensions.AI;IChatClient;AI;LLM;dotnet</PackageTags>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
-		<Version>6.3.1</Version>
+		<Version>6.3.2</Version>
 		<PackageReleaseNotes>
+			6.3.2: improves chat mapping.
+			(1) Streaming keeps the closing chunk. It sets FinishReason, one UsageContent from the last
+			usage, a shared MessageId, ResponseId and ModelId. Before, a chunk with no text was skipped,
+			so finish reason and usage were lost.
+			(2) ChatOptions.Instructions is added to the system instruction, with the system messages.
+			(3) ResponseFormat = ChatResponseFormat.Json sets responseMimeType application/json. A
+			response schema is not mapped.
+			(4) Usage sets OutputTokenCount to candidates plus thoughts, and sets ReasoningTokenCount
+			and CachedInputTokenCount.
+			(5) ModelId uses the response's modelVersion, or the requested model when it is missing.
+			ResponseId is set.
+			(6) An embedding batch result throws when its count differs from the input count.
+			The adapter still does not send tools, function calls or results, data or URI content, a
+			response schema or reasoning options. It drops them without an error. Seed is cut to 32 bits.
 			6.3.1: pins System.Text.Json 10.0.16 to clear advisory GHSA-jhxf-6qff-p2jg. No
 			functional changes to the adapters.
 			6.3.0: version bump to track the core package. Targets net8.0 and net10.0; the net9.0

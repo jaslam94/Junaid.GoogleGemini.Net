@@ -38,7 +38,8 @@ public sealed class GeminiChatClient : IChatClient
         var assistant = new ChatMessage(ChatRole.Assistant, response.Text());
         return new ChatResponse(assistant)
         {
-            ModelId = options?.ModelId ?? _defaultModel,
+            ModelId = response.ModelVersion ?? options?.ModelId ?? _defaultModel,
+            ResponseId = response.ResponseId,
             FinishReason = MapFinishReason(response.FinishReason),
             Usage = MapUsage(response.Usage),
             RawRepresentation = response,
@@ -53,19 +54,46 @@ public sealed class GeminiChatClient : IChatClient
     {
         var (history, systemInstruction) = MapMessages(messages);
         var requestOptions = MapOptions(options, systemInstruction);
+        var messageId = Guid.NewGuid().ToString("N");
+        UsageMetadata? lastUsage = null;
+        string? lastModelId = null;
+        string? lastResponseId = null;
+        ChatFinishReason? lastFinishReason = null;
 
         await foreach (var chunk in _service.StreamChatAsync(history, requestOptions, cancellationToken))
         {
+            var modelId = chunk.ModelVersion ?? options?.ModelId ?? _defaultModel;
+            lastModelId = modelId;
+            lastResponseId = chunk.ResponseId ?? lastResponseId;
+            lastUsage = chunk.Usage ?? lastUsage;
+            var finishReason = MapFinishReason(chunk.FinishReason);
+            lastFinishReason = finishReason ?? lastFinishReason;
+
+            var contents = new List<AIContent>();
             var text = chunk.Text();
-            if (string.IsNullOrEmpty(text))
+            if (!string.IsNullOrEmpty(text))
             {
-                continue;
+                contents.Add(new TextContent(text));
             }
 
-            yield return new ChatResponseUpdate(ChatRole.Assistant, text)
+            yield return new ChatResponseUpdate(ChatRole.Assistant, contents)
             {
-                ModelId = options?.ModelId ?? _defaultModel,
+                MessageId = messageId,
+                ModelId = modelId,
+                ResponseId = chunk.ResponseId ?? lastResponseId,
+                FinishReason = finishReason,
                 RawRepresentation = chunk,
+            };
+        }
+
+        if (lastUsage is not null && MapUsage(lastUsage) is { } usage)
+        {
+            yield return new ChatResponseUpdate(ChatRole.Assistant, new List<AIContent> { new UsageContent(usage) })
+            {
+                MessageId = messageId,
+                ModelId = lastModelId,
+                ResponseId = lastResponseId,
+                FinishReason = lastFinishReason,
             };
         }
     }
@@ -113,10 +141,18 @@ public sealed class GeminiChatClient : IChatClient
 
     private GeminiRequestOptions MapOptions(ChatOptions? options, string? systemInstruction)
     {
+        var system = systemInstruction;
+        if (!string.IsNullOrWhiteSpace(options?.Instructions))
+        {
+            system = string.IsNullOrWhiteSpace(system)
+                ? options.Instructions
+                : system + "\n" + options.Instructions;
+        }
+
         var result = new GeminiRequestOptions
         {
             Model = options?.ModelId ?? _defaultModel,
-            SystemInstruction = systemInstruction,
+            SystemInstruction = system,
         };
 
         if (options is null)
@@ -135,6 +171,10 @@ public sealed class GeminiChatClient : IChatClient
         if (options.Seed is { } seed)
         {
             result.Seed = unchecked((int)seed);
+        }
+        if (options.ResponseFormat == ChatResponseFormat.Json)
+        {
+            result.ResponseMimeType = "application/json";
         }
 
         return result;
@@ -158,8 +198,10 @@ public sealed class GeminiChatClient : IChatClient
         return new UsageDetails
         {
             InputTokenCount = usage.PromptTokenCount,
-            OutputTokenCount = usage.CandidatesTokenCount,
+            OutputTokenCount = usage.CandidatesTokenCount + usage.ThoughtsTokenCount,
             TotalTokenCount = usage.TotalTokenCount,
+            ReasoningTokenCount = usage.ThoughtsTokenCount,
+            CachedInputTokenCount = usage.CachedContentTokenCount,
         };
     }
 }

@@ -52,3 +52,24 @@ public class Indexer(IEmbeddingGenerator<string, Embedding<float>> embeddings)
 
 System messages, `ChatOptions` (model, temperature, max tokens, stop sequences, seed), finish reasons,
 and token usage are mapped across automatically.
+
+## What the adapter maps
+
+- Messages: user and assistant text. System messages become the system instruction.
+  `ChatOptions.Instructions` is appended to that system instruction.
+- Request options: model, temperature, topP, topK, max output tokens, stop sequences, seed,
+  and `ResponseFormat = ChatResponseFormat.Json`, which becomes `responseMimeType`
+  `application/json`.
+- Responses: text, finish reason, usage, ModelId and ResponseId. Usage reports input tokens,
+  output tokens (candidates plus thoughts), reasoning tokens and cached input tokens. ModelId comes
+  from the response's `modelVersion`, or from the requested model when that is missing.
+- Streaming: text chunks, finish reason, one `UsageContent` from the last usage seen, a shared
+  `MessageId`, ResponseId and ModelId.
+
+Seed is cut to 32 bits. A value outside the `int` range keeps only its low 32 bits.
+
+## Not mapped yet
+
+The adapter does not send tools, function calls or function results, data or URI content, a
+response schema, or reasoning options. It drops them without an error. A JSON schema response
+format is not mapped. Only `ChatResponseFormat.Json` sets `application/json`.

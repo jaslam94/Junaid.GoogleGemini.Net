@@ -206,6 +206,35 @@ public class EmbeddingTests
         Assert.DoesNotContain(logger.Messages, m => m.Level == LogLevel.Warning);
     }
 
+    [Fact]
+    public async Task BatchEmbedContentAsync_Texts_FewerEmbeddingsThanInputs_Throws()
+    {
+        var handler = FakeHttpMessageHandler.RespondWith(HttpStatusCode.OK, FakeBatchEmbeddingJson(50));
+        var service = CreateService(handler);
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.BatchEmbedContentAsync("gemini-embedding-2", new[] { "first", "second" }));
+
+        Assert.Contains("Expected 2 embeddings but got 1", ex.Message);
+    }
+
+    [Fact]
+    public async Task BatchEmbedContentAsync_Inputs_FewerEmbeddingsThanInputs_Throws()
+    {
+        var handler = FakeHttpMessageHandler.RespondWith(HttpStatusCode.OK, FakeBatchEmbeddingJson(50));
+        var service = CreateService(handler);
+        var inputs = new[]
+        {
+            new EmbeddingInput { Text = "first" },
+            new EmbeddingInput { Text = "second" },
+        };
+
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(
+            () => service.BatchEmbedContentAsync("gemini-embedding-2", inputs));
+
+        Assert.Contains("Expected 2 embeddings but got 1", ex.Message);
+    }
+
     // EmbeddingService.ValidateEmbeddingResponse rejects anything under 50 dimensions as "unexpectedly
     // low" (a real, pre-existing sanity check, not something these tests should route around), so
     // every fake response here needs at least 50 values, not a handful of representative ones.

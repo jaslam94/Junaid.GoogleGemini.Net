@@ -56,7 +56,14 @@ public sealed class GeminiEmbeddingGenerator : IEmbeddingGenerator<string, Embed
         }
 
         var batch = await _service.BatchEmbedContentAsync(model, inputs.ToArray(), embeddingOptions, cancellationToken);
-        foreach (var embedding in batch.Embeddings ?? [])
+        var embeddings = batch.Embeddings ?? [];
+        if (embeddings.Length != inputs.Count)
+        {
+            throw new InvalidOperationException(
+                $"The embedding service returned {embeddings.Length} embeddings for {inputs.Count} inputs.");
+        }
+
+        foreach (var embedding in embeddings)
         {
             results.Add(ToEmbedding(embedding, model));
         }
