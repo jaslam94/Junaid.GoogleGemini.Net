@@ -6,7 +6,8 @@ verified it again against a fresh billing-enabled key (all 5 live tests plus the
 suite). We also evaluated a newer "Interactions API" surface that Google now documents alongside
 `generateContent`, and deliberately deferred it. See §9.
 
-Update, October 2026: Google shuts down all three models this plan covers on 2026-11-17. The
+Update, October 2026: Google shuts down all three models this plan covers on 2026-11-17. Google
+later moved that date to 2026-12-18. The
 replacement models change the request shape. `PLAN-tts-3-8.md` records what we found and what
 `6.8.0` changed. Read it before you rely on §2 below.
 

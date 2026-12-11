@@ -35,8 +35,12 @@ Each `GeneratedImage` is just `MimeType` (for example `"image/png"`) and already
 one. That is still `gemini-3.1-flash-image`. Google deprecated it on October 6, 2026 and has not set a
 shutdown date.
 
-Google's replacement is Nano Banana 2.1 (`gemini-nano-banana-2.1`, GA October 6, 2026). Pass it
-explicitly with `Model = GeminiConstants.Models.GeminiNanoBanana21`. It charges half the
+Google released Nano Banana 3 (`gemini-nano-banana-3`) on December 8, 2026. Its deprecations page now
+names that model as the replacement. Pass it with `Model = GeminiConstants.Models.GeminiNanoBanana3`.
+The library prices it, but we have not tested it against the real API.
+
+Nano Banana 2.1 (`gemini-nano-banana-2.1`, GA October 6, 2026) was the first replacement that Google
+named. Pass it with `Model = GeminiConstants.Models.GeminiNanoBanana21`. It charges half the
 image-output rate of the old model ($30 against $60 per 1M tokens) but three times the input rate
 ($1.50 against $0.50). It has no free tier.
 

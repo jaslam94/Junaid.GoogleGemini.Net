@@ -1,6 +1,6 @@
 # Junaid.GoogleGemini.Net
 
-![.NET](https://img.shields.io/badge/.NET-8.0%20%7C%209.0-purple.svg)
+![.NET](https://img.shields.io/badge/.NET-8.0%20%7C%2010.0%20%7C%20netstandard2.0-purple.svg)
 ![NuGet](https://img.shields.io/nuget/v/Junaid.GoogleGemini.Net.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
 
@@ -161,9 +161,9 @@ Convenience presets: `GeminiRequestOptions.Creative()`, `.Factual()`, `.Code()`,
 >   returned HTTP 400 for all four in our live tests (2026-12-06). Gemini 4
 >   uses implicit caching for prompts of 4,096 tokens or more.
 > - **Sampling fields.** The models ignore `temperature`, `topP` and `topK`.
-> - **Price change.** Carbon and Argon cost twice as much from 1 December 2026. The cost governor
->   switches rates at 00:00 UTC on that day. Neon has one flat rate and does not change. See
->   [cost governance](docs/articles/cost-governance.md).
+> - **Price change.** Carbon and Argon have cost twice as much since 1 December 2026. The cost
+>   governor uses the new rates from 00:00 UTC on that day. Neon has one flat rate and did not
+>   change. See [cost governance](docs/articles/cost-governance.md).
 > - **The default model stays `gemini-3.8-flash`.** Google now recommends Hydrogen. But Hydrogen thinks
 >   at `high` by default, so one call can use more tokens. It also costs twice as much per input and
 >   output token until 1 January 2027. The default will change only after someone measures the same prompts on both
@@ -189,10 +189,10 @@ foreach (var image in response.Images())
 ```
 
 Defaults to the efficient flash image model; pass `Model = GeminiConstants.Models.Gemini3ProImage` for
-higher quality, or `ImageAspectRatio`/`ImageSize` (Gemini 3+ image models) for finer control. Google's
-newer Nano Banana 2.1 is available as `GeminiConstants.Models.GeminiNanoBanana21`. It is not the
-default yet, because it sometimes returns no image for simple prompts. Nano Banana 3 is available as
-`GeminiConstants.Models.GeminiNanoBanana3`. See
+higher quality, or `ImageAspectRatio`/`ImageSize` (Gemini 3+ image models) for finer control. Google
+now names Nano Banana 3 as the replacement for the default model. It is available as
+`GeminiConstants.Models.GeminiNanoBanana3`, and we have not tested it live. Nano Banana 2.1 is
+`GeminiConstants.Models.GeminiNanoBanana21`. It sometimes returns no image for simple prompts. See
 [docs/articles/image-generation.md](docs/articles/image-generation.md).
 
 ### Text-to-speech
@@ -277,6 +277,9 @@ var models = await modelInfo.ListModelsAsync();
 ## Microsoft.Extensions.AI integration
 
 Use Gemini anywhere the .NET AI abstractions are consumed (Semantic Kernel, agent frameworks, middleware):
+
+The adapter covers text chat and embeddings. It does not send tools, function calls or non-text
+content yet. See the [adapter guide](docs/articles/extensions-ai.md).
 
 ```csharp
 builder.Services.AddGemini(builder.Configuration.GetSection("Gemini"));

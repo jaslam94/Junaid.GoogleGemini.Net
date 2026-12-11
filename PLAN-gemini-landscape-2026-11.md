@@ -1,5 +1,8 @@
 # Gemini landscape report and next steps (15 November 2026, second pass)
 
+Status, 2026-12-11: this is a dated report and is now history. Releases 6.8.1 to 6.12.1 shipped
+after it. See [ROADMAP.md](ROADMAP.md).
+
 This file records what changed in the Gemini world since the 6.4.1 audit (15 August 2026). It also
 says where the library stands today and what to do next.
 

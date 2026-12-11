@@ -1,7 +1,7 @@
 # Release runbook
 
 > This runbook is for the maintainer who cuts a release. It is not customer-facing. For the
-> customer-facing notes, see `PackageReleaseNotes` in `Junaid.GoogleGemini.Net/RELEASE.md`.
+> customer-facing notes, see `<PackageReleaseNotes>` in each project file.
 
 This file exists because of `v6.4.2`. Its first tag push looked fine by every visible signal. CI
 was green. But it actually published nothing. NuGet Trusted Publishing's login step reported

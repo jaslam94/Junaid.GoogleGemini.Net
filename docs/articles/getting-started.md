@@ -72,5 +72,7 @@ All failures derive from `GeminiException`:
 | `GeminiTimeoutException` | the request timed out |
 | `GeminiSerializationException` | a payload couldn't be (de)serialized |
 | `GeminiContentException` | `GetTextOrThrow()` found no usable text |
+| `GeminiBudgetExceededException` | the daily budget was already reached |
+| `GeminiRequestCostExceededException` | one call's estimated cost passed the per-request limit |
 
 Next: [Structured output](structured-output.md).

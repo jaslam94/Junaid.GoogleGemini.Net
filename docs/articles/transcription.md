@@ -29,8 +29,8 @@ Console.WriteLine(interaction.GetTextOrThrow());
 
 ```csharp
 string text = interaction.Text();                 // "" if none, never throws
-bool found = interaction.TryGetText(out var text); // false + null when there is none
-string text = interaction.GetTextOrThrow();        // throws GeminiContentException if none
+bool found = interaction.TryGetText(out var maybeText); // false + null when there is none
+string guaranteed = interaction.GetTextOrThrow();  // throws GeminiContentException if none
 ```
 
 ## Large files
