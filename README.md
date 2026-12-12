@@ -6,7 +6,7 @@
 
 A .NET client for the [Google Gemini API](https://ai.google.dev/). It has built-in resilience, OpenTelemetry support, and dependency injection, and it fits naturally into ASP.NET Core.
 
-> Claude (Anthropic) wrote the v5 to v6 modernization from start to finish. See [AI-assisted development](#ai-assisted-development).
+> AI agents build this library: Claude Code, OpenCode and, for v5, GitHub Copilot. See [AI-assisted development](#ai-assisted-development).
 
 It covers the current Gemini API: structured output, system instructions, thinking, grounding, the Files API, and context caching. It also handles the work around the API call:
 
@@ -390,12 +390,17 @@ Auth, retries, rate limiting, cost governance, and telemetry add work to each ca
 
 ## AI-assisted development
 
-AI develops much of this library, and we want to say so plainly. Claude ([Anthropic's coding agent](https://www.anthropic.com/claude)) carried out the v5 to v6 modernization from start to finish, under the maintainer's direction. That includes the architecture, code, tests, documentation, and this README.
+AI agents build much of this library, and we want to say so plainly. They write the code, the tests and the documentation, including this README. The maintainer directs the work.
+
+- [Claude Code](https://claude.com/claude-code) (Anthropic) carried out the v5 to v6 modernization and most of the work since.
+- [OpenCode](https://opencode.ai) also writes code for the library.
+- [GitHub Copilot](https://github.com/features/copilot) helped build v5.
 
 What that means for you:
 
-- An automated test suite and CI run on every commit. The public API is documented and follows [semantic versioning](https://semver.org/).
-- 6.0 is stable and was validated live against the Gemini API. Existing 5.x users get it as the default install. As with any dependency, pin a version you have tested for your own use case.
+- CI builds and tests every pull request. The public API is documented and follows [semantic versioning](https://semver.org/).
+- Live tests call the real Gemini API from GitHub Actions. A smoke run happens every week, and a full run happens before each release.
+- As with any dependency, pin a version you have tested for your own use case.
 - If you spot something wrong, please [open an issue](https://github.com/jaslam94/Junaid.GoogleGemini.Net/issues).
 
 ## Contributing & support
