@@ -2,6 +2,8 @@
 
 A .NET client for the [Google Gemini API](https://ai.google.dev/). It has built-in resilience, OpenTelemetry support, and dependency injection, and it fits naturally into ASP.NET Core.
 
+AI agents (Claude Code and OpenCode) build this library. See [AI-assisted development](https://github.com/jaslam94/Junaid.GoogleGemini.Net#ai-assisted-development).
+
 It covers the current Gemini API: structured output, system instructions, thinking, grounding, the Files API, and context caching. It also handles the work around the API call. That includes built-in retries, client-side rate limiting, OpenTelemetry traces and metrics, and `Microsoft.Extensions.AI` adapters.
 
 ## Get started
@@ -32,6 +34,7 @@ app.MapGet("/", async (IGeminiService gemini) =>
 - [Multimodal embeddings](articles/multimodal-embeddings.md)
 - [Cost governance](articles/cost-governance.md)
 - [Batch API](articles/batch-api.md)
+- [Performance benchmarks](articles/benchmarks.md)
 - [Migrating from v5 to v6](articles/migration-v5-to-v6.md)
 
 ## API reference
