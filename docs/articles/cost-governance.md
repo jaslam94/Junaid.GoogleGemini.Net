@@ -302,8 +302,11 @@ and enforce the cap there. This library does not do that.
 ## Scope
 
 Cost governance covers every call that returns `GenerateContentResponse` with `UsageMetadata`. That
-means text generation, vision, chat, image generation, and their streaming counterparts. This
-release does not cover:
+means text generation, vision, chat, image generation, and their streaming counterparts. It also
+covers speech-to-text, which returns `Interaction` instead. The library maps that usage to
+`UsageMetadata` before it records spend. Google returned two usage shapes for speech-to-text. The
+mapper reads the output from `model_invocation_token_counts` when it is present, and from
+`total_output_tokens` otherwise. This release does not cover:
 
 - Embeddings. Google's API defines a usage field on embedding responses. The library does not read
   it yet, so it records no spend for embedding calls.

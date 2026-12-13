@@ -1246,6 +1246,28 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       `net48` (545). The full paid live suite on the branch had 139 tests, 119 passed, 20 skipped and
       none failed (run 48820304948).
       Not verified: long audio, and `segment` timestamps, with a vocabulary.
+- [x] Transcription usage shape (`6.13.2`). The manual test app showed on 2026-12-13 that
+      `gemini-3.5-transcribe` returned `total_output_tokens: 11`, `total_tokens: 109`, and no
+      `model_invocation_token_counts`. The mapper read output only from the missing list, so it
+      mapped output to 0. Cost governance then recorded only the input cost, and telemetry reported
+      0 output tokens.
+
+      A throwaway probe under `local/` captured three raw usage objects from the free key. The
+      samples were `TranscribeAsync` with no options, `StreamTranscribeAsync`, and `TranscribeAsync`
+      with diarization and word timestamps. All three had 92 input tokens, 10 output tokens, 0
+      thought tokens, 0 cached tokens, 0 tool-use tokens, 102 total tokens, and no
+      `model_invocation_token_counts`. The transcript had 44 characters and 9 words. The samples
+      cannot show whether `total_output_tokens` includes thoughts, because every sample had 0
+      thought tokens.
+
+      The mapper now uses `model_invocation_token_counts` when it reports output, and
+      `total_output_tokens` otherwise. It uses the API's `total_tokens` for the new shape. If a
+      future response reports thoughts and `total_tokens` equals input plus output, it subtracts the
+      thoughts before pricing. `Extensions.AI` stays at 6.4.0; it does not use `InteractionUsage`.
+      `PLAN-stt.md` §3.3 has the dated addendum and the raw sample.
+
+      Verified: the Release build has 0 warnings and builds all three targets. The unit suite passes
+      on `net10.0` (639) and `net48` (551).
 ---
 
 ## Success metrics
