@@ -294,10 +294,66 @@ public class TranscriptionTests
         Assert.True(costGovernor.GetTodaySpend() > inputOnlyCost);
     }
 
-    private static TranscriptionService CreateService(FakeHttpMessageHandler handler)
+    // First seen live on 2026-12-13: gemini-3.5-transcribe returned total_output_tokens: 10,
+    // total_tokens: 102 (92 input + 10 output), and no model_invocation_token_counts. The end-to-end
+    // path must record the output cost, not only the input cost.
+    [Fact]
+    public async Task TranscribeAsync_UsageNewShape_PricesOutputTokens()
+    {
+        const string ok = """
+            {
+              "id": "v1_abc",
+              "status": "completed",
+              "usage": {
+                "total_tokens": 102,
+                "total_input_tokens": 92,
+                "total_output_tokens": 10,
+                "total_cached_tokens": 0,
+                "total_tool_use_tokens": 0,
+                "total_thought_tokens": 0
+              },
+              "steps": [{"type": "model_output", "content": [{"type": "text", "text": "The quick brown fox."}]}]
+            }
+            """;
+        var handler = FakeHttpMessageHandler.RespondWith(HttpStatusCode.OK, ok);
+        var governor = new GeminiCostGovernor(new BudgetOptions { Enabled = true }, (_, _) => { });
+        var service = CreateService(handler, governor);
+
+        await service.TranscribeAsync([1], "audio/wav");
+
+        // gemini-3.5-transcribe: $2.00/1M input and $12.00/1M output.
+        var expected = 92 / 1_000_000m * 2.00m + 10 / 1_000_000m * 12.00m;
+        Assert.Equal(expected, governor.GetTodaySpend());
+    }
+
+    // The streaming cost record uses the same mapper. A new-shape final interaction must record the
+    // output cost too.
+    [Fact]
+    public async Task StreamTranscribeAsync_UsageNewShape_PricesOutputTokens()
+    {
+        const string sse =
+            "event: interaction.completed\n" +
+            "data: {\"interaction\":{\"id\":\"v1_x\",\"status\":\"completed\",\"usage\":{\"total_tokens\":102,\"total_input_tokens\":92,\"total_output_tokens\":10,\"total_cached_tokens\":0,\"total_thought_tokens\":0},\"steps\":[]}}\n" +
+            "\n";
+        var handler = FakeHttpMessageHandler.RespondWith(HttpStatusCode.OK, sse);
+        var governor = new GeminiCostGovernor(new BudgetOptions { Enabled = true }, (_, _) => { });
+        var service = CreateService(handler, governor);
+
+        await foreach (var _ in service.StreamTranscribeAsync([1], "audio/wav"))
+        {
+        }
+
+        var expected = 92 / 1_000_000m * 2.00m + 10 / 1_000_000m * 12.00m;
+        Assert.Equal(expected, governor.GetTodaySpend());
+    }
+
+    private static TranscriptionService CreateService(FakeHttpMessageHandler handler) =>
+        CreateService(handler, GeminiCostGovernor.CreateDisabled());
+
+    private static TranscriptionService CreateService(FakeHttpMessageHandler handler, ICostGovernor governor)
     {
         var httpClient = new HttpClient(handler) { BaseAddress = new Uri("https://example.test/v1beta/") };
-        var client = new GeminiClient(httpClient, NullLogger<GeminiClient>.Instance, GeminiRateLimiter.CreateDisabled(), GeminiCostGovernor.CreateDisabled());
+        var client = new GeminiClient(httpClient, NullLogger<GeminiClient>.Instance, GeminiRateLimiter.CreateDisabled(), governor);
         return new TranscriptionService(client);
     }
 }

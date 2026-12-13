@@ -19,8 +19,18 @@
 		<Description>A .NET client for the Google Gemini API. It has built-in retries and rate limiting, OpenTelemetry support, and dependency injection, and it fits naturally into ASP.NET Core. AI agents (Claude Code and OpenCode) build it. See the README.</Description>
 		<PackageTags>GoogleGemini;Gemini;GenerativeAI;AI;LLM;GoogleAI;dotnet;aspnetcore;IChatClient</PackageTags>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
-		<Version>6.13.1</Version>
+		<Version>6.13.2</Version>
 		<PackageReleaseNotes>
+			6.13.2: fixes transcription cost and output-token telemetry for the new Interactions usage
+			shape. There is no breaking change.
+			(1) Google returned a second usage shape for gemini-3.5-transcribe. We first saw it on
+			2026-12-13. total_output_tokens is filled and model_invocation_token_counts is absent. The
+			old code read output only from the missing list, so it mapped output to 0. Cost governance
+			then recorded only input cost, and telemetry reported 0 output tokens. The library now uses
+			model_invocation_token_counts when it reports output, and total_output_tokens otherwise.
+			(2) TotalTokenCount uses the API's total_tokens for the new shape. The old shape keeps its
+			input plus candidates plus thoughts total.
+			Extensions.AI stays at 6.4.0. It does not use InteractionUsage.
 			6.13.1: custom vocabulary now works with diarization and timestamps in transcription.
 			There is no breaking change.
 			(1) Google rejected CustomVocabulary with DiarizationMode or TimestampGranularities before,

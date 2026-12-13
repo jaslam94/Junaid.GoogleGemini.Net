@@ -22,8 +22,9 @@ public class Interaction
     [JsonPropertyName("status")]
     public string? Status { get; set; }
 
-    /// <summary>Token usage. Read <see cref="InteractionUsage.ModelInvocationTokenCounts"/> for the
-    /// real output token count; see the warning on <see cref="InteractionUsage.TotalOutputTokens"/>.</summary>
+    /// <summary>Token usage. Read <see cref="InteractionUsage.TotalOutputTokens"/> in the new shape, or
+    /// <see cref="InteractionUsage.ModelInvocationTokenCounts"/> in the old shape. See the warning on
+    /// <see cref="InteractionUsage.TotalOutputTokens"/>.</summary>
     [JsonPropertyName("usage")]
     public InteractionUsage? Usage { get; set; }
 

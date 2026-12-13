@@ -168,6 +168,11 @@ Priced per 1,000,000 tokens like every other model, using `gemini-3.5-transcribe
 `GeminiCostGovernor.DefaultPricing`. No extra setup needed: `TranscribeAsync`/`StreamTranscribeAsync`
 record spend and OpenTelemetry usage automatically, the same as every other call.
 
+> **Usage shape.** Google returned two shapes. The old shape left `total_output_tokens` at 0 and put
+> the output count in `model_invocation_token_counts`. The new shape, first seen on 2026-12-13, fills
+> `total_output_tokens` and omits the per-model list. The library reads the per-model list when it is
+> populated, and the top-level count otherwise. Both paths record the output cost.
+
 > **Note:** pricing and free-tier availability came from a single fetch of
 > [Google's pricing page](https://ai.google.dev/gemini-api/docs/pricing), not a live billing check.
 > Re-verify before relying on it for a cost-sensitive or free-tier deployment.

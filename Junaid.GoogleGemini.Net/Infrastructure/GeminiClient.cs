@@ -1018,11 +1018,16 @@ public class GeminiClient : IGeminiClient
     /// <summary>
     /// Maps an <see cref="Interaction"/>'s usage to generateContent's <see cref="UsageMetadata"/>
     /// shape, so the existing cost-governance (<see cref="ICostGovernor.RecordSpend"/>) and telemetry
-    /// (<see cref="GeminiTelemetry.RecordUsage"/>) machinery can be reused unchanged. CONFIRMED LIVE
-    /// (PLAN-stt.md §3.3): <see cref="InteractionUsage.TotalOutputTokens"/> reads 0 even when real
-    /// output text was produced; <see cref="UsageMetadata.CandidatesTokenCount"/> below is summed from
-    /// <see cref="InteractionUsage.ModelInvocationTokenCounts"/> instead, which is where the real
-    /// count lives.
+    /// (<see cref="GeminiTelemetry.RecordUsage"/>) machinery can be reused unchanged.
+    /// <para>
+    /// Google returned two shapes for speech-to-text. The old shape had
+    /// <see cref="InteractionUsage.TotalOutputTokens"/> = 0 and the real output in
+    /// <see cref="InteractionUsage.ModelInvocationTokenCounts"/>. The new shape, first seen on
+    /// 2026-12-13, fills <see cref="InteractionUsage.TotalOutputTokens"/> and omits
+    /// <see cref="InteractionUsage.ModelInvocationTokenCounts"/>. Use the per-modality details when
+    /// they report output, and otherwise use the top-level total. See
+    /// <c>PLAN-stt.md</c> §3.3 for the samples.
+    /// </para>
     ///
     /// NOT independently confirmed: whether <see cref="InteractionUsage.TotalCachedTokens"/> is a
     /// subset of <see cref="InteractionUsage.TotalInputTokens"/> (as <c>generateContent</c>'s
@@ -1041,23 +1046,47 @@ public class GeminiClient : IGeminiClient
         var candidatesDetails = usage.ModelInvocationTokenCounts?
             .SelectMany(m => m.CandidatesTokensDetails ?? new List<InteractionModalityTokenCount>())
             .ToList();
-        var candidatesTokenCount = candidatesDetails?.Sum(d => d.Tokens) ?? 0;
+        var detailOutputTokens = candidatesDetails?.Sum(d => d.Tokens) ?? 0;
+        var useDetails = detailOutputTokens > 0;
+
+        var inputTokens = usage.TotalInputTokens;
+        var thoughts = Math.Max(0, usage.TotalThoughtTokens);
+        var reportedOutput = useDetails ? detailOutputTokens : Math.Max(0, usage.TotalOutputTokens);
+
+        // No sample on 2026-12-13 had thought tokens, so the fallback's inclusion of thoughts is
+        // unproven. When total_tokens equals input plus output, it does not add thoughts. Treat the
+        // output as inclusive in that case, so ComputeCost does not price thoughts twice.
+        var outputIncludesThoughts = !useDetails
+            && thoughts > 0
+            && usage.TotalTokens > 0
+            && usage.TotalTokens == inputTokens + reportedOutput;
+        var candidatesTokenCount = outputIncludesThoughts
+            ? Math.Max(0, reportedOutput - thoughts)
+            : reportedOutput;
+
+        // Keep the old, verified total for the old shape. For the new shape, use Google's total when
+        // it is present. It already includes output now: 92 input + 10 output = 102 on 2026-12-13.
+        var totalTokenCount = useDetails
+            ? inputTokens + candidatesTokenCount + thoughts
+            : usage.TotalTokens > 0
+                ? usage.TotalTokens
+                : inputTokens + candidatesTokenCount + thoughts;
 
         return new UsageMetadata
         {
-            PromptTokenCount = usage.TotalInputTokens,
+            PromptTokenCount = inputTokens,
             CandidatesTokenCount = candidatesTokenCount,
-            // Matches generateContent's real totalTokenCount = prompt + candidates + thoughts
-            // (confirmed live, e.g. a plain-text sanity call this session: 8 + 2 + 96 == 106).
-            TotalTokenCount = usage.TotalInputTokens + candidatesTokenCount + usage.TotalThoughtTokens,
-            ThoughtsTokenCount = usage.TotalThoughtTokens,
+            TotalTokenCount = totalTokenCount,
+            ThoughtsTokenCount = thoughts,
             CachedContentTokenCount = usage.TotalCachedTokens,
             PromptTokensDetails = usage.InputTokensByModality?
                 .Select(m => new ModalityTokenCount { Modality = m.Modality, TokenCount = m.Tokens })
                 .ToList(),
-            CandidatesTokensDetails = candidatesDetails?
-                .Select(d => new ModalityTokenCount { Modality = d.Modality, TokenCount = d.Tokens })
-                .ToList(),
+            CandidatesTokensDetails = useDetails
+                ? candidatesDetails?
+                    .Select(d => new ModalityTokenCount { Modality = d.Modality, TokenCount = d.Tokens })
+                    .ToList()
+                : null,
         };
     }
 }

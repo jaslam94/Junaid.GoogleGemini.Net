@@ -204,8 +204,58 @@ include output tokens either. This looks like a copy-paste field-name bug in Goo
 accounting for this endpoint. It reproduced across nine separate live calls in this session (every
 probe in the testing of §3.2). It is not a one-off glitch. If a future equivalent of `RecordSpend`
 for this feature reads `total_output_tokens` directly, it will silently record $0 of output cost,
-forever. Any usage adapter must read output tokens from `model_invocation_token_counts` and not from
-the top-level `usage` fields.
+forever. Any usage adapter must read output tokens from `model_invocation_token_counts` when it is present
+and populated, and from `total_output_tokens` otherwise. See the 2026-12-13 addendum below.
+
+#### Addendum, 2026-12-13: Google changed the usage shape
+
+We first saw the new shape on 2026-12-13, with the free key and
+`gemini-3.5-transcribe`. The audio was a short TTS clip of
+"The quick brown fox jumps over the lazy dog." The probe called the library, which called the real
+Interactions API. It captured the raw response body.
+
+Raw `usage` from `TranscribeAsync` with no options:
+
+```json
+{
+  "total_tokens": 102,
+  "total_input_tokens": 92,
+  "input_tokens_by_modality": [
+    { "modality": "text", "tokens": 1 },
+    { "modality": "audio", "tokens": 91 }
+  ],
+  "total_cached_tokens": 0,
+  "total_output_tokens": 10,
+  "total_tool_use_tokens": 0,
+  "total_thought_tokens": 0,
+  "initial_input_tokens": 92
+}
+```
+
+The other two samples had the same values:
+
+| Sample | Input | Output | Thoughts | Total | Cached | Tool use | `model_invocation_token_counts` |
+|---|---|---|---|---|---|---|---|
+| 1. `TranscribeAsync`, no options | 92 | 10 | 0 | 102 | 0 | 0 | absent |
+| 2. `StreamTranscribeAsync`, final completed interaction | 92 | 10 | 0 | 102 | 0 | 0 | absent |
+| 3. `TranscribeAsync`, diarization and word timestamps | 92 | 10 | 0 | 102 | 0 | 0 | absent |
+
+Sample 4 was skipped. The library has no constant for `gemini-transcribe-1`, and the docs only
+mention it in a note. There is no code example.
+
+Answers:
+
+- `model_invocation_token_counts` was absent in all three samples.
+- `total_output_tokens` was 10 for a 44-character, 9-word transcript. `total_tokens` minus input
+  was 10. The count matches the output.
+- `total_output_tokens` already includes thought tokens: not proven. Every sample had
+  `total_thought_tokens: 0`, so the samples cannot show it. The mapper uses `total_tokens` when it is
+  present. If a future response reports thoughts and `total_tokens` equals input plus output, the
+  mapper treats the output as inclusive and subtracts the thoughts before pricing.
+- `total_tokens` is now input plus output (92 + 10 = 102). Before, it was input only (147 = 147).
+
+The library now reads `model_invocation_token_counts` when it reports output, and uses
+`total_output_tokens` otherwise. See the `6.13.2` roadmap entry.
 
 This is also why `GeminiCostGovernor.RecordSpend(string?, UsageMetadata)` cannot be reused as is.
 Its parameter type is the `UsageMetadata` shape of `generateContent` (`PromptTokenCount`,
@@ -536,9 +586,10 @@ tier. The numbers came from a single fetch of the pricing page and not from a li
 Re-verify them before merging, with the same standing caveat as every other pricing entry.
 
 This needs a small usage-mapping function and not a reuse of `UsageMetadata`. `InteractionUsage`
-has different field names than the `UsageMetadata` of `generateContent`. Also, per §3.3, you must
-sum the output tokens from `ModelInvocationTokenCounts[].CandidatesTokensDetails[].Tokens`. Do not
-read them directly from `InteractionUsage.TotalOutputTokens`. Decide at implementation time whether
+has different field names than the `UsageMetadata` of `generateContent`. Also, per §3.3, read the
+output tokens from `ModelInvocationTokenCounts[].CandidatesTokensDetails[].Tokens` when that list is
+present, and from `InteractionUsage.TotalOutputTokens` in the new shape. See the 2026-12-13
+addendum in §3.3. Decide at implementation time whether
 the mapping produces a `UsageMetadata` instance (which reuses the existing signature of
 `RecordSpend`) or gets a small parallel equivalent of `RecordSpend`. Either way, put the mapping
 function and its rationale in code comments next to wherever it lives. The quirk is very
@@ -622,9 +673,9 @@ Unit tests (`tests/Junaid.GoogleGemini.Net.Tests/TranscriptionTests.cs`), based 
 - [x] A fake Interactions error body (`{"error": {"code": "invalid_request", "message": "..."}}`)
       deserializes correctly. It surfaces through `GeminiApiException.InteractionErrorCode` and
       `.Message`, and not through a `GeminiSerializationException`.
-- [x] The usage-mapping function reads output tokens from `ModelInvocationTokenCounts`. A fake
-      response with `TotalOutputTokens: 0` but real `CandidatesTokensDetails` still prices the output
-      cost correctly. This is the regression test for the quirk in §3.3.
+- [x] The usage-mapping function reads output tokens from `ModelInvocationTokenCounts` when it is
+      populated, and from `TotalOutputTokens` when it is absent. Fake responses for both shapes price
+      the output cost correctly. These are the regression tests for the shape change in §3.3.
 - [x] `Interaction.Text()` and `Words()` skip a `"user_input"` step and aggregate only `"model_output"`
       steps.
 
@@ -701,9 +752,11 @@ would be wrong if that ever changes, or if a caller ever inspects the mapped val
 fixed it. We also added an explicit code comment that flags a gap. The assumption that
 `CachedContentTokenCount` is a subset of the input (borrowed from the semantics of
 `generateContent`) was never exercised live, because every observed `TotalCachedTokens` was `0`.
-Transcription requests have no way to attach cached content today. Regression test:
+Transcription requests have no way to attach cached content today. Regression tests:
 `GeminiClientTests.PostInteractionAsync_MapsUsage_ReadingOutputTokensFromModelInvocationTokenCounts_NotTheMisleadingTopLevelField`
-asserts the corrected value directly.
+asserts the old shape, and
+`GeminiClientTests.PostInteractionAsync_MapsUsage_NewShape_UsesTopLevelOutputTokens` asserts the new
+shape. `TranscriptionTests` covers both shapes end to end, including the streaming path.
 
 The same pass also found two real gaps that were not bugs. We fixed both:
 - No unit test covered `StreamTranscribeAsync` or `StreamInteractionAsync` before this pass. Only a
