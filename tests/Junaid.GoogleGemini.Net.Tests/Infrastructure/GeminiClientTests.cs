@@ -533,6 +533,141 @@ public class GeminiClientTests
         Assert.Equal(147 + 14 + 3, usage.TotalTokenCount);
     }
 
+    // First seen live on 2026-12-13: total_output_tokens is filled and model_invocation_token_counts
+    // is absent. The mapper must use the top-level output, and the API's total_tokens is now input
+    // plus output (92 + 10 = 102).
+    [Fact]
+    public async Task PostInteractionAsync_MapsUsage_NewShape_UsesTopLevelOutputTokens()
+    {
+        const string ok = """
+            {
+              "id": "v1_abc",
+              "status": "completed",
+              "usage": {
+                "total_tokens": 102,
+                "total_input_tokens": 92,
+                "total_cached_tokens": 0,
+                "total_output_tokens": 10,
+                "total_tool_use_tokens": 0,
+                "total_thought_tokens": 0,
+                "input_tokens_by_modality": [{"modality": "audio", "tokens": 91}]
+              },
+              "steps": []
+            }
+            """;
+        var handler = FakeHttpMessageHandler.RespondWith(HttpStatusCode.OK, ok);
+        var governor = new FakeCostGovernor();
+        var client = CreateClient(handler, governor);
+
+        await client.PostInteractionAsync(new InteractionRequest { Model = "gemini-3.5-transcribe", Input = [] });
+
+        var (_, usage) = Assert.Single(governor.RecordSpendCalls);
+        Assert.Equal(92, usage.PromptTokenCount);
+        Assert.Equal(10, usage.CandidatesTokenCount);
+        Assert.Equal(0, usage.ThoughtsTokenCount);
+        Assert.Equal(0, usage.CachedContentTokenCount);
+        Assert.Equal(102, usage.TotalTokenCount);
+        Assert.Null(usage.CandidatesTokensDetails);
+    }
+
+    // Both fields can carry output. Prefer the per-modality details when they are populated: they are
+    // the older, live-verified source, and the old top-level field was misleading. The total follows
+    // the chosen candidate count, not the contradictory top-level total.
+    [Fact]
+    public async Task PostInteractionAsync_MapsUsage_BothShapesPresent_PrefersModelInvocationTokenCounts()
+    {
+        const string ok = """
+            {
+              "id": "v1_abc",
+              "status": "completed",
+              "usage": {
+                "total_tokens": 199,
+                "total_input_tokens": 100,
+                "total_cached_tokens": 0,
+                "total_output_tokens": 99,
+                "total_thought_tokens": 0,
+                "model_invocation_token_counts": [
+                  {"candidates_tokens_details": [{"modality": "text", "tokens": 14}]}
+                ]
+              },
+              "steps": []
+            }
+            """;
+        var handler = FakeHttpMessageHandler.RespondWith(HttpStatusCode.OK, ok);
+        var governor = new FakeCostGovernor();
+        var client = CreateClient(handler, governor);
+
+        await client.PostInteractionAsync(new InteractionRequest { Model = "gemini-3.5-transcribe", Input = [] });
+
+        var (_, usage) = Assert.Single(governor.RecordSpendCalls);
+        Assert.Equal(14, usage.CandidatesTokenCount);
+        Assert.Equal(114, usage.TotalTokenCount);
+        Assert.NotNull(usage.CandidatesTokensDetails);
+    }
+
+    // A usage object with neither output source maps to 0. The mapper must not throw for an
+    // incomplete response.
+    [Fact]
+    public async Task PostInteractionAsync_MapsUsage_BothShapesAbsent_MapsZeroOutput()
+    {
+        const string ok = """
+            {
+              "id": "v1_abc",
+              "status": "completed",
+              "usage": {
+                "total_tokens": 50,
+                "total_input_tokens": 50,
+                "total_cached_tokens": 0,
+                "total_output_tokens": 0,
+                "total_thought_tokens": 0
+              },
+              "steps": []
+            }
+            """;
+        var handler = FakeHttpMessageHandler.RespondWith(HttpStatusCode.OK, ok);
+        var governor = new FakeCostGovernor();
+        var client = CreateClient(handler, governor);
+
+        await client.PostInteractionAsync(new InteractionRequest { Model = "gemini-3.5-transcribe", Input = [] });
+
+        var (_, usage) = Assert.Single(governor.RecordSpendCalls);
+        Assert.Equal(0, usage.CandidatesTokenCount);
+        Assert.Equal(0, usage.ThoughtsTokenCount);
+        Assert.Equal(50, usage.TotalTokenCount);
+    }
+
+    // No live sample had thought tokens, so the fallback's inclusion of them is unproven. If the API
+    // reports a total that equals input plus output, the total does not add thoughts, so treat the
+    // output as inclusive and subtract them. This keeps cost from pricing thoughts twice.
+    [Fact]
+    public async Task PostInteractionAsync_MapsUsage_TotalEqualToInputPlusOutput_DoesNotDoubleCountThoughts()
+    {
+        const string ok = """
+            {
+              "id": "v1_abc",
+              "status": "completed",
+              "usage": {
+                "total_tokens": 120,
+                "total_input_tokens": 100,
+                "total_cached_tokens": 0,
+                "total_output_tokens": 20,
+                "total_thought_tokens": 5
+              },
+              "steps": []
+            }
+            """;
+        var handler = FakeHttpMessageHandler.RespondWith(HttpStatusCode.OK, ok);
+        var governor = new FakeCostGovernor();
+        var client = CreateClient(handler, governor);
+
+        await client.PostInteractionAsync(new InteractionRequest { Model = "gemini-3.5-transcribe", Input = [] });
+
+        var (_, usage) = Assert.Single(governor.RecordSpendCalls);
+        Assert.Equal(15, usage.CandidatesTokenCount);
+        Assert.Equal(5, usage.ThoughtsTokenCount);
+        Assert.Equal(120, usage.TotalTokenCount);
+    }
+
     // PLAN-stt.md §3.2: named SSE events (interaction.created, step.delta, interaction.completed, ...),
     // a materially different protocol than streamGenerateContent's one-response-per-line shape. No
     // prior unit coverage existed for this parsing logic; only a live test exercised it before this.

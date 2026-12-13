@@ -101,6 +101,18 @@ public class TranscriptionLiveTests(GeminiFixture fixture)
         Assert.NotNull(completed?.Interaction);
         Assert.NotNull(completed!.Interaction!.Usage);
 
+        // Google returned two usage shapes. The old shape filled model_invocation_token_counts and
+        // left total_output_tokens at 0. The new shape, first seen on 2026-12-13, fills
+        // total_output_tokens and omits model_invocation_token_counts. This smoke test fails loudly
+        // if a future shape reports output in neither place.
+        var usage = completed.Interaction.Usage;
+        var detailOutputTokens = usage.ModelInvocationTokenCounts?
+            .SelectMany(count => count.CandidatesTokensDetails ?? new List<InteractionModalityTokenCount>())
+            .Sum(detail => detail.Tokens) ?? 0;
+        Assert.True(
+            usage.TotalOutputTokens > 0 || detailOutputTokens > 0,
+            "Expected output tokens in either total_output_tokens or model_invocation_token_counts.");
+
         var text = string.Concat(events.Where(e => e.DeltaText is not null).Select(e => e.DeltaText));
         Assert.Contains("streaming", text, StringComparison.OrdinalIgnoreCase);
     }
