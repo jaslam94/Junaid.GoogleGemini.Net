@@ -4,11 +4,15 @@ namespace Junaid.GoogleGemini.Net.Models.GoogleApi;
 
 /// <summary>
 /// Token usage for an <see cref="Interaction"/>. A different shape than <c>generateContent</c>'s
-/// <see cref="UsageMetadata"/> (different field names, and one confirmed quirk, see
+/// <see cref="UsageMetadata"/> (different field names, and two live shapes, see
 /// <see cref="TotalOutputTokens"/>), live-verified in <c>PLAN-stt.md</c> §3.3.
 /// </summary>
 public class InteractionUsage
 {
+    /// <summary>
+    /// Total billed tokens. The old usage shape set this to the input count only. The new shape,
+    /// first seen on 2026-12-13, includes output.
+    /// </summary>
     [JsonPropertyName("total_tokens")]
     public int TotalTokens { get; set; }
 
@@ -23,12 +27,15 @@ public class InteractionUsage
     public int TotalCachedTokens { get; set; }
 
     /// <summary>
-    /// CONFIRMED LIVE (<c>PLAN-stt.md</c> §3.3): this read <c>0</c> in every one of nine separate live
-    /// calls made while building this feature, including calls that clearly produced real output
-    /// text. <see cref="TotalTokens"/> also excludes output entirely (it equals <see cref="TotalInputTokens"/>
-    /// exactly in every call observed). The real output token count is in
-    /// <see cref="ModelInvocationTokenCounts"/>. Do not use this field for cost governance; it will
-    /// silently under-report.
+    /// Output token count. Google returned two shapes. In the old shape (live-tested in 2026), this
+    /// field read <c>0</c> in every call, even when the model produced output, and
+    /// <see cref="TotalTokens"/> equaled <see cref="TotalInputTokens"/>.
+    /// <para>
+    /// In the new shape, first seen on 2026-12-13, this field holds the output count and
+    /// <see cref="ModelInvocationTokenCounts"/> is absent. <see cref="TotalTokens"/> then equals
+    /// input plus output. The library uses this field when the per-model details are missing. See
+    /// <c>PLAN-stt.md</c> §3.3.
+    /// </para>
     /// </summary>
     [JsonPropertyName("total_output_tokens")]
     public int TotalOutputTokens { get; set; }
@@ -42,8 +49,11 @@ public class InteractionUsage
     [JsonPropertyName("raw_prompt_token")]
     public int RawPromptToken { get; set; }
 
-    /// <summary>Per-model-call token breakdown. This is where the real output token count lives; see
-    /// the warning on <see cref="TotalOutputTokens"/>.</summary>
+    /// <summary>
+    /// Per-model-call token breakdown. Present in the old usage shape, where it held the real output
+    /// count. Absent in the new shape, first seen on 2026-12-13. See the warning on
+    /// <see cref="TotalOutputTokens"/>.
+    /// </summary>
     [JsonPropertyName("model_invocation_token_counts")]
     public List<ModelInvocationTokenCount>? ModelInvocationTokenCounts { get; set; }
 }
@@ -60,9 +70,9 @@ public class InteractionModalityTokenCount
     public int Tokens { get; set; }
 }
 
-/// <summary>Token detail for one model invocation within an interaction. See the warning on
-/// <see cref="InteractionUsage.TotalOutputTokens"/> for why <see cref="CandidatesTokensDetails"/>,
-/// not the usage object's top-level fields, is the real source of the output token count.</summary>
+/// <summary>Token detail for one model invocation within an interaction. This list is absent in the
+/// new usage shape, first seen on 2026-12-13. Use <see cref="InteractionUsage.TotalOutputTokens"/> in
+/// that shape. See the warning on <see cref="InteractionUsage.TotalOutputTokens"/>.</summary>
 public class ModelInvocationTokenCount
 {
     [JsonPropertyName("prompt_tokens_details")]
