@@ -1267,7 +1267,12 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       `PLAN-stt.md` §3.3 has the dated addendum and the raw sample.
 
       Verified: the Release build has 0 warnings and builds all three targets. The unit suite passes
-      on `net10.0` (639) and `net48` (551).
+      on `net10.0` (639) and `net48` (551). The full paid live suite had 139 tests: 118 passed, 1
+      failed and 20 skipped (run 49116373100). The new streaming smoke test passed. The failure was
+      `TranscriptionLiveTests.TranscribeAsync_CustomVocabularyWithDiarizationAndTimestamps_AppliesAll`:
+      Google returned "Jaxson" instead of the requested bias spelling "Jaxxon". That test asserts an
+      exact spelling, but the docs describe custom vocabulary as a bias. It is unrelated to this
+      change and is tracked in issue #100.
 ---
 
 ## Success metrics
