@@ -262,6 +262,101 @@ Its parameter type is the `UsageMetadata` shape of `generateContent` (`PromptTok
 `CandidatesTokenCount`, ...). The `usage` object of Interactions has different field names and has
 the quirk above. We need a mapping function, and not a shared type. See §5.6.
 
+#### Addendum, 2026-12-13: thought-token probe
+
+The 6.13.2 mapper has a guard for `total_thought_tokens`. No sample on 2026-12-13 had thought
+tokens, so the guard was unproven. This probe looked for a transcription call that reports thoughts.
+It used `gemini-3.5-transcribe` and the free key. It sent raw JSON to
+`POST /v1beta/interactions`. It waited 15 seconds between calls.
+
+The short clip was 3.2 seconds. The long clip was 57.0 seconds of two speakers, slightly under the
+60 to 90 second target. The cases were:
+
+1. Plain transcription, short clip.
+2. Long clip, `diarization_mode: "speaker"` and `timestamp_granularities: ["word"]`.
+3. `mode` set to `{"type": "smart", "source_text": "..."}`, with source text that did not match the
+   audio.
+4. `generation_config.thinking_level: "high"`.
+
+Case 1 raw `usage`:
+
+```json
+{
+  "total_tokens": 88,
+  "total_input_tokens": 78,
+  "input_tokens_by_modality": [
+    { "modality": "text", "tokens": 1 },
+    { "modality": "audio", "tokens": 77 }
+  ],
+  "total_cached_tokens": 0,
+  "total_output_tokens": 10,
+  "total_tool_use_tokens": 0,
+  "total_thought_tokens": 0,
+  "initial_input_tokens": 78
+}
+```
+
+Case 2 raw `usage`:
+
+```json
+{
+  "total_tokens": 1646,
+  "total_input_tokens": 1422,
+  "input_tokens_by_modality": [
+    { "modality": "audio", "tokens": 1421 },
+    { "modality": "text", "tokens": 1 }
+  ],
+  "total_cached_tokens": 0,
+  "total_output_tokens": 224,
+  "total_tool_use_tokens": 0,
+  "total_thought_tokens": 0,
+  "initial_input_tokens": 1422
+}
+```
+
+Case 3 raw `usage`:
+
+```json
+{
+  "total_tokens": 107,
+  "total_input_tokens": 78,
+  "input_tokens_by_modality": [
+    { "modality": "audio", "tokens": 77 },
+    { "modality": "text", "tokens": 1 }
+  ],
+  "total_cached_tokens": 0,
+  "total_output_tokens": 29,
+  "total_tool_use_tokens": 0,
+  "total_thought_tokens": 0,
+  "initial_input_tokens": 78
+}
+```
+
+Case 4 returned HTTP 400:
+
+```json
+{"error":{"message":"Thinking level is not supported for this model.","code":"invalid_request"}}
+```
+
+| Case | Input | Output | Thoughts | Total | Cached | Tool use | `model_invocation_token_counts` |
+|---|---|---|---|---|---|---|---|
+| 1. Plain, short clip | 78 | 10 | 0 | 88 | 0 | 0 | absent |
+| 2. Long clip, diarization and timestamps | 1422 | 224 | 0 | 1646 | 0 | 0 | absent |
+| 3. Smart mode with source text | 78 | 29 | 0 | 107 | 0 | 0 | absent |
+| 4. `thinking_level` | n/a | n/a | n/a | n/a | n/a | n/a | n/a, HTTP 400 |
+
+Answers:
+
+- No case reported `total_thought_tokens` greater than 0.
+- The model page says Thinking is not supported for `gemini-3.5-transcribe`. The Interactions API
+  reference names `thinking_level` in `generation_config`, but the model rejects it with HTTP 400
+  and the exact message above.
+- The library has no thinking option for transcription, and `TranscriptionConfig` has no thinking
+  field. The thought handling in `MapUsage` stays unproven and is harmless today. No test was added
+  with invented numbers.
+- Not tested: a response that reports thought tokens. No case produced one, and the API rejected the
+  only thinking field that the docs name.
+
 ### 3.4 Real error shape, and why it breaks the existing error path if you reuse it unmodified
 
 ```json

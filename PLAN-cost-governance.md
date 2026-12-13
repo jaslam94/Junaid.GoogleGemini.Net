@@ -26,8 +26,8 @@ was a config-only property, with no enforcement. Then a follow-up change in the 
 added the actual pre-flight enforcement. That change added `ICostGovernor.CheckEstimatedRequestCost`,
 `ICostGovernor.HasRequestCeiling`, and `GeminiRequestCostExceededException`, and wired them into
 `GeminiService`. It was a deliberate extension beyond the literal text of this plan. See
-`docs/articles/cost-governance.md` for what actually shipped. That includes limitations that this
-plan does not anticipate, for example no coverage for `ChatAsync(IList<Content>)`.
+`docs/articles/cost-governance.md` for what actually shipped. At 6.2.0 this plan did not cover
+`ChatAsync(IList<Content>)`. 6.3.1 added that coverage. See the guide for the current behavior.
 
 ---
 
