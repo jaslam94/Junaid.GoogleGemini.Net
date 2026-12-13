@@ -26,8 +26,8 @@ was a config-only property, with no enforcement. Then a follow-up change in the 
 added the actual pre-flight enforcement. That change added `ICostGovernor.CheckEstimatedRequestCost`,
 `ICostGovernor.HasRequestCeiling`, and `GeminiRequestCostExceededException`, and wired them into
 `GeminiService`. It was a deliberate extension beyond the literal text of this plan. See
-`docs/articles/cost-governance.md` for what actually shipped. That includes limitations that this
-plan does not anticipate, for example no coverage for `ChatAsync(IList<Content>)`.
+`docs/articles/cost-governance.md` for what actually shipped. At 6.2.0 this plan did not cover
+`ChatAsync(IList<Content>)`. 6.3.1 added that coverage. See the guide for the current behavior.
 
 ---
 
@@ -458,7 +458,7 @@ bury it:
 
 > This budget is tracked in-memory, per process. If your app runs as multiple instances (e.g.
 > horizontally scaled), each instance tracks its own spend independently. The effective ceiling is
-> `MaxCostPerDayUsd Ã— instance count`, not a shared global cap. For a true cross-instance cap, you'd
+> `MaxCostPerDayUsd × instance count`, not a shared global cap. For a true cross-instance cap, you'd
 > need to feed the `gemini.client.cost.usd` metric into an external system (e.g. a shared counter,
 > your APM) and enforce there. This library does not attempt that.
 
