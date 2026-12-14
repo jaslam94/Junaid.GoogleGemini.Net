@@ -71,7 +71,7 @@ public class CustomVoiceLiveTests(GeminiFixture fixture)
                 var wav = response.GetAudioOrThrow().ToWav();
                 AudioGenerationLiveTests.AssertHasRealAudioSignal(wav);
                 var transcript = (await Transcription.TranscribeAsync(wav, "audio/wav")).GetTextOrThrow();
-                Assert.Contains("custom voice", transcript, StringComparison.OrdinalIgnoreCase);
+                TranscriptAssertions.ContainsPhrase(transcript, "custom voice");
             }
         }
         finally
@@ -124,10 +124,12 @@ public class CustomVoiceLiveTests(GeminiFixture fixture)
         var wav = response.GetAudioOrThrow().ToWav();
         AudioGenerationLiveTests.AssertHasRealAudioSignal(wav);
         var transcript = (await Transcription.TranscribeAsync(wav, "audio/wav")).GetTextOrThrow();
-        Assert.Contains("funny", transcript, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("love it", transcript, StringComparison.OrdinalIgnoreCase);
+        TranscriptAssertions.ContainsPhrase(transcript, "funny");
+        TranscriptAssertions.ContainsPhrase(transcript, "love it");
+
+        // Raw check on purpose: normalization removes punctuation, and the tag is made of it.
         Assert.DoesNotContain("<", transcript);
-        Assert.DoesNotContain("angle bracket", transcript, StringComparison.OrdinalIgnoreCase);
+        TranscriptAssertions.DoesNotContainPhrase(transcript, "angle bracket");
     }
 
     private static async Task DeleteLeftoverTestVoicesAsync(HttpClient http)

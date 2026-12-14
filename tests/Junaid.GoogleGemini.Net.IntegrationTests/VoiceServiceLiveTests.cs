@@ -152,7 +152,7 @@ public class VoiceServiceLiveTests(GeminiFixture fixture)
                 var wav = response.GetAudioOrThrow().ToWav();
                 AudioGenerationLiveTests.AssertHasRealAudioSignal(wav);
                 var transcript = (await Transcription.TranscribeAsync(wav, "audio/wav")).GetTextOrThrow();
-                Assert.Contains("custom voice", transcript, StringComparison.OrdinalIgnoreCase);
+                TranscriptAssertions.ContainsPhrase(transcript, "custom voice");
             }
         }
         finally
