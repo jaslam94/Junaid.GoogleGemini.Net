@@ -26,5 +26,7 @@
   href: batch-api.md
 - name: Performance benchmarks
   href: benchmarks.md
+- name: Blazor WebAssembly
+  href: blazor-webassembly.md
 - name: Migrating from v5 to v6
   href: migration-v5-to-v6.md

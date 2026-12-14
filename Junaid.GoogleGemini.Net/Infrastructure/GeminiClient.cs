@@ -32,6 +32,7 @@ public class GeminiClient : IGeminiClient
     private readonly ILogger<GeminiClient> _logger;
     private readonly IRateLimiter _rateLimiter;
     private readonly ICostGovernor _costGovernor;
+    private readonly bool _isBrowser;
     private readonly JsonSerializerOptions _jsonOptions = GeminiJson.Default;
     // The client is transient under AddHttpClient. A static set keeps the warning once per model
     // across every instance in the process.
@@ -47,11 +48,26 @@ public class GeminiClient : IGeminiClient
         ILogger<GeminiClient> logger,
         IRateLimiter rateLimiter,
         ICostGovernor costGovernor)
+        : this(httpClient, logger, rateLimiter, costGovernor, CorrelationHeader.IsBrowser)
+    {
+    }
+
+    /// <summary>
+    /// Test seam. It lets a test choose the browser path, because a test process is never a
+    /// browser. The public constructor supplies the value that the runtime reports.
+    /// </summary>
+    internal GeminiClient(
+        HttpClient httpClient,
+        ILogger<GeminiClient> logger,
+        IRateLimiter rateLimiter,
+        ICostGovernor costGovernor,
+        bool isBrowser)
     {
         _httpClient = httpClient ?? throw new ArgumentNullException(nameof(httpClient));
         _logger = logger ?? throw new ArgumentNullException(nameof(logger));
         _rateLimiter = rateLimiter ?? throw new ArgumentNullException(nameof(rateLimiter));
         _costGovernor = costGovernor ?? throw new ArgumentNullException(nameof(costGovernor));
+        _isBrowser = isBrowser;
     }
 
     /// <summary>Sends a GET request and deserializes the response.</summary>
@@ -70,7 +86,7 @@ public class GeminiClient : IGeminiClient
             }
 
             using var request = new HttpRequestMessage(HttpMethod.Get, endpoint);
-            request.Headers.TryAddWithoutValidation("X-Correlation-ID", correlationId);
+            CorrelationHeader.Apply(request, correlationId, _isBrowser);
 
             using var response = await _httpClient.SendAsync(request, cancellationToken);
             return await HandleResponse<TResponse>(response, correlationId, cancellationToken)
@@ -116,7 +132,7 @@ public class GeminiClient : IGeminiClient
             {
                 Content = new StringContent(json, Encoding.UTF8, "application/json")
             };
-            request.Headers.TryAddWithoutValidation("X-Correlation-ID", correlationId);
+            CorrelationHeader.Apply(request, correlationId, _isBrowser);
 
             using var response = await _httpClient.SendAsync(request, cancellationToken);
             var result = await HandleResponse<TResponse>(response, correlationId, cancellationToken)
@@ -206,7 +222,7 @@ public class GeminiClient : IGeminiClient
             {
                 Content = new StringContent(json, Encoding.UTF8, "application/json")
             };
-            request.Headers.TryAddWithoutValidation("X-Correlation-ID", correlationId);
+            CorrelationHeader.Apply(request, correlationId, _isBrowser);
 
             using var response = await _httpClient.SendAsync(request, cancellationToken);
             return await HandleResponse<TResponse>(response, correlationId, cancellationToken)
@@ -237,7 +253,7 @@ public class GeminiClient : IGeminiClient
             }
 
             using var request = new HttpRequestMessage(HttpMethod.Delete, endpoint);
-            request.Headers.TryAddWithoutValidation("X-Correlation-ID", correlationId);
+            CorrelationHeader.Apply(request, correlationId, _isBrowser);
 
             using var response = await _httpClient.SendAsync(request, cancellationToken);
             if (response.IsSuccessStatusCode)
@@ -396,7 +412,7 @@ public class GeminiClient : IGeminiClient
             Content = new StringContent(json, Encoding.UTF8, "application/json")
         };
         request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/event-stream"));
-        request.Headers.TryAddWithoutValidation("X-Correlation-ID", correlationId);
+        CorrelationHeader.Apply(request, correlationId, _isBrowser);
 
         using var response = await _httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
 
@@ -636,7 +652,7 @@ public class GeminiClient : IGeminiClient
             {
                 Content = new StringContent(json, Encoding.UTF8, "application/json")
             };
-            httpRequest.Headers.TryAddWithoutValidation("X-Correlation-ID", correlationId);
+            CorrelationHeader.Apply(httpRequest, correlationId, _isBrowser);
 
             using var response = await _httpClient.SendAsync(httpRequest, cancellationToken);
             var result = await HandleInteractionResponse(response, correlationId, cancellationToken);
@@ -691,7 +707,7 @@ public class GeminiClient : IGeminiClient
             }
 
             using var request = new HttpRequestMessage(HttpMethod.Get, $"interactions/{id}");
-            request.Headers.TryAddWithoutValidation("X-Correlation-ID", correlationId);
+            CorrelationHeader.Apply(request, correlationId, _isBrowser);
 
             using var response = await _httpClient.SendAsync(request, cancellationToken);
             return await HandleInteractionResponse(response, correlationId, cancellationToken);
@@ -812,7 +828,7 @@ public class GeminiClient : IGeminiClient
             Content = new StringContent(json, Encoding.UTF8, "application/json")
         };
         httpRequest.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("text/event-stream"));
-        httpRequest.Headers.TryAddWithoutValidation("X-Correlation-ID", correlationId);
+        CorrelationHeader.Apply(httpRequest, correlationId, _isBrowser);
 
         using var response = await _httpClient.SendAsync(httpRequest, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
 

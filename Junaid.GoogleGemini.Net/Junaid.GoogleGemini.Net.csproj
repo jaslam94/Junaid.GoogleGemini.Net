@@ -19,8 +19,16 @@
 		<Description>A .NET client for the Google Gemini API. It has built-in retries and rate limiting, OpenTelemetry support, and dependency injection, and it fits naturally into ASP.NET Core. AI agents (Claude Code and OpenCode) build it. See the README.</Description>
 		<PackageTags>GoogleGemini;Gemini;GenerativeAI;AI;LLM;GoogleAI;dotnet;aspnetcore;IChatClient</PackageTags>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
-		<Version>6.13.2</Version>
+		<Version>6.13.3</Version>
 		<PackageReleaseNotes>
+			6.13.3: fixes calls from a browser. There is no breaking change, and nothing changes outside
+			a browser.
+			(1) Browser calls failed CORS. The library sent an X-Correlation-ID header on every
+			request. A browser sends a CORS preflight for a custom header, and Google answers that
+			preflight with HTTP 403 for x-correlation-id. The browser then blocked every call, so a
+			Blazor WebAssembly app could not use the library as shipped.
+			(2) The library now leaves that header off in a browser. The correlation id still exists,
+			and the failure log still names it. Every other runtime sends the header as before.
 			6.13.2: fixes transcription cost and output-token telemetry for the new Interactions usage
 			shape. There is no breaking change.
 			(1) Google returned a second usage shape for gemini-3.5-transcribe. We first saw it on

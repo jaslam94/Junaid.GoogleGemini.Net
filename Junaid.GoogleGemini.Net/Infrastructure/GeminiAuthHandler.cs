@@ -49,7 +49,8 @@ namespace Junaid.GoogleGemini.Net.Infrastructure
                     request.Headers.TryAddWithoutValidation(AUTH_HEADER, apiKey);
                 }
 
-                // Common headers (the client already sets the X-Correlation-ID we log below).
+                // Common headers. The client keeps the correlation id on the request, and sends the
+                // header on every runtime except a browser, where the CORS preflight rejects it.
                 if (request.Headers.Accept.Count == 0)
                 {
                     request.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
@@ -66,9 +67,12 @@ namespace Junaid.GoogleGemini.Net.Infrastructure
 
                 if (!response.IsSuccessStatusCode)
                 {
-                    var correlationId = request.Headers.TryGetValues("X-Correlation-ID", out var ids)
-                        ? string.Join(",", ids)
-                        : "n/a";
+                    // Read the id from the request. A browser does not send the header, so the
+                    // header is only a fallback for a request that came from somewhere else.
+                    var correlationId = CorrelationHeader.Read(request)
+                        ?? (request.Headers.TryGetValues(CorrelationHeader.Name, out var ids)
+                            ? string.Join(",", ids)
+                            : "n/a");
                     _logger.LogWarning(
                         "Request failed - Status: {StatusCode} [ID: {CorrelationId}]",
                         response.StatusCode,

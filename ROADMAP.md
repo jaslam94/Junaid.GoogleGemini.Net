@@ -1273,6 +1273,34 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       Google returned "Jaxson" instead of the requested bias spelling "Jaxxon". That test asserts an
       exact spelling, but the docs describe custom vocabulary as a bias. It is unrelated to this
       change and is tracked in issue #100.
+- [x] Browser calls (`6.13.3`). Every call from a browser failed. The library sent an
+      `X-Correlation-ID` header on each request (`GeminiClient.cs`, eight sites). A browser sends a
+      CORS preflight for a custom header, and Google answers that preflight with HTTP 403 when it
+      asks for `x-correlation-id`. The browser then blocked the call. A Blazor WebAssembly app
+      could not use the library as shipped.
+
+      The WebAssembly spike (`local/GeminiWasmSpike`, 2026-12-13) found it. Its workaround removed
+      the header through the library's `configurePipeline` hook, and every live page then worked.
+
+      On 2026-12-14, `curl` sent preflights with `Origin: https://jaslam94.github.io`.
+      `content-type,x-goog-api-key` returned 200. The same set plus `x-correlation-id` returned
+      403. The upload and client headers (`x-goog-upload-protocol`, `x-goog-upload-command`,
+      `x-goog-upload-header-content-length`, `x-goog-upload-header-content-type`,
+      `x-goog-api-client`) returned 200. A live run of the published app, with the workaround off,
+      then passed the Settings key test (50 models), Generate (162 characters, 117,259 ms),
+      Streaming (4 chunks in 1,437 ms) and Files (upload and list). The 3.8 model had spent its 20
+      free requests for the day, so the streaming check used `gemini-3.5-flash-lite`. The earlier
+      3.8 attempt reached Google and returned HTTP 429, not a CORS failure.
+
+      The fix is one internal helper, `CorrelationHeader`, used at all eight sites. It sends the
+      header on every runtime except a browser, detected once with `OSPlatform.Create("BROWSER")`.
+      The id still lives on the request (`Options` on net8.0 and net10.0, `Properties` on
+      netstandard2.0), so the auth handler's failure log still names it. No public API changed, and
+      `Extensions.AI` stays at 6.4.0.
+
+      Verified: the Release build has 0 warnings and builds all three targets. The unit suite
+      passes on `net10.0` (657) and `net48` (569). The core 6.13.3 package passes package
+      validation against 6.13.2. The live browser run above used no workaround handler.
 ---
 
 ## Success metrics
