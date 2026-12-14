@@ -1300,7 +1300,11 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
 
       Verified: the Release build has 0 warnings and builds all three targets. The unit suite
       passes on `net10.0` (657) and `net48` (569). The core 6.13.3 package passes package
-      validation against 6.13.2. The live browser run above used no workaround handler.
+      validation against 6.13.2. The live browser run above used no workaround handler. The full
+      paid live suite had 139 tests: 118 passed, 1 failed and 20 skipped (run 49227701178). The
+      failure was `AudioGenerationLiveTests.StreamAudioAsync_MultiSpeaker_SplitsTheScriptToo`, an
+      `Assert.Contains` on the transcript of the generated audio. This change does not touch audio
+      or transcription. The workflow opened issue #106.
 ---
 
 ## Success metrics
