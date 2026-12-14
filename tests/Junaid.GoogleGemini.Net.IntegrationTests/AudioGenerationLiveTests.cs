@@ -80,9 +80,9 @@ public class AudioGenerationLiveTests(GeminiFixture fixture)
         var wav = response.GetAudioOrThrow().ToWav();
         AssertHasRealAudioSignal(wav);
         var transcript = (await Transcription.TranscribeAsync(wav, "audio/wav")).GetTextOrThrow();
-        Assert.Contains("wonderful day", transcript, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("cheerful", transcript, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("upbeat", transcript, StringComparison.OrdinalIgnoreCase);
+        TranscriptAssertions.ContainsPhrase(transcript, "wonderful day");
+        TranscriptAssertions.DoesNotContainPhrase(transcript, "cheerful");
+        TranscriptAssertions.DoesNotContainPhrase(transcript, "upbeat");
     }
 
     [RequiresGeminiKey]
@@ -100,9 +100,9 @@ public class AudioGenerationLiveTests(GeminiFixture fixture)
         AssertHasRealAudioSignal(wav);
 
         var transcript = (await Transcription.TranscribeAsync(wav, "audio/wav")).GetTextOrThrow();
-        Assert.Contains("Hi Jane", transcript, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("Hello Joe", transcript, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("conversation", transcript, StringComparison.OrdinalIgnoreCase); // the preamble was dropped
+        TranscriptAssertions.ContainsPhrase(transcript, "Hi Jane");
+        TranscriptAssertions.ContainsPhrase(transcript, "Hello Joe");
+        TranscriptAssertions.DoesNotContainPhrase(transcript, "conversation"); // the preamble was dropped
     }
 
     [RequiresGeminiKey]
@@ -129,9 +129,9 @@ public class AudioGenerationLiveTests(GeminiFixture fixture)
         AssertHasRealAudioSignal(wav);
 
         var transcript = (await Transcription.TranscribeAsync(wav, "audio/wav")).GetTextOrThrow();
-        Assert.Contains("Hi Jane", transcript, StringComparison.OrdinalIgnoreCase);
-        Assert.Contains("Hello Joe", transcript, StringComparison.OrdinalIgnoreCase);
-        Assert.DoesNotContain("conversation", transcript, StringComparison.OrdinalIgnoreCase);
+        TranscriptAssertions.ContainsPhrase(transcript, "Hi Jane");
+        TranscriptAssertions.ContainsPhrase(transcript, "Hello Joe");
+        TranscriptAssertions.DoesNotContainPhrase(transcript, "conversation");
     }
 
     [RequiresGeminiKey]
