@@ -34,8 +34,8 @@ public class TranscriptionLiveTests(GeminiFixture fixture)
         var interaction = await Transcription.TranscribeAsync(wav, "audio/wav");
 
         var text = interaction.GetTextOrThrow();
-        TranscriptAssertions.ContainsPhrase(text, "quick brown fox");
-        TranscriptAssertions.ContainsPhrase(text, "lazy dog");
+        Assert.Contains("quick brown fox", text, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("lazy dog", text, StringComparison.OrdinalIgnoreCase);
         Assert.Equal("completed", interaction.Status);
     }
 
@@ -75,7 +75,7 @@ public class TranscriptionLiveTests(GeminiFixture fixture)
         {
             var interaction = await Transcription.TranscribeFileAsync(file.Uri!, "audio/wav");
 
-            TranscriptAssertions.ContainsPhrase(interaction.GetTextOrThrow(), "testing");
+            Assert.Contains("testing", interaction.GetTextOrThrow(), StringComparison.OrdinalIgnoreCase);
         }
         finally
         {
@@ -135,7 +135,7 @@ public class TranscriptionLiveTests(GeminiFixture fixture)
 
         var transcript = interaction.GetTextOrThrow();
         Assert.False(string.IsNullOrWhiteSpace(transcript));
-        TranscriptAssertions.ContainsPhrase(transcript, "server");
+        Assert.Contains("server", transcript, StringComparison.OrdinalIgnoreCase);
 
         var words = interaction.Words();
         Assert.True(words.Select(w => w.Speaker).Where(s => s is not null).Distinct().Count() >= 2);
