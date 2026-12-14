@@ -14,8 +14,8 @@ namespace Junaid.GoogleGemini.Net.Tests.Infrastructure;
 /// The correlation header and the browser. Google answers a browser's CORS preflight with HTTP 403
 /// when the request asks for <c>x-correlation-id</c>, and the browser then blocks every call. The
 /// library must send the header on every other runtime, keep the id on the request for the failure
-/// log, and leave the header off in a browser. The spike in <c>local/GeminiWasmSpike</c> recorded the
-/// preflight codes.
+/// log, and leave the header off in a browser. On 2026-12-14 a preflight from the origin
+/// https://jaslam94.github.io returned 200 without <c>x-correlation-id</c> and 403 with it.
 /// </summary>
 public class CorrelationHeaderTests
 {

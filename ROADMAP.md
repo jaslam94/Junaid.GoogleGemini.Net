@@ -1279,8 +1279,9 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       asks for `x-correlation-id`. The browser then blocked the call. A Blazor WebAssembly app
       could not use the library as shipped.
 
-      The WebAssembly spike (`local/GeminiWasmSpike`, 2026-12-13) found it. Its workaround removed
-      the header through the library's `configurePipeline` hook, and every live page then worked.
+      A local WebAssembly spike, not kept in the repository, found it on 2026-12-13. Its workaround
+      removed the header through the library's `configurePipeline` hook, and every live page then
+      worked.
 
       On 2026-12-14, `curl` sent preflights with `Origin: https://jaslam94.github.io`.
       `content-type,x-goog-api-key` returned 200. The same set plus `x-correlation-id` returned

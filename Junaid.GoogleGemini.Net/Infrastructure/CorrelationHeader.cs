@@ -10,8 +10,8 @@ namespace Junaid.GoogleGemini.Net.Infrastructure;
 /// A browser sends a CORS preflight for a custom header. Google answers that preflight with HTTP 403
 /// when it asks for <c>x-correlation-id</c>, and the browser then blocks the call. The library now
 /// leaves the header off in a browser. The id still exists as a local value and still goes into
-/// logs and error handling. The spike in local/GeminiWasmSpike recorded the preflight codes:
-/// 200 without the header and 403 with it.
+/// logs and error handling. On 2026-12-14 a preflight from the origin
+/// https://jaslam94.github.io returned 200 without x-correlation-id and 403 with it.
 /// </remarks>
 internal static class CorrelationHeader
 {
