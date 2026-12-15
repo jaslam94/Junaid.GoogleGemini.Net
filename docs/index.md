@@ -24,6 +24,7 @@ app.MapGet("/", async (IGeminiService gemini) =>
 ## Guides
 
 - [Getting started](articles/getting-started.md)
+- [Blazor WebAssembly](articles/blazor-webassembly.md)
 - [Structured output (`GenerateAsync<T>`)](articles/structured-output.md)
 - [Streaming](articles/streaming.md)
 - [Resilience & rate limiting](articles/resilience-and-rate-limiting.md)

@@ -225,6 +225,7 @@ public class PrebuiltVoiceConfig
 /// <summary>The voice assignment for a multi-speaker TTS script.</summary>
 public class MultiSpeakerVoiceConfig
 {
+    /// <summary>One entry per speaker in the script.</summary>
     [JsonPropertyName("speakerVoiceConfigs")]
     public List<SpeakerVoiceConfig>? SpeakerVoiceConfigs { get; set; }
 }

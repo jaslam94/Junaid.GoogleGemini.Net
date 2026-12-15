@@ -48,7 +48,7 @@ catch (GeminiApiException ex) { var code = ex.StatusCode; var status = ex.Status
 ```
 
 ### Defaults
-- The client now targets the v1beta API by default (unlocks structured output, thinking,
+- The client now targets the v1beta API by default (adds structured output, thinking,
   grounding, caching, the Files API).
 - Deprecated model fallbacks (e.g. `gemini-1.5-pro`) were removed; vision uses your default model.
 - The default model is now `gemini-3.8-flash`, a current GA model. Set `DefaultModel` /

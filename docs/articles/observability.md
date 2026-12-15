@@ -27,9 +27,10 @@ The library records these metrics:
 
 - `gen_ai.client.operation.duration` (histogram, seconds)
 - `gen_ai.client.token.usage` (histogram, tagged `gen_ai.token.type` = input/output)
-- `gemini.client.cost.usd` (counter), recorded for every priced call whether or not budget
-  enforcement is enabled. The name does not start with `gen_ai.` because OpenTelemetry has no GenAI
-  semantic convention for cost. See [Cost governance](cost-governance.md).
+- `gemini.client.cost.usd` (counter), recorded for every priced call when `GeminiOptions.Budget` is
+  set, even if `Budget.Enabled` is false. A null `Budget` (the default) turns cost tracking and this
+  metric off. The name does not start with `gen_ai.` because OpenTelemetry has no GenAI semantic
+  convention for cost. See [Cost governance](cost-governance.md).
 
 The token metrics report `promptTokenCount` and the output tokens. An agentic video call
 (`Part.MediaProcessing = "AGENTIC"`) reports its video tokens as `toolUsePromptTokenCount`, so the

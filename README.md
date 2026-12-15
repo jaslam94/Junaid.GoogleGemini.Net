@@ -136,12 +136,11 @@ foreach (var q in grounded.Candidates?[0].GroundingMetadata?.WebSearchQueries ??
 
 Convenience presets: `GeminiRequestOptions.Creative()`, `.Factual()`, `.Code()`, `.Fast()`.
 
-> **Note:** Google deprecated `temperature`/`topP`/`topK` on `gemini-3.8-flash`, `gemini-3.6-flash`,
-> and `gemini-3.5-flash-lite` (July to September 2026). Those models ignore the sampling parameters,
-> so `.Factual()` and `.Code()` have no effect on the default model. Google plans to return HTTP 400
-> for these parameters on future model generations. Use `SystemInstruction` with explicit rules
-> instead. These models also reject `PresencePenalty` and `FrequencyPenalty` with HTTP 400. See the
-> XML docs on `GenerationConfig` before you set either.
+> **Note:** Google deprecated the `temperature`/`topP`/`topK` sampling parameters for Gemini 3
+> models. Google's "What's new in Gemini 3.8 Flash" page (read 2026-12-15) says to remove them.
+> `.Factual()` and `.Code()` set these sampling values, so they have no documented effect on
+> `gemini-3.8-flash`. Use `SystemInstruction` with explicit rules instead. See the XML docs on
+> `GenerationConfig` before you set `PresencePenalty` or `FrequencyPenalty`.
 
 > **Note:** Google deprecated `gemini-3.5-flash` and `gemini-3.7-flash` on October 8, 2026. It routes
 > them to `gemini-3.6-flash` and `gemini-3.8-flash`. Change your model string to the new name.
@@ -150,7 +149,7 @@ Convenience presets: `GeminiRequestOptions.Creative()`, `.Factual()`, `.Code()`,
 
 > **Gemini 4.** Version 6.9.0 adds four constants: `GeminiConstants.Models.Gemini4Hydrogen`,
 > `Gemini4Carbon`, `Gemini4Argon` and `Gemini4Neon`. Hydrogen has a free tier. Carbon, Argon and Neon
-> are paid only. Google retires `gemini-4-argon` on 15 December 2026 and routes it to `gemini-4-carbon`.
+> are paid only. Google retired `gemini-4-argon` on 15 December 2026 and routes it to `gemini-4-carbon`.
 > The constant now raises compiler warning CS0618.
 >
 > - **Thinking levels.** Hydrogen and Neon accept `low`, `medium`, `high` and `xhigh`. Carbon and Argon
@@ -333,13 +332,13 @@ builder.Services.AddGemini(options =>
 {
     options.Budget = new BudgetOptions
     {
-        MaxCostPerDayUsd = 50.00m,     // the primary, always-exact mechanism
+        MaxCostPerDayUsd = 50.00m,     // reject the next call once today's recorded spend reaches $50
         MaxCostPerRequestUsd = 2.00m,  // optional: reject one outsized call before it's sent
     };
 });
 ```
 
-The library converts each response's real token usage to a USD cost and records it as the `gemini.client.cost.usd` OpenTelemetry metric. This includes cached-content and "thinking" tokens, priced by Gemini's billing rules. When today's (UTC) actual spend reaches `MaxCostPerDayUsd`, the next call throws `GeminiBudgetExceededException` before it is sent. The rejected call makes no network round-trip and costs nothing. This is the primary mechanism, and it is exact because it uses real billed usage.
+The library converts each response's real token usage to a USD cost with the built-in pricing table and records it as the `gemini.client.cost.usd` OpenTelemetry metric. This includes cached-content and "thinking" tokens. The figure is only as current as the pricing table, so override stale prices with `ModelPricingOverrides`. When today's (UTC) recorded spend reaches `MaxCostPerDayUsd`, the next call throws `GeminiBudgetExceededException` before it is sent. The rejected call makes no network round-trip and costs nothing. This is the primary mechanism, and it uses the reported usage from each response.
 
 `MaxCostPerRequestUsd` is a secondary check. It estimates the cost of one call before the library sends it. The check makes one extra `CountTokensAsync` round-trip to get an exact input-token count. It skips that round-trip when you do not set `MaxCostPerRequestUsd`. It bounds the output side only when you set `MaxTokens`. If the estimate exceeds the ceiling, the call throws `GeminiRequestCostExceededException`. An estimate cannot be as exact as the daily budget. See [Cost governance](docs/articles/cost-governance.md) for what it can and cannot guarantee, the multi-instance caveat, and pricing overrides.
 
