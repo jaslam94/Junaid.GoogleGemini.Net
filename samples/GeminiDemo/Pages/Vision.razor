@@ -1,0 +1,100 @@
+@page "/vision"
+@inject DemoSession Session
+@inject CallService Calls
+
+<h1>Vision <PageBadge Kind="depends" /></h1>
+
+<p class="text-body-secondary">
+    Upload an image and ask a question. The file is read in the browser and sent inline with
+    <code>GenerateWithImageAsync</code>.
+</p>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <label class="form-label" for="vision-file">Image</label>
+        <InputFile id="vision-file" class="form-control mb-2" accept="image/*" OnChange="OnFile" />
+
+        @if (_bytes is not null)
+        {
+            <div class="small text-body-secondary mb-2" id="vision-file-info">
+                @_name, @CallService.FormatBytes(_bytes.Length).
+            </div>
+        }
+
+        <label class="form-label" for="vision-prompt">Question</label>
+        <input id="vision-prompt" class="form-control mb-2" @bind="_prompt" />
+
+        <button id="vision-run" class="btn btn-primary" @onclick="Run" disabled="@(_busy || _bytes is null)">
+            Ask
+        </button>
+    </div>
+</div>
+
+<ResultPanel Result="_result" />
+
+@code {
+    private const long MaxBytes = 10 * 1024 * 1024;
+
+    private string _prompt = "What is in this image? Answer in one sentence.";
+    private byte[]? _bytes;
+    private string? _name;
+    private bool _busy;
+    private CallResult? _result;
+
+    private async Task OnFile(InputFileChangeEventArgs args)
+    {
+        var file = args.File;
+        if (file.Size > MaxBytes)
+        {
+            _result = new CallResult
+            {
+                Title = "Image upload",
+                ErrorTitle = "File too large",
+                Error = "The image is larger than 10 MB."
+            };
+            return;
+        }
+
+        using var stream = file.OpenReadStream(MaxBytes);
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer);
+
+        _bytes = buffer.ToArray();
+        _name = file.Name;
+    }
+
+    private async Task Run()
+    {
+        if (_bytes is null || _name is null)
+        {
+            return;
+        }
+
+        _busy = true;
+        _result = null;
+
+        var call = Calls.Begin("GenerateWithImageAsync");
+        try
+        {
+            var response = await Session.Get<IGeminiService>().GenerateWithImageAsync(
+                _prompt,
+                new FileObject(_bytes, _name),
+                new GeminiRequestOptions
+                {
+                    Model = Session.Model,
+                    MaxTokens = 512
+                });
+
+            Calls.Capture(call, response);
+        }
+        catch (Exception ex)
+        {
+            Calls.Fail(call, ex);
+        }
+        finally
+        {
+            _result = Calls.End(call);
+            _busy = false;
+        }
+    }
+}

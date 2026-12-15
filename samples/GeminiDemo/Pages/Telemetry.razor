@@ -1,0 +1,156 @@
+@page "/telemetry"
+@implements IDisposable
+@inject DemoSession Session
+@inject CallService Calls
+@inject TelemetryStore Store
+
+<h1>Telemetry <PageBadge Kind="free" /></h1>
+
+<p class="text-body-secondary">
+    The library emits OpenTelemetry-shaped spans and metrics through
+    <code>System.Diagnostics</code>. This page listens in process. There is no exporter and no
+    OpenTelemetry package.
+</p>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="d-flex flex-wrap gap-2">
+            <button id="telemetry-call" class="btn btn-primary" @onclick="MakeCall" disabled="@_busy">
+                Make a short call
+            </button>
+            <button id="telemetry-clear" class="btn btn-outline-secondary" @onclick="Clear">
+                Clear
+            </button>
+        </div>
+        <p class="small text-body-secondary mb-0 mt-2">
+            Spans: @Store.Spans().Count. Metrics: @Store.Metrics().Count.
+        </p>
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header fw-semibold">Spans</div>
+    <div class="card-body">
+        @if (Store.Spans().Count == 0)
+        {
+            <p class="small text-body-secondary mb-0" id="telemetry-empty">No spans yet. Make a call.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Duration (ms)</th>
+                            <th>Status</th>
+                            <th>Tags</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var span in Store.Spans())
+                        {
+                            <tr>
+                                <td>@span.Name</td>
+                                <td>@span.DurationMs</td>
+                                <td>@span.Status</td>
+                                <td class="small">
+                                    @string.Join(", ", span.Tags.Select(tag => $"{tag.Key}={tag.Value}"))
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="card mb-3">
+    <div class="card-header fw-semibold">Metrics</div>
+    <div class="card-body">
+        @if (Store.Metrics().Count == 0)
+        {
+            <p class="small text-body-secondary mb-0" id="telemetry-metrics-empty">No metrics yet.</p>
+        }
+        else
+        {
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Unit</th>
+                            <th>Latest</th>
+                            <th>Count</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var metric in Store.Metrics())
+                        {
+                            <tr>
+                                <td>@metric.Name</td>
+                                <td>@metric.Unit</td>
+                                <td>@metric.Latest</td>
+                                <td>@metric.Count</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </div>
+</div>
+
+<ResultPanel Result="_result" />
+
+@code {
+    private bool _busy;
+    private CallResult? _result;
+
+    protected override void OnInitialized()
+    {
+        Store.Changed += OnChanged;
+    }
+
+    private void OnChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void Clear()
+    {
+        Store.Clear();
+        _result = null;
+    }
+
+    private async Task MakeCall()
+    {
+        _busy = true;
+        _result = null;
+
+        var call = Calls.Begin("Telemetry test call");
+        try
+        {
+            var response = await Session.Get<IGeminiService>().GenerateAsync(
+                "Say the word telemetry.",
+                new GeminiRequestOptions { Model = Session.Model, MaxTokens = 32 });
+
+            Calls.Capture(call, response);
+        }
+        catch (Exception ex)
+        {
+            Calls.Fail(call, ex);
+        }
+        finally
+        {
+            _result = Calls.End(call);
+            _busy = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        Store.Changed -= OnChanged;
+    }
+}

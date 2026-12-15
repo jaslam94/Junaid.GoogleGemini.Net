@@ -1,0 +1,63 @@
+@page "/chat"
+@inject DemoSession Session
+@inject CallService Calls
+
+<h1>Chat <PageBadge Kind="depends" /></h1>
+
+<p class="text-body-secondary">
+    <code>ChatAsync(MessageObject[])</code> with a small conversation. Each run sends the same two
+    turns, so the model sees the context.
+</p>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <label class="form-label" for="chat-prompt">Your message</label>
+        <textarea id="chat-prompt" class="form-control mb-2" rows="3" @bind="_prompt"></textarea>
+
+        <button id="chat-run" class="btn btn-primary" @onclick="Run" disabled="@_busy">Send</button>
+    </div>
+</div>
+
+<ResultPanel Result="_result" />
+
+@code {
+    private string _prompt = "Explain what a token is, in two sentences.";
+    private bool _busy;
+    private CallResult? _result;
+
+    private async Task Run()
+    {
+        _busy = true;
+        _result = null;
+
+        var call = Calls.Begin("ChatAsync(MessageObject[])");
+        try
+        {
+            var messages = new[]
+            {
+                new MessageObject("user", "You are a careful technical writer. Keep answers short."),
+                new MessageObject("model", "Understood. I will keep answers short."),
+                new MessageObject("user", _prompt)
+            };
+
+            var response = await Session.Get<IGeminiService>().ChatAsync(
+                messages,
+                new GeminiRequestOptions
+                {
+                    Model = Session.Model,
+                    MaxTokens = 512
+                });
+
+            Calls.Capture(call, response);
+        }
+        catch (Exception ex)
+        {
+            Calls.Fail(call, ex);
+        }
+        finally
+        {
+            _result = Calls.End(call);
+            _busy = false;
+        }
+    }
+}

@@ -1,0 +1,150 @@
+@page "/models"
+@inject DemoSession Session
+@inject CallService Calls
+
+<h1>Models and safety <PageBadge Kind="free" /></h1>
+
+<p class="text-body-secondary">
+    <code>ListModelsAsync</code> and <code>GetModelAsync</code> describe what Google offers. The
+    safety settings below come from <code>ISafetyService</code> and are local to the client.
+</p>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <div class="d-flex flex-wrap gap-2">
+            <button id="models-list" class="btn btn-primary" @onclick="ListModels" disabled="@_busy">
+                List models
+            </button>
+            <button id="models-get" class="btn btn-outline-primary" @onclick="GetModel" disabled="@_busy">
+                Get the selected model
+            </button>
+        </div>
+    </div>
+</div>
+
+@if (_models is not null)
+{
+    <div class="card mb-3">
+        <div class="card-header fw-semibold">Models</div>
+        <div class="card-body">
+            <p class="small text-body-secondary">@_models.Length models.</p>
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Display name</th>
+                            <th>Input limit</th>
+                            <th>Output limit</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var model in _models.Take(30))
+                        {
+                            <tr>
+                                <td>@model.Name</td>
+                                <td>@model.DisplayName</td>
+                                <td>@model.InputTokenLimit</td>
+                                <td>@model.OutputTokenLimit</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+}
+
+<div class="card mb-3">
+    <div class="card-header fw-semibold">Moderate safety settings</div>
+    <div class="card-body">
+        <table class="table table-sm table-bordered align-middle mb-0">
+            <thead>
+                <tr>
+                    <th>Category</th>
+                    <th>Threshold</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var setting in _safety)
+                {
+                    <tr>
+                        <td>@setting.Category</td>
+                        <td>@setting.Threshold</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<ResultPanel Result="_result" />
+
+@code {
+    private bool _busy;
+    private ModelInfo[]? _models;
+    private List<SafetySetting> _safety = [];
+    private CallResult? _result;
+
+    protected override void OnInitialized()
+    {
+        try
+        {
+            _safety = Session.Get<ISafetyService>().CreateModerateSafetySettings();
+        }
+        catch
+        {
+            _safety = [];
+        }
+    }
+
+    private async Task ListModels()
+    {
+        _busy = true;
+        _result = null;
+
+        var call = Calls.Begin("ListModelsAsync");
+        try
+        {
+            var response = await Session.Get<IModelInfoService>().ListModelsAsync();
+            _models = response.Models;
+            call.Text = $"The API returned {_models.Length} models.";
+            call.RawJson = Calls.ToRawJson(response);
+        }
+        catch (Exception ex)
+        {
+            Calls.Fail(call, ex);
+        }
+        finally
+        {
+            _result = Calls.End(call);
+            _busy = false;
+        }
+    }
+
+    private async Task GetModel()
+    {
+        _busy = true;
+        _result = null;
+
+        var call = Calls.Begin("GetModelAsync");
+        try
+        {
+            var model = await Session.Get<IModelInfoService>().GetModelAsync(Session.Model);
+            call.Text =
+                $"{model.Name}\n{model.Description}\n" +
+                $"Input limit: {model.InputTokenLimit}. Output limit: {model.OutputTokenLimit}.";
+            call.Facts.Add(new CallFact("Version", model.Version ?? "none"));
+            call.RawJson = Calls.ToRawJson(model);
+        }
+        catch (Exception ex)
+        {
+            Calls.Fail(call, ex);
+        }
+        finally
+        {
+            _result = Calls.End(call);
+            _busy = false;
+        }
+    }
+}

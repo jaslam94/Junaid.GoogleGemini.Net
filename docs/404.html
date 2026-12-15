@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Page not found</title>
+    <style>
+        body {
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            color: #212529;
+            background: #ffffff;
+            margin: 0;
+        }
+
+        main {
+            max-width: 40rem;
+            margin: 4rem auto;
+            padding: 0 1.5rem;
+            line-height: 1.5;
+        }
+
+        h1 {
+            font-size: 1.75rem;
+            margin-bottom: 0.5rem;
+        }
+
+        a {
+            color: #0d6efd;
+        }
+    </style>
+</head>
+
+<body>
+    <!--
+        GitHub Pages serves this file for any path that does not exist. It has no per-folder 404.html,
+        so this file also handles deep links into the demo at /Junaid.GoogleGemini.Net/demo/.
+        This is the spa-github-pages technique: the demo path is rewritten to a query string, and the
+        demo's index.html restores the real path before Blazor starts.
+    -->
+    <main id="not-found" hidden>
+        <h1>Page not found</h1>
+        <p>The page you asked for is not on this site.</p>
+        <p><a href="https://jaslam94.github.io/Junaid.GoogleGemini.Net/">Go to the documentation home</a></p>
+    </main>
+
+    <noscript>
+        <main>
+            <h1>Page not found</h1>
+            <p>The page you asked for is not on this site.</p>
+            <p><a href="https://jaslam94.github.io/Junaid.GoogleGemini.Net/">Go to the documentation home</a></p>
+        </main>
+    </noscript>
+
+    <script>
+        (function () {
+            var base = "/Junaid.GoogleGemini.Net/demo/";
+            var path = window.location.pathname;
+
+            if (path.indexOf(base) === 0 && path.length > base.length) {
+                var rest = path.slice(base.length).replace(/&/g, "~and~");
+                var query = window.location.search
+                    ? "&" + window.location.search.slice(1).replace(/&/g, "~and~")
+                    : "";
+                window.location.replace(base + "?/" + rest + query + window.location.hash);
+                return;
+            }
+
+            document.getElementById("not-found").hidden = false;
+        })();
+    </script>
+</body>
+
+</html>

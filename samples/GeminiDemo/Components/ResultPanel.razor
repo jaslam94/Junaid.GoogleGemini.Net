@@ -1,0 +1,104 @@
+@if (Result is not null)
+{
+    <section class="card shadow-sm mt-3" id="@($"{Prefix}-panel")">
+        <div class="card-header d-flex flex-wrap align-items-center gap-2">
+            <span class="fw-semibold">@Result.Title</span>
+            <span class="badge @(Result.IsError ? "text-bg-danger" : "text-bg-success")" id="@($"{Prefix}-state")">
+                @(Result.IsError ? "Failed" : "Completed")
+            </span>
+            @if (Result.HttpStatus is { } status)
+            {
+                <span class="badge text-bg-dark">HTTP @status</span>
+            }
+            <span class="ms-auto small text-body-secondary" id="@($"{Prefix}-elapsed")">@Result.ElapsedMs ms</span>
+        </div>
+
+        <div class="card-body">
+            @if (Result.IsError)
+            {
+                <div class="alert alert-danger mb-3" id="@($"{Prefix}-error")">
+                    <div class="fw-semibold">@Result.ErrorTitle</div>
+                    <div class="demo-pre">@Result.Error</div>
+                    @if (!string.IsNullOrEmpty(Result.ErrorDetail))
+                    {
+                        <details class="mt-2">
+                            <summary class="small">Error body</summary>
+                            <pre class="small demo-pre-box mt-2 mb-0">@Result.ErrorDetail</pre>
+                        </details>
+                    }
+                </div>
+            }
+
+            @if (!string.IsNullOrEmpty(Result.Text))
+            {
+                <div class="border rounded p-3 mb-3 bg-body-tertiary demo-pre" id="@($"{Prefix}-text")">@Result.Text</div>
+            }
+
+            @foreach (var media in Result.Media)
+            {
+                <div class="mb-3">
+                    <MediaView Item="media" />
+                </div>
+            }
+
+            @foreach (var note in Result.Notes)
+            {
+                <div class="alert alert-info py-2 small mb-2">@note</div>
+            }
+
+            <div class="d-flex flex-wrap gap-2 align-items-center" id="@($"{Prefix}-tokens")">
+                @if (Result.TotalTokens is { } total)
+                {
+                    <span class="badge text-bg-light border">Input @(Result.PromptTokens ?? 0)</span>
+                    <span class="badge text-bg-light border">Output @(Result.OutputTokens ?? 0)</span>
+                    @if (Result.ThoughtTokens is > 0)
+                    {
+                        <span class="badge text-bg-light border">Thought @Result.ThoughtTokens</span>
+                    }
+                    @if (Result.CachedTokens is > 0)
+                    {
+                        <span class="badge text-bg-light border">Cached @Result.CachedTokens</span>
+                    }
+                    <span class="badge text-bg-light border">Total @total</span>
+                }
+
+                @if (Result.CostUsd is { } cost)
+                {
+                    <span class="badge text-bg-light border" id="@($"{Prefix}-cost")">Estimated cost @CallService.FormatUsd(cost)</span>
+                }
+                else
+                {
+                    <span class="badge text-bg-light border">Cost not reported</span>
+                }
+            </div>
+
+            @if (Result.Facts.Count > 0)
+            {
+                <div class="d-flex flex-wrap gap-2 mt-2">
+                    @foreach (var fact in Result.Facts)
+                    {
+                        <span class="badge text-bg-light border">
+                            <span class="text-body-secondary">@fact.Label:</span> @fact.Value
+                        </span>
+                    }
+                </div>
+            }
+
+            @if (ShowRawJson && !string.IsNullOrEmpty(Result.RawJson))
+            {
+                <details class="mt-3" id="@($"{Prefix}-raw")">
+                    <summary class="small">Raw response JSON</summary>
+                    <pre class="small demo-pre-box mt-2 mb-0">@Result.RawJson</pre>
+                </details>
+            }
+        </div>
+    </section>
+}
+
+@code {
+    [Parameter] public string Prefix { get; set; } = "result";
+
+    [Parameter] public CallResult? Result { get; set; }
+
+    [Parameter] public bool ShowRawJson { get; set; } = true;
+}

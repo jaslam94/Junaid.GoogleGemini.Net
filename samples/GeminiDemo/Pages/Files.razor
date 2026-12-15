@@ -1,0 +1,231 @@
+@page "/files"
+@inject DemoSession Session
+@inject CallService Calls
+
+<h1>Files <PageBadge Kind="depends" /></h1>
+
+<p class="text-body-secondary">
+    Upload, list and delete through the Files API. An uploaded file can be referenced by a request
+    through its URI later.
+</p>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <label class="form-label" for="files-input">File</label>
+        <InputFile id="files-input" class="form-control mb-2" OnChange="OnFile" />
+
+        @if (_bytes is not null)
+        {
+            <div class="small text-body-secondary mb-2" id="files-file-info">
+                @_name, @CallService.FormatBytes(_bytes.Length), @_mime.
+            </div>
+        }
+
+        <div class="d-flex flex-wrap gap-2">
+            <button id="files-upload" class="btn btn-primary" @onclick="Upload" disabled="@(_busy || _bytes is null)">
+                Upload
+            </button>
+            <button id="files-list" class="btn btn-outline-primary" @onclick="List" disabled="@_busy">
+                List
+            </button>
+        </div>
+    </div>
+</div>
+
+@if (_files is not null)
+{
+    <div class="card mb-3">
+        <div class="card-header fw-semibold">Files</div>
+        <div class="card-body">
+            @if (_files.Length == 0)
+            {
+                <p class="mb-0 small text-body-secondary" id="files-empty">The list is empty.</p>
+            }
+            else
+            {
+                <p class="small text-body-secondary">
+                    This list shows every file in the project that owns your key. Delete removes the file for good.
+                </p>
+                <div class="table-responsive">
+                    <table class="table table-sm table-bordered align-middle mb-0">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>MIME type</th>
+                                <th>Size</th>
+                                <th>State</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var file in _files)
+                            {
+                                <tr>
+                                    <td>@file.Name</td>
+                                    <td>@file.MimeType</td>
+                                    <td>@file.SizeBytes</td>
+                                    <td>@file.State</td>
+                                    <td>
+                                        <button class="btn btn-sm @(_pendingDelete == file.Name ? "btn-danger" : "btn-outline-danger")"
+                                                @onclick="() => OnDeleteClick(file.Name)">
+                                            @(_pendingDelete == file.Name ? "Confirm delete" : "Delete")
+                                        </button>
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<ResultPanel Result="_result" />
+
+@code {
+    private const long MaxBytes = 20 * 1024 * 1024;
+
+    private byte[]? _bytes;
+    private string? _name;
+    private string _mime = "application/octet-stream";
+    private FileResource[]? _files;
+    private bool _busy;
+    private string? _pendingDelete;
+    private CallResult? _result;
+
+    private async Task OnFile(InputFileChangeEventArgs args)
+    {
+        var file = args.File;
+        if (file.Size > MaxBytes)
+        {
+            _result = new CallResult
+            {
+                Title = "File upload",
+                ErrorTitle = "File too large",
+                Error = "The file is larger than 20 MB."
+            };
+            return;
+        }
+
+        using var stream = file.OpenReadStream(MaxBytes);
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer);
+
+        _bytes = buffer.ToArray();
+        _name = file.Name;
+        _mime = string.IsNullOrWhiteSpace(file.ContentType) ? "application/octet-stream" : file.ContentType;
+    }
+
+    private async Task Upload()
+    {
+        _pendingDelete = null;
+
+        if (_bytes is null || _name is null)
+        {
+            return;
+        }
+
+        _busy = true;
+        _result = null;
+
+        var call = Calls.Begin("UploadFileAsync");
+        try
+        {
+            var resource = await Session.Get<IFileService>().UploadFileAsync(_bytes, _mime, _name);
+            call.Text = $"Uploaded {resource.Name}.";
+            call.Facts.Add(new CallFact("Name", resource.Name ?? "none"));
+            call.Facts.Add(new CallFact("URI", resource.Uri ?? "none"));
+            call.Facts.Add(new CallFact("State", resource.State ?? "none"));
+            call.RawJson = Calls.ToRawJson(resource);
+            await LoadListAsync();
+        }
+        catch (Exception ex)
+        {
+            Calls.Fail(call, ex);
+        }
+        finally
+        {
+            _result = Calls.End(call);
+            _busy = false;
+        }
+    }
+
+    private async Task List()
+    {
+        _pendingDelete = null;
+        _busy = true;
+        _result = null;
+
+        var call = Calls.Begin("ListFilesAsync");
+        try
+        {
+            await LoadListAsync();
+            call.Text = $"The project has {_files?.Length ?? 0} files.";
+            call.RawJson = Calls.ToRawJson(new FileListResponse { Files = _files });
+        }
+        catch (Exception ex)
+        {
+            Calls.Fail(call, ex);
+        }
+        finally
+        {
+            _result = Calls.End(call);
+            _busy = false;
+        }
+    }
+
+    private async Task OnDeleteClick(string? name)
+    {
+        if (string.IsNullOrEmpty(name))
+        {
+            return;
+        }
+
+        if (_pendingDelete == name)
+        {
+            _pendingDelete = null;
+            await Delete(name);
+            return;
+        }
+
+        _pendingDelete = name;
+    }
+
+    private async Task Delete(string? name)
+    {
+        _pendingDelete = null;
+
+        if (string.IsNullOrEmpty(name))
+        {
+            return;
+        }
+
+        _busy = true;
+        _result = null;
+
+        var call = Calls.Begin("DeleteFileAsync");
+        try
+        {
+            await Session.Get<IFileService>().DeleteFileAsync(name);
+            call.Text = $"Deleted {name}.";
+            await LoadListAsync();
+        }
+        catch (Exception ex)
+        {
+            Calls.Fail(call, ex);
+        }
+        finally
+        {
+            _result = Calls.End(call);
+            _busy = false;
+        }
+    }
+
+    private async Task LoadListAsync()
+    {
+        _pendingDelete = null;
+        var response = await Session.Get<IFileService>().ListFilesAsync();
+        _files = response.Files ?? [];
+    }
+}

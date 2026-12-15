@@ -1,0 +1,131 @@
+@page "/streaming"
+@inject DemoSession Session
+@inject CallService Calls
+
+<h1>Streaming <PageBadge Kind="depends" /></h1>
+
+<p class="text-body-secondary">
+    <code>StreamAsync</code> with live output. The numbers show when the first chunk arrived and how
+    long the whole call took.
+</p>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <label class="form-label" for="stream-prompt">Prompt</label>
+        <textarea id="stream-prompt" class="form-control mb-2" rows="3" @bind="_prompt"></textarea>
+
+        <div class="d-flex flex-wrap gap-2">
+            <button id="stream-start" class="btn btn-primary" @onclick="Start" disabled="@_busy">Start</button>
+            <button id="stream-cancel" class="btn btn-outline-danger" @onclick="Cancel" disabled="@(!_busy)">
+                Cancel
+            </button>
+        </div>
+    </div>
+</div>
+
+@if (_started)
+{
+    <div class="card mb-3">
+        <div class="card-header d-flex flex-wrap align-items-center gap-2">
+            <span class="fw-semibold">Live output</span>
+            @if (_busy)
+            {
+                <span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>
+            }
+            <span class="ms-auto small text-body-secondary" id="stream-stats">
+                Chunks: @_chunkCount.
+                First chunk: @(_firstChunkMs is null ? "none" : $"{_firstChunkMs} ms").
+                Total: @(_totalMs is null ? "running" : $"{_totalMs} ms").
+            </span>
+        </div>
+        <div class="card-body">
+            <div class="border rounded p-3 bg-body-tertiary demo-pre" id="stream-output">@_live</div>
+        </div>
+    </div>
+}
+
+<ResultPanel Result="_result" />
+
+@code {
+    private string _prompt = "Tell me a short story about a lighthouse in three sentences.";
+    private string _live = string.Empty;
+    private bool _busy;
+    private bool _started;
+    private int _chunkCount;
+    private long? _firstChunkMs;
+    private long? _totalMs;
+    private CallResult? _result;
+    private CancellationTokenSource? _cts;
+
+    private async Task Start()
+    {
+        _busy = true;
+        _started = true;
+        _live = string.Empty;
+        _chunkCount = 0;
+        _firstChunkMs = null;
+        _totalMs = null;
+        _result = null;
+        _cts = new CancellationTokenSource();
+
+        var call = Calls.Begin("StreamAsync");
+        var watch = System.Diagnostics.Stopwatch.StartNew();
+
+        try
+        {
+            GenerateContentResponse? last = null;
+
+            await foreach (var chunk in Session.Get<IGeminiService>().StreamAsync(
+                _prompt,
+                new GeminiRequestOptions
+                {
+                    Model = Session.Model,
+                    MaxTokens = 512
+                },
+                _cts.Token))
+            {
+                last = chunk;
+                _chunkCount++;
+                _firstChunkMs ??= watch.ElapsedMilliseconds;
+
+                var text = chunk.Text();
+                if (!string.IsNullOrEmpty(text))
+                {
+                    _live += text;
+                }
+
+                StateHasChanged();
+            }
+
+            if (last is not null)
+            {
+                Calls.Capture(call, last);
+                call.Text = string.IsNullOrEmpty(_live) ? null : _live;
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            call.Text = _live;
+            call.Notes.Add("Cancelled by you. The partial output is above.");
+        }
+        catch (Exception ex)
+        {
+            call.Text = _live;
+            Calls.Fail(call, ex);
+        }
+        finally
+        {
+            watch.Stop();
+            _totalMs = watch.ElapsedMilliseconds;
+            _result = Calls.End(call);
+            _busy = false;
+            _cts?.Dispose();
+            _cts = null;
+        }
+    }
+
+    private void Cancel()
+    {
+        _cts?.Cancel();
+    }
+}

@@ -1,0 +1,140 @@
+﻿@inherits LayoutComponentBase
+@implements IDisposable
+@inject DemoSession Session
+
+<header class="demo-header border-bottom">
+    <div class="container-fluid py-2">
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <a class="navbar-brand mb-0 fw-semibold text-decoration-none" href="">Gemini .NET demo</a>
+
+            <nav class="d-flex gap-2 small" aria-label="Library links">
+                <a href="https://github.com/jaslam94/Junaid.GoogleGemini.Net" target="_blank" rel="noopener">Library</a>
+                <a href="https://www.nuget.org/packages/Junaid.GoogleGemini.Net" target="_blank" rel="noopener">NuGet</a>
+                <a href="https://jaslam94.github.io/Junaid.GoogleGemini.Net/" target="_blank" rel="noopener">Docs</a>
+            </nav>
+
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <label class="small text-body-secondary" for="top-model">Model</label>
+                <select id="top-model" class="form-select form-select-sm demo-model" @bind="_model" @bind:after="ModelChanged">
+                    @foreach (var item in DemoSession.TextModels)
+                    {
+                        <option value="@item.Id">@item.Label</option>
+                    }
+                </select>
+            </div>
+
+            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                <label class="small text-body-secondary" for="top-key">Key</label>
+                <input id="top-key"
+                       type="password"
+                       class="form-control form-control-sm demo-key"
+                       autocomplete="off"
+                       spellcheck="false"
+                       @bind="_keyInput"
+                       @bind:event="oninput" />
+                <button id="top-use-key" class="btn btn-sm btn-primary" @onclick="UseKey" disabled="@_busy">
+                    Use key
+                </button>
+                <button id="top-clear-key" class="btn btn-sm btn-outline-secondary" @onclick="ClearKey">
+                    Clear
+                </button>
+                <span id="top-key-status" class="small fw-semibold">@Session.KeyStatus</span>
+            </div>
+        </div>
+
+        @if (_message is not null)
+        {
+            <div class="alert alert-warning py-1 px-2 small mt-2 mb-0" id="top-message">@_message</div>
+        }
+
+        <nav class="d-flex flex-wrap gap-1 mt-2 demo-nav" aria-label="Pages">
+            <NavLink class="nav-pill" href="" Match="NavLinkMatch.All">Home</NavLink>
+            <NavLink class="nav-pill" href="settings">Settings</NavLink>
+            <NavLink class="nav-pill" href="generate">Generate</NavLink>
+            <NavLink class="nav-pill" href="streaming">Streaming</NavLink>
+            <NavLink class="nav-pill" href="chat">Chat</NavLink>
+            <NavLink class="nav-pill" href="vision">Vision</NavLink>
+            <NavLink class="nav-pill" href="typed">Typed output</NavLink>
+            <NavLink class="nav-pill" href="tts">Text to speech</NavLink>
+            <NavLink class="nav-pill" href="stt">Speech to text</NavLink>
+            <NavLink class="nav-pill" href="embeddings">Embeddings</NavLink>
+            <NavLink class="nav-pill" href="files">Files</NavLink>
+            <NavLink class="nav-pill" href="tokens">Tokens</NavLink>
+            <NavLink class="nav-pill" href="models">Models and safety</NavLink>
+            <NavLink class="nav-pill" href="functions">Functions</NavLink>
+            <NavLink class="nav-pill" href="telemetry">Telemetry</NavLink>
+            <NavLink class="nav-pill" href="paid">Paid features</NavLink>
+            <NavLink class="nav-pill" href="batch">Batch</NavLink>
+            <NavLink class="nav-pill" href="about">About and privacy</NavLink>
+        </nav>
+    </div>
+</header>
+
+<main class="container-fluid py-3 demo-main">
+    @Body
+</main>
+
+<footer class="container-fluid py-3 small text-body-secondary border-top demo-footer">
+    <a href="https://github.com/jaslam94/Junaid.GoogleGemini.Net" target="_blank" rel="noopener">Library on GitHub</a>
+    <span class="mx-2">|</span>
+    <a href="https://www.nuget.org/packages/Junaid.GoogleGemini.Net" target="_blank" rel="noopener">NuGet package</a>
+    <span class="mx-2">|</span>
+    <a href="https://jaslam94.github.io/Junaid.GoogleGemini.Net/" target="_blank" rel="noopener">Docs</a>
+    <span class="mx-2">|</span>
+    <a href="about">About and privacy</a>
+</footer>
+
+@code {
+    private string _keyInput = string.Empty;
+    private string _model = GeminiConstants.Models.Gemini35FlashLite;
+    private string? _message;
+    private bool _busy;
+
+    protected override void OnInitialized()
+    {
+        _model = Session.Model;
+        Session.Changed += OnSessionChanged;
+    }
+
+    private void OnSessionChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void ModelChanged()
+    {
+        Session.SetModel(_model);
+    }
+
+    private void UseKey()
+    {
+        _message = null;
+        _busy = true;
+
+        try
+        {
+            Session.SetKey(_keyInput);
+            _keyInput = string.Empty;
+        }
+        catch (Exception ex)
+        {
+            _message = Session.Redact(ex.Message);
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private void ClearKey()
+    {
+        Session.Clear();
+        _keyInput = string.Empty;
+        _message = null;
+    }
+
+    public void Dispose()
+    {
+        Session.Changed -= OnSessionChanged;
+    }
+}

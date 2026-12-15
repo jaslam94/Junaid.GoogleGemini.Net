@@ -110,7 +110,15 @@ most.
    Do this before the next release. If you skip it, the next build validates against an older
    package and can miss a break.
 
-10. Clean up. Delete the merged branch, on your machine and on GitHub:
+10. Update the demo package versions. After nuget.org serves the new version, open a small PR that
+    bumps the two package references in `samples/GeminiDemo/GeminiDemo.csproj`:
+    - `Junaid.GoogleGemini.Net` to `X.Y.Z`.
+    - `Junaid.GoogleGemini.Net.Extensions.AI` to the version of the Extensions.AI package you just
+      published.
+    Do not bump them before the package is on nuget.org. The restore fails, and the docs deploy
+    fails with it.
+
+11. Clean up. Delete the merged branch, on your machine and on GitHub:
    ```
    git branch -d <branch> && git push origin --delete <branch>
    ```

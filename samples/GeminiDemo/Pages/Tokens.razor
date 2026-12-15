@@ -1,0 +1,60 @@
+@page "/tokens"
+@inject DemoSession Session
+@inject CallService Calls
+
+<h1>Tokens <PageBadge Kind="free" /></h1>
+
+<p class="text-body-secondary">
+    <code>CountTokensAsync</code> and <code>CountTokensChatAsync</code> ask Google how many tokens a
+    request will use. Counting does not generate content.
+</p>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <label class="form-label" for="tokens-prompt">Text</label>
+        <textarea id="tokens-prompt" class="form-control mb-2" rows="3" @bind="_prompt"></textarea>
+
+        <button id="tokens-run" class="btn btn-primary" @onclick="Run" disabled="@_busy">Count tokens</button>
+    </div>
+</div>
+
+<ResultPanel Result="_result" />
+
+@code {
+    private string _prompt = "Explain context caching in one paragraph.";
+    private bool _busy;
+    private CallResult? _result;
+
+    private async Task Run()
+    {
+        _busy = true;
+        _result = null;
+
+        var call = Calls.Begin("CountTokensAsync");
+        try
+        {
+            var gemini = Session.Get<IGeminiService>();
+
+            var text = await gemini.CountTokensAsync(_prompt, new GeminiRequestOptions { Model = Session.Model });
+            var chat = await gemini.CountTokensChatAsync(
+                new[] { new MessageObject("user", _prompt) },
+                new GeminiRequestOptions { Model = Session.Model });
+
+            call.Text =
+                $"Text request: {text.TotalTokens} tokens.\n" +
+                $"Chat request: {chat.TotalTokens} tokens.";
+            call.Facts.Add(new CallFact("Text tokens", text.TotalTokens.ToString()));
+            call.Facts.Add(new CallFact("Chat tokens", chat.TotalTokens.ToString()));
+            call.RawJson = Calls.ToRawJson(text);
+        }
+        catch (Exception ex)
+        {
+            Calls.Fail(call, ex);
+        }
+        finally
+        {
+            _result = Calls.End(call);
+            _busy = false;
+        }
+    }
+}

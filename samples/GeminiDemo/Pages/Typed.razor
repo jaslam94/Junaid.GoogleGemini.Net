@@ -1,0 +1,59 @@
+@page "/typed"
+@inject DemoSession Session
+@inject CallService Calls
+
+<h1>Typed output <PageBadge Kind="depends" /></h1>
+
+<p class="text-body-secondary">
+    <code>GenerateAsync&lt;T&gt;</code> asks the model for JSON that matches <code>T</code> and
+    deserializes it. The library derives a schema from the type.
+</p>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <label class="form-label" for="typed-prompt">Prompt</label>
+        <textarea id="typed-prompt" class="form-control mb-2" rows="3" @bind="_prompt"></textarea>
+
+        <button id="typed-run" class="btn btn-primary" @onclick="Run" disabled="@_busy">Generate JSON</button>
+    </div>
+</div>
+
+<ResultPanel Result="_result" />
+
+@code {
+    private string _prompt = "Summarize the invention of the printing press for a curious ten year old.";
+    private bool _busy;
+    private CallResult? _result;
+
+    private async Task Run()
+    {
+        _busy = true;
+        _result = null;
+
+        var call = Calls.Begin("GenerateAsync<DemoSummary>");
+        try
+        {
+            var summary = await Session.Get<IGeminiService>().GenerateAsync<DemoSummary>(
+                _prompt,
+                new GeminiRequestOptions
+                {
+                    Model = Session.Model,
+                    MaxTokens = 1024
+                });
+
+            call.Text = $"{summary.Title}\n\n{summary.Summary}\n\nKeywords: {string.Join(", ", summary.Keywords ?? [])}";
+            call.Facts.Add(new CallFact("Title", summary.Title));
+            call.Facts.Add(new CallFact("Keywords", (summary.Keywords ?? []).Length.ToString()));
+            call.RawJson = Calls.ToRawJson(summary);
+        }
+        catch (Exception ex)
+        {
+            Calls.Fail(call, ex);
+        }
+        finally
+        {
+            _result = Calls.End(call);
+            _busy = false;
+        }
+    }
+}

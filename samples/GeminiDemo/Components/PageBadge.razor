@@ -1,0 +1,20 @@
+@* A tier badge. Kind: free, paid, or depends. *@
+<span class="badge fs-6 align-middle @CssClass">@Text</span>
+
+@code {
+    [Parameter] public string Kind { get; set; } = "depends";
+
+    private string CssClass => Kind switch
+    {
+        "free" => "text-bg-success",
+        "paid" => "text-bg-warning",
+        _ => "text-bg-secondary"
+    };
+
+    private string Text => Kind switch
+    {
+        "free" => "Free tier works",
+        "paid" => "Paid key needed",
+        _ => "Tier depends on the model"
+    };
+}

@@ -30,6 +30,23 @@ jobs:
         run: dotnet tool update -g docfx
       - name: Build docs
         run: docfx docs/docfx.json
+      - name: Publish the demo
+        run: dotnet publish samples/GeminiDemo -c Release -o demo-out
+      - name: Remove precompressed files
+        # A stale .br copy of index.html would keep the old base href on servers that prefer it.
+        run: find demo-out/wwwroot -type f \( -name '*.br' -o -name '*.gz' \) -delete
+      - name: Set the demo base href
+        run: |
+          sed -i 's|<base href="/" />|<base href="/Junaid.GoogleGemini.Net/demo/" />|' demo-out/wwwroot/index.html
+          grep -q '<base href="/Junaid.GoogleGemini.Net/demo/" />' demo-out/wwwroot/index.html
+      - name: Merge the demo into the docs site
+        run: |
+          mkdir -p docs/_site/demo
+          cp -r demo-out/wwwroot/. docs/_site/demo/
+          cp docs/404.html docs/_site/404.html
+          touch docs/_site/.nojekyll
+      - name: Check the merged site
+        run: test -f docs/_site/index.html && test -f docs/_site/demo/index.html && test -f docs/_site/404.html
       - uses: actions/upload-pages-artifact@v5
         with:
           path: docs/_site

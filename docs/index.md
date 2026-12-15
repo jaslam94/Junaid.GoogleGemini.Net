@@ -8,6 +8,8 @@ It covers the current Gemini API: structured output, system instructions, thinki
 
 ## Get started
 
+Try the [live demo](https://jaslam94.github.io/Junaid.GoogleGemini.Net/demo/) in your browser with your own API key.
+
 ```shell
 dotnet add package Junaid.GoogleGemini.Net
 ```

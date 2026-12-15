@@ -1,0 +1,61 @@
+.demo-header {
+    background-color: #f8f9fa;
+}
+
+.demo-key {
+    width: 16rem;
+    max-width: 100%;
+}
+
+.demo-model {
+    width: 22rem;
+    max-width: 100%;
+}
+
+.demo-nav ::deep .nav-pill {
+    border: 1px solid #dee2e6;
+    border-radius: 999px;
+    padding: 0.1rem 0.6rem;
+    font-size: 0.875rem;
+    color: #212529;
+    text-decoration: none;
+}
+
+.demo-nav ::deep .nav-pill:hover {
+    background-color: #e9ecef;
+}
+
+.demo-nav ::deep .nav-pill.active {
+    background-color: #0d6efd;
+    border-color: #0d6efd;
+    color: #fff;
+}
+
+.demo-main {
+    max-width: 1180px;
+}
+
+.demo-pre {
+    white-space: pre-wrap;
+}
+
+.demo-pre-box {
+    white-space: pre-wrap;
+    max-height: 420px;
+    overflow: auto;
+    background-color: #f8f9fa;
+    border: 1px solid #dee2e6;
+    border-radius: 0.25rem;
+    padding: 0.5rem;
+}
+
+.demo-media {
+    max-height: 480px;
+}
+
+.demo-footer a {
+    color: inherit;
+}
+
+.demo-grow { flex: 1 1 20rem; }
+

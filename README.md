@@ -381,6 +381,8 @@ Auth, retries, rate limiting, cost governance, and telemetry add work to each ca
 - Guides and API reference: the [`docs/`](docs/) DocFX site. It has guides for getting started, structured output, streaming, resilience, observability, M.E.AI, files and caching, image generation, TTS, speech-to-text, multimodal embeddings, cost governance, the batch API, and performance benchmarks. It also has a v5-to-v6 migration guide. The Docs workflow publishes it to GitHub Pages.
 - Blazor WebAssembly: [how to run the library in a browser, what works, and the 6.13.3 header fix](docs/articles/blazor-webassembly.md).
 - Runnable sample: [`samples/Junaid.GoogleGemini.Net.AspNetCoreSample`](samples/Junaid.GoogleGemini.Net.AspNetCoreSample), a minimal ASP.NET Core API showing generation, `GenerateAsync<T>`, streaming, `IChatClient`, and OpenTelemetry.
+- Live demo: [https://jaslam94.github.io/Junaid.GoogleGemini.Net/demo/](https://jaslam94.github.io/Junaid.GoogleGemini.Net/demo/).
+- Demo source: [`samples/GeminiDemo`](samples/GeminiDemo), the Blazor WebAssembly app behind the live demo. Each visitor pastes their own API key, it stays in browser memory, and the demo has a $1.00 spending cap per tab.
 - Benchmarks: [`benchmarks/Junaid.GoogleGemini.Net.Benchmarks`](benchmarks/Junaid.GoogleGemini.Net.Benchmarks), a BenchmarkDotNet project that measures the library's own overhead. See [Performance](#performance) above.
 
 ## Requirements
