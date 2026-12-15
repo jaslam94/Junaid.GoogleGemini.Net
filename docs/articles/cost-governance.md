@@ -12,7 +12,7 @@ Cost governance has three mechanisms. All of them are opt-in through `GeminiOpti
    call, checked before the library sends it. It is an estimate, not an exact figure. See below for
    what it can and cannot guarantee.
 
-We found no other .NET Gemini client library that offers this. We checked nine, including Google's
+We found no other .NET Gemini client library that offers this. We checked eight, including Google's
 own official SDK, as of August 2026. See the footnote on the README's comparison table for the
 full list.
 

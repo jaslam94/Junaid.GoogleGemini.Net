@@ -55,6 +55,7 @@ Google's preflight accepted the test origins, `http://127.0.0.1:5210` and
 
 We measured this on 2026-12-13. The test app used library 6.13.2 built from source, the free key and
 `gemini-3.8-flash`. It ran on .NET 10 in headless Chrome 158. Calls were at least 15 seconds apart.
+These are observations from that one run. We did not re-check them on 2026-12-15.
 
 ### Streaming
 

@@ -36,7 +36,7 @@ var job = await batchService.CreateAsync(
     displayName: "my-batch-job");
 ```
 
-Google documents a ceiling of about 20MB total request size for inline requests. For anything
+Google documents a ceiling of under 20MB total request size for inline requests. For anything
 bigger, use one of the file-based paths below.
 
 ### From an in-memory list, through JSONL (recommended for most volumes)
@@ -133,8 +133,7 @@ Cancellation is asynchronous on Google's side. A successful `CancelAsync` call m
 accepted the request. It does not mean the job is cancelled the moment the call returns. Call
 `GetAsync` afterward if you need to see the actual state change.
 
-Google keeps job results for 6 weeks after completion, then deletes them permanently. This happens
-whether or not you called `DeleteAsync`.
+`DeleteAsync` removes the job from the list of batch jobs.
 
 ## What this library does not do for you
 

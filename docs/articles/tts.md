@@ -16,7 +16,8 @@ await File.WriteAllBytesAsync("greeting.wav", audio.ToWav());
 | `Models.Gemini38FlashLiteTts` | `gemini-3.8-flash-lite-tts` | The default. Fast and cheap. Good for most speech. |
 | `Models.Gemini38FlashTts` | `gemini-3.8-flash-tts` | The best voice quality. Audiobooks, studio narration, acting. |
 
-Both models are GA and have a free tier. Both read the input as text only, up to 8,192 tokens.
+Both models are GA and have a free tier. Both read the input as text only, up to 8,192 tokens
+(model pages for `gemini-3.8-flash-tts` and `gemini-3.8-flash-lite-tts`, read 2026-12-15).
 
 Google shuts down the three older TTS models on December 18, 2026: `gemini-2.5-flash-preview-tts`,
 `gemini-2.5-pro-preview-tts` and `gemini-3.1-flash-tts-preview`. The library marks their constants
