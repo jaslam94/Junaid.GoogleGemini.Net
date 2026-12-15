@@ -5,8 +5,9 @@ Cost governance has three mechanisms. All of them are opt-in through `GeminiOpti
 1. Cost observability. The library converts every response's real token usage to a USD cost. It
    records the cost as an OpenTelemetry metric, in the same way as the token and duration metrics.
 2. Daily budget enforcement (`MaxCostPerDayUsd`). This is a daily USD ceiling. When today's (UTC)
-   cumulative actual spend reaches the ceiling, the library rejects the next call before it sends
-   it. This is the primary mechanism, and it is exact.
+   cumulative recorded spend reaches the ceiling, the library rejects the next call before it sends
+   it. This is the primary mechanism, and it uses the reported token usage and the built-in pricing
+   table.
 3. Per-request estimate enforcement (`MaxCostPerRequestUsd`). This is a secondary ceiling for one
    call, checked before the library sends it. It is an estimate, not an exact figure. See below for
    what it can and cannot guarantee.
@@ -43,11 +44,12 @@ budget, and then sends. It has two problems:
   mechanism.
 
 So the primary mechanism is cumulative. After every real response, the library computes the actual
-cost from the real `UsageMetadata`. It adds that cost to a running daily total and records it
-through OpenTelemetry. Before the next call, it checks whether the running total has reached the
-ceiling. This check is in-memory and makes no extra HTTP call. It is exact because it uses real
-billed tokens. It stops a runaway loop on the next iteration, which is the failure this feature
-exists to prevent.
+cost from the real `UsageMetadata` and the built-in pricing table. It adds that cost to a running
+daily total and records it through OpenTelemetry. Before the next call, it checks whether the
+running total has reached the ceiling. This check is in-memory and makes no extra HTTP call. The
+figure is only as current as the pricing table, so override stale prices with
+`ModelPricingOverrides`. It stops a runaway loop on the next iteration, which is the failure this
+feature exists to prevent.
 
 The daily check is not a reservation. Calls already in flight can pass it and push the total above
 the limit.
@@ -139,8 +141,8 @@ and Neon again on 2026-12-06):
 Prices are per million tokens. None of the four has a high-volume tier. Google prices the full
 1M-token context at one rate. Thinking tokens bill as output, as on every other model.
 
-Google retires `gemini-4-argon` on 2026-12-15 and routes it to `gemini-4-carbon` at Carbon's rates.
-The table keeps the Argon entry because calls still work until that date.
+Google retired `gemini-4-argon` on 2026-12-15 and routes it to `gemini-4-carbon` at Carbon's rates.
+The table keeps the Argon entry for the routing period.
 
 The governor switches Carbon and Argon to the new rates at 00:00 UTC on 2026-12-01. Google gives no
 time zone here either. This change raises the price, so we use the earliest plausible hour. If Google

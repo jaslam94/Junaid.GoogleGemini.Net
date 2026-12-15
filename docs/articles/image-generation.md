@@ -32,8 +32,8 @@ Each `GeneratedImage` is just `MimeType` (for example `"image/png"`) and already
 ## Choosing a model and quality
 
 `GenerateImageAsync` defaults `Model` to `GeminiConstants.Models.RecommendedImage` when you don't set
-one. That is still `gemini-3.1-flash-image`. Google deprecated it on October 6, 2026 and has not set a
-shutdown date.
+one. That is still `gemini-3.1-flash-image`. Google lists `gemini-nano-banana-3` as its replacement
+and has set no shutdown date.
 
 Google released Nano Banana 3 (`gemini-nano-banana-3`) on December 8, 2026. Its deprecations page now
 names that model as the replacement. Pass it with `Model = GeminiConstants.Models.GeminiNanoBanana3`.

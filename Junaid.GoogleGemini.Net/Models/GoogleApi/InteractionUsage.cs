@@ -16,6 +16,7 @@ public class InteractionUsage
     [JsonPropertyName("total_tokens")]
     public int TotalTokens { get; set; }
 
+    /// <summary>Total input tokens for the interaction.</summary>
     [JsonPropertyName("total_input_tokens")]
     public int TotalInputTokens { get; set; }
 
@@ -23,6 +24,7 @@ public class InteractionUsage
     [JsonPropertyName("input_tokens_by_modality")]
     public List<InteractionModalityTokenCount>? InputTokensByModality { get; set; }
 
+    /// <summary>Input tokens served from a cache.</summary>
     [JsonPropertyName("total_cached_tokens")]
     public int TotalCachedTokens { get; set; }
 
@@ -40,12 +42,15 @@ public class InteractionUsage
     [JsonPropertyName("total_output_tokens")]
     public int TotalOutputTokens { get; set; }
 
+    /// <summary>Tokens reported for tool use, when Google returns them.</summary>
     [JsonPropertyName("total_tool_use_tokens")]
     public int TotalToolUseTokens { get; set; }
 
+    /// <summary>Thinking tokens reported for the interaction.</summary>
     [JsonPropertyName("total_thought_tokens")]
     public int TotalThoughtTokens { get; set; }
 
+    /// <summary>Raw prompt token count reported by the API.</summary>
     [JsonPropertyName("raw_prompt_token")]
     public int RawPromptToken { get; set; }
 
@@ -63,9 +68,11 @@ public class InteractionUsage
 /// field is <c>"tokenCount"</c>; this one's is <c>"tokens"</c>), so it needs its own type.</summary>
 public class InteractionModalityTokenCount
 {
+    /// <summary>The modality name, for example <c>audio</c> or <c>text</c>.</summary>
     [JsonPropertyName("modality")]
     public string? Modality { get; set; }
 
+    /// <summary>The token count for this modality.</summary>
     [JsonPropertyName("tokens")]
     public int Tokens { get; set; }
 }

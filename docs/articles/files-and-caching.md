@@ -91,7 +91,8 @@ The response's `Usage.CachedContentTokenCount` shows how many tokens were served
 > send requests with a similar prefix close together in time. `Usage.CachedContentTokenCount` shows
 > what Google served from the cache.
 >
-> Google retires `gemini-4-argon` on 2026-12-15. Calls to it keep working until then.
+> Google retired `gemini-4-argon` on 2026-12-15 and routes it to `gemini-4-carbon` at Carbon's rates.
+> The table keeps the Argon entry for the routing period.
 
 ## Office and OpenDocument files
 

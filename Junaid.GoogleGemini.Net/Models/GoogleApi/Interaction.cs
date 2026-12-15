@@ -28,9 +28,11 @@ public class Interaction
     [JsonPropertyName("usage")]
     public InteractionUsage? Usage { get; set; }
 
+    /// <summary>When Google created the interaction.</summary>
     [JsonPropertyName("created")]
     public DateTimeOffset? Created { get; set; }
 
+    /// <summary>When Google last updated the interaction.</summary>
     [JsonPropertyName("updated")]
     public DateTimeOffset? Updated { get; set; }
 

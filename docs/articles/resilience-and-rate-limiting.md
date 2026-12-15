@@ -16,13 +16,13 @@ builder.Services.AddGemini(options =>
 
 On net8.0 and net10.0, retries run on the `HttpClient` pipeline via
 `Microsoft.Extensions.Http.Resilience` (Polly v8): exponential backoff with jitter, retrying HTTP
-429, 5xx, `HttpRequestException`, and timeouts.
+408, 429, 5xx, and `HttpRequestException`.
 
 On netstandard2.0, that package is not available. The library uses an equivalent built-in
 `GeminiRetryHandler` instead.
 
 Either way, retries happen inside a single logical send against buffered content. A request is
-never half-sent and corrupted. Earlier hand-rolled retry code had that bug.
+never half-sent and corrupted.
 
 `MaxRetries` accepts 0 to 5. The default is 3. Set it to 0 to turn retries off. On net8.0 and
 net10.0 no retry strategy is added, and on netstandard2.0 `GeminiRetryHandler` sends one attempt.
