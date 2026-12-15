@@ -1,16 +1,16 @@
 @* A tier badge. Kind: free, paid, depends, or noprice.
    noprice means Google's pricing page lists no charge for the call (checked 2026-12-15). *@
-<span class="badge fs-6 align-middle @CssClass">@Text</span>
+<span class="badge demo-badge @CssClass">@Text</span>
 
 @code {
     [Parameter] public string Kind { get; set; } = "depends";
 
     private string CssClass => Kind switch
     {
-        "free" => "text-bg-success",
-        "paid" => "text-bg-warning",
-        "noprice" => "text-bg-light border",
-        _ => "text-bg-secondary"
+        "free" => "bg-success-subtle text-success-emphasis border border-success-subtle",
+        "paid" => "bg-warning-subtle text-warning-emphasis border border-warning-subtle",
+        "noprice" => "bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle",
+        _ => "bg-secondary-subtle text-secondary-emphasis border border-secondary-subtle"
     };
 
     private string Text => Kind switch

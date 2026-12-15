@@ -1,20 +1,17 @@
 ﻿@inherits LayoutComponentBase
 @implements IDisposable
 @inject DemoSession Session
+@inject IJSRuntime JS
 
 <header class="demo-header border-bottom">
-    <div class="container-fluid py-2">
-        <div class="d-flex flex-wrap align-items-center gap-2">
-            <a class="navbar-brand mb-0 fw-semibold text-decoration-none" href="">Gemini .NET demo</a>
+    <div class="demo-shell py-2">
+        <div class="demo-header-row">
+            <a class="navbar-brand mb-0 fw-semibold text-decoration-none demo-brand" href="">Gemini .NET demo</a>
 
-            <nav class="d-flex gap-2 small" aria-label="Library links">
-                <a href="https://github.com/jaslam94/Junaid.GoogleGemini.Net" target="_blank" rel="noopener">Library</a>
-                <a href="https://www.nuget.org/packages/Junaid.GoogleGemini.Net" target="_blank" rel="noopener">NuGet</a>
-                <a href="https://jaslam94.github.io/Junaid.GoogleGemini.Net/" target="_blank" rel="noopener">Docs</a>
-            </nav>
+            <span id="top-key-status" class="small fw-semibold demo-status">@Session.KeyStatus</span>
 
-            <div class="d-flex flex-wrap align-items-center gap-2">
-                <label class="small text-body-secondary" for="top-model">Model</label>
+            <div class="demo-field demo-model-field">
+                <label class="form-label demo-inline-label" for="top-model">Model</label>
                 <select id="top-model" class="form-select form-select-sm demo-model" @bind="_model" @bind:after="ModelChanged">
                     @foreach (var item in DemoSession.TextModels)
                     {
@@ -23,8 +20,8 @@
                 </select>
             </div>
 
-            <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
-                <label class="small text-body-secondary" for="top-key">Key</label>
+            <div class="demo-field demo-key-field">
+                <label class="form-label demo-inline-label" for="top-key">Key</label>
                 <input id="top-key"
                        type="password"
                        class="form-control form-control-sm demo-key"
@@ -38,7 +35,6 @@
                 <button id="top-clear-key" class="btn btn-sm btn-outline-secondary" @onclick="ClearKey">
                     Clear
                 </button>
-                <span id="top-key-status" class="small fw-semibold">@Session.KeyStatus</span>
             </div>
         </div>
 
@@ -47,7 +43,7 @@
             <div class="alert alert-warning py-1 px-2 small mt-2 mb-0" id="top-message">@_message</div>
         }
 
-        <nav class="d-flex flex-wrap gap-1 mt-2 demo-nav" aria-label="Pages">
+        <nav class="demo-nav mt-2" aria-label="Pages">
             <NavLink class="nav-pill" href="" Match="NavLinkMatch.All">Home</NavLink>
             <NavLink class="nav-pill" href="settings">Settings</NavLink>
             <NavLink class="nav-pill" href="generate">Generate</NavLink>
@@ -70,11 +66,11 @@
     </div>
 </header>
 
-<main class="container-fluid py-3 demo-main">
+<main class="demo-shell py-3 demo-main">
     @Body
 </main>
 
-<footer class="container-fluid py-3 small text-body-secondary border-top demo-footer">
+<footer class="demo-shell py-3 small text-body-secondary border-top demo-footer">
     <a href="https://github.com/jaslam94/Junaid.GoogleGemini.Net" target="_blank" rel="noopener">Library on GitHub</a>
     <span class="mx-2">|</span>
     <a href="https://www.nuget.org/packages/Junaid.GoogleGemini.Net" target="_blank" rel="noopener">NuGet package</a>
@@ -94,6 +90,11 @@
     {
         _model = Session.Model;
         Session.Changed += OnSessionChanged;
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        await JS.InvokeVoidAsync("demo.scrollActiveNav");
     }
 
     private void OnSessionChanged()
