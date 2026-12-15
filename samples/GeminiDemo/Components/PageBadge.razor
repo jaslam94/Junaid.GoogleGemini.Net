@@ -1,4 +1,5 @@
-@* A tier badge. Kind: free, paid, or depends. *@
+@* A tier badge. Kind: free, paid, depends, or noprice.
+   noprice means Google's pricing page lists no charge for the call (checked 2026-12-15). *@
 <span class="badge fs-6 align-middle @CssClass">@Text</span>
 
 @code {
@@ -8,6 +9,7 @@
     {
         "free" => "text-bg-success",
         "paid" => "text-bg-warning",
+        "noprice" => "text-bg-light border",
         _ => "text-bg-secondary"
     };
 
@@ -15,6 +17,7 @@
     {
         "free" => "Free tier works",
         "paid" => "Paid key needed",
+        "noprice" => "No price listed",
         _ => "Tier depends on the model"
     };
 }
