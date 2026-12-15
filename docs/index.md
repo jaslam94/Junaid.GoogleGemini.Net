@@ -6,9 +6,9 @@ AI agents (Claude Code and OpenCode) build this library. See [AI-assisted develo
 
 It covers the current Gemini API: structured output, system instructions, thinking, grounding, the Files API, and context caching. It also handles the work around the API call. That includes built-in retries, client-side rate limiting, OpenTelemetry traces and metrics, and `Microsoft.Extensions.AI` adapters.
 
-## Get started
+Try the [live demo](https://jaslam94.github.io/Junaid.GoogleGemini.Net/demo/): paste your own API key and call the library from your browser. The key stays in browser memory in that tab.
 
-Try the [live demo](https://jaslam94.github.io/Junaid.GoogleGemini.Net/demo/) in your browser with your own API key.
+## Get started
 
 ```shell
 dotnet add package Junaid.GoogleGemini.Net

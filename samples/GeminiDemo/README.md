@@ -6,6 +6,8 @@ key stays in the browser, in memory.
 
 Live site: https://jaslam94.github.io/Junaid.GoogleGemini.Net/demo/
 
+Docs site: https://jaslam94.github.io/Junaid.GoogleGemini.Net/
+
 ## What it is
 
 - A Blazor WebAssembly app on .NET 10. It calls Google's Gemini API straight from the browser.

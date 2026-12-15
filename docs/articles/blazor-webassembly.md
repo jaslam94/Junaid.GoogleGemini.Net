@@ -2,6 +2,8 @@
 
 The library works in a Blazor WebAssembly app from version 6.13.3.
 
+The [live demo](https://jaslam94.github.io/Junaid.GoogleGemini.Net/demo/) is a Blazor WebAssembly app that uses this library; its source is in [`samples/GeminiDemo`](https://github.com/jaslam94/Junaid.GoogleGemini.Net/tree/master/samples/GeminiDemo).
+
 Version 6.13.2 and earlier sent an `X-Correlation-ID` header on every request. A browser sends a
 CORS preflight for a custom header. Google answers that preflight with HTTP 403 when the request
 asks for `x-correlation-id`, and the browser then blocks the call. Version 6.13.3 does not send the

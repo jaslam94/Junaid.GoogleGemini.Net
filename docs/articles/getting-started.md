@@ -1,5 +1,7 @@
 # Getting started
 
+Try the [live demo](https://jaslam94.github.io/Junaid.GoogleGemini.Net/demo/) in your browser with your own API key.
+
 ## Install
 
 ```shell
