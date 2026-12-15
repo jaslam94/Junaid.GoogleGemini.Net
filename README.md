@@ -20,7 +20,7 @@ It covers the current Gemini API: structured output, system instructions, thinki
 | DI-first + Options pattern | Yes | Varies |
 | Cost governance | Yes, daily USD budget, per-request estimate, and cost metric | Not found in any .NET Gemini client we surveyed[^cost-governance-survey] |
 
-[^cost-governance-survey]: Checked as of August 2026: Google's own [Google.GenAI](https://github.com/googleapis/dotnet-genai), [Mscc.GenerativeAI](https://github.com/mscraftsman/generative-ai), [Google_GenerativeAI](https://github.com/gunpal5/Google_GenerativeAI), [GeminiDotnet](https://github.com/rabuckley/GeminiDotnet), [Gemini.NET](https://github.com/phanxuanquang/Gemini.NET), [dotnet-gemini-sdk](https://github.com/gsilvamartin/dotnet-gemini-sdk), [Google_Generative_AI](https://github.com/tryAGI/Google_Generative_AI), and [GemiNet](https://github.com/nuskey8/GemiNet). None of them offer budget caps, cost tracking, or spend-limit enforcement. The closest any come is passing through the server's own 429 rate-limit errors as a typed exception, which is not the same thing.
+[^cost-governance-survey]: Checked as of August 2026: Google's own [Google.GenAI](https://github.com/googleapis/dotnet-genai), [Mscc.GenerativeAI](https://github.com/mscraftsman/generative-ai), [Google_GenerativeAI](https://github.com/gunpal5/Google_GenerativeAI), [GeminiDotnet](https://github.com/rabuckley/GeminiDotnet), [Gemini.NET](https://github.com/phanxuanquang/Gemini.NET), [dotnet-gemini-sdk](https://github.com/gsilvamartin/dotnet-gemini-sdk), [Google_Generative_AI](https://github.com/tryAGI/Google_Generative_AI), [GeminiSharp](https://github.com/dprakash2101/GeminiSharp) (archived), and [GemiNet](https://github.com/nuskey8/GemiNet). None of them offer budget caps, cost tracking, or spend-limit enforcement. The closest any come is passing through the server's own 429 rate-limit errors as a typed exception, which is not the same thing.
 
 > v6 has breaking changes: PascalCase models, `IAsyncEnumerable` streaming, and typed exceptions. See [ROADMAP.md](ROADMAP.md).
 
@@ -172,8 +172,9 @@ var result = await functions.CallFunctionAsync(new FunctionCall
 Console.WriteLine(result.Response);
 ```
 
-`IFunctionService` keeps the registered functions in the service container. It also offers
-`HasFunction`, `GetFunctionDefinition`, `GetAvailableFunctions` and `UnregisterFunction`.
+`IFunctionService` keeps the registered functions in memory. It is registered as a singleton. It
+also offers `HasFunction`, `GetFunctionDefinition`, `GetAvailableFunctions` and
+`UnregisterFunction`.
 
 ### Safety settings
 
