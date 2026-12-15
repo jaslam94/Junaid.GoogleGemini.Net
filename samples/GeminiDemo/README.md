@@ -103,11 +103,12 @@ The workflow needs no secret. It uses the built-in `GITHUB_TOKEN` with the Pages
 
 ## Pages
 
-Settings, Generate, Streaming, Chat, Vision, Typed output, Text to speech, Speech to text,
+Home, Settings, Generate, Streaming, Chat, Vision, Typed output, Text to speech, Speech to text,
 Embeddings, Files, Tokens, Models and safety, Functions, Telemetry, Paid features, Batch, About.
 
-Each page shows a tier badge and a shared result panel with the output, latency, token counts, the
-library's estimated cost, and the raw response JSON.
+Each feature page shows a tier badge. Each page that makes a call shows a shared result panel with
+the output, the latency, the token counts that the response reports, the library's estimated cost
+when the call is priced, and the raw response JSON.
 
 ## License
 
