@@ -61,7 +61,9 @@ catch (GeminiApiException ex) { var code = ex.StatusCode; var status = ex.Status
   own default (1.0 on Gemini 3, which advises against lowering it).
 
 ### .NET Framework
-The `netstandard2.0` build runs on .NET Framework 4.6.1+. Enable
+The `netstandard2.0` build runs on .NET Framework 4.6.1+, per Microsoft's .NET Standard table
+(read 2026-12-15), which recommends 4.7.2 or higher when a .NET Framework project consumes a
+.NET Standard 2.0 library. Enable
 `<AutoGenerateBindingRedirects>true</AutoGenerateBindingRedirects>` in your app; the required
 `System.ComponentModel.Annotations` now flows in transitively.
 

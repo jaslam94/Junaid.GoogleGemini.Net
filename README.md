@@ -20,7 +20,7 @@ It covers the current Gemini API: structured output, system instructions, thinki
 | DI-first + Options pattern | Yes | Varies |
 | Cost governance | Yes, daily USD budget, per-request estimate, and cost metric | Not found in any .NET Gemini client we surveyed[^cost-governance-survey] |
 
-[^cost-governance-survey]: Checked as of August 2026: Google's own [Google.GenAI](https://github.com/googleapis/dotnet-genai), [Mscc.GenerativeAI](https://github.com/mscraftsman/generative-ai), [Google_GenerativeAI](https://github.com/gunpal5/Google_GenerativeAI) (784K+ downloads, self-described "most complete" .NET Gemini SDK), [GeminiDotnet](https://github.com/rabuckley/GeminiDotnet), [Gemini.NET](https://github.com/phanxuanquang/Gemini.NET), [dotnet-gemini-sdk](https://github.com/gsilvamartin/dotnet-gemini-sdk), [Google_Generative_AI](https://github.com/tryAGI/Google_Generative_AI), and [GemiNet](https://github.com/nuskey8/GemiNet). None of them offer budget caps, cost tracking, or spend-limit enforcement. The closest any come is passing through the server's own 429 rate-limit errors as a typed exception, which is not the same thing.
+[^cost-governance-survey]: Checked as of August 2026: Google's own [Google.GenAI](https://github.com/googleapis/dotnet-genai), [Mscc.GenerativeAI](https://github.com/mscraftsman/generative-ai), [Google_GenerativeAI](https://github.com/gunpal5/Google_GenerativeAI), [GeminiDotnet](https://github.com/rabuckley/GeminiDotnet), [Gemini.NET](https://github.com/phanxuanquang/Gemini.NET), [dotnet-gemini-sdk](https://github.com/gsilvamartin/dotnet-gemini-sdk), [Google_Generative_AI](https://github.com/tryAGI/Google_Generative_AI), [GeminiSharp](https://github.com/dprakash2101/GeminiSharp) (archived), and [GemiNet](https://github.com/nuskey8/GemiNet). None of them offer budget caps, cost tracking, or spend-limit enforcement. The closest any come is passing through the server's own 429 rate-limit errors as a typed exception, which is not the same thing.
 
 > v6 has breaking changes: PascalCase models, `IAsyncEnumerable` streaming, and typed exceptions. See [ROADMAP.md](ROADMAP.md).
 
@@ -136,11 +136,71 @@ foreach (var q in grounded.Candidates?[0].GroundingMetadata?.WebSearchQueries ??
 
 Convenience presets: `GeminiRequestOptions.Creative()`, `.Factual()`, `.Code()`, `.Fast()`.
 
-> **Note:** Google deprecated the `temperature`/`topP`/`topK` sampling parameters for Gemini 3
-> models. Google's "What's new in Gemini 3.8 Flash" page (read 2026-12-15) says to remove them.
-> `.Factual()` and `.Code()` set these sampling values, so they have no documented effect on
-> `gemini-3.8-flash`. Use `SystemInstruction` with explicit rules instead. See the XML docs on
-> `GenerationConfig` before you set `PresencePenalty` or `FrequencyPenalty`.
+### Function calling
+
+Send tool declarations with `Functions` and a `ToolConfig`, read the model's call from the
+response part, run the function locally through `IFunctionService`, then send the result back in
+a follow-up `ChatAsync(IList<Content>)` call. The raw `Content` overload lets you echo the model
+turn, including its `thoughtSignature`.
+
+```csharp
+var functions = app.Services.GetRequiredService<IFunctionService>();
+
+functions.RegisterFunction(new FunctionDefinition
+{
+    Name = "get_weather",
+    Description = "Gets the current weather for a city.",
+    Parameters = new FunctionParameters
+    {
+        Properties = new Dictionary<string, PropertyDefinition>
+        {
+            ["city"] = new PropertyDefinition { Type = "string", Description = "City name" },
+        },
+        Required = ["city"],
+    },
+}, args => Task.FromResult<object>(new Dictionary<string, object>
+{
+    ["city"] = args["city"],
+    ["temperatureC"] = 18,
+}));
+
+var result = await functions.CallFunctionAsync(new FunctionCall
+{
+    Name = "get_weather",
+    Arguments = """{"city":"Lahore"}""",
+});
+Console.WriteLine(result.Response);
+```
+
+`IFunctionService` keeps the registered functions in memory. It is registered as a singleton. It
+also offers `HasFunction`, `GetFunctionDefinition`, `GetAvailableFunctions` and
+`UnregisterFunction`.
+
+### Safety settings
+
+`ISafetyService` builds one safety setting for each of the four harm categories. Pass the list
+to `GeminiRequestOptions.SafetySettings`. It also reads the safety ratings from a response.
+
+```csharp
+var safety = app.Services.GetRequiredService<ISafetyService>();
+var options = new GeminiRequestOptions
+{
+    SafetySettings = safety.CreateModerateSafetySettings(),
+};
+var response = await gemini.GenerateAsync("Write a short description of a storm at sea.", options);
+var ratings = safety.AnalyzeSafetyRatings(response);
+```
+
+The other presets are `CreateStrictSafetySettings()`, `CreatePermissiveSafetySettings()` and
+`CreateSafetySettings(string threshold)`.
+
+> **Note:** Google deprecated `temperature`/`topP`/`topK` on `gemini-3.6-flash`,
+> `gemini-3.8-flash` and `gemini-3.5-flash-lite`. Google's pages say the API ignores these
+> parameters and returns HTTP 400 in future model generations. See "What's new in Gemini 3.6 Flash
+> and 3.5 Flash-Lite" and "What's new in Gemini 3.8 Flash" (read 2026-12-15). `.Factual()` and
+> `.Code()` set these sampling values, so they have no effect on the default model. Use
+> `SystemInstruction` with explicit rules instead. See the XML docs on `GenerationConfig` before
+> you set `PresencePenalty` or `FrequencyPenalty`.
 
 > **Note:** Google deprecated `gemini-3.5-flash` and `gemini-3.7-flash` on October 8, 2026. It routes
 > them to `gemini-3.6-flash` and `gemini-3.8-flash`. Change your model string to the new name.
@@ -159,7 +219,8 @@ Convenience presets: `GeminiRequestOptions.Creative()`, `.Factual()`, `.Code()`,
 > - **No explicit caching.** Google says these models do not support it. `ICachingService.CreateAsync`
 >   returned HTTP 400 for all four in our live tests (2026-12-06). Gemini 4
 >   uses implicit caching for prompts of 4,096 tokens or more.
-> - **Sampling fields.** The models ignore `temperature`, `topP` and `topK`.
+> - **Sampling fields.** Google's Gemini 3 pages say the API ignores `temperature`, `topP` and
+>   `topK` (read 2026-12-15).
 > - **Price change.** Carbon and Argon have cost twice as much since 1 December 2026. The cost
 >   governor uses the new rates from 00:00 UTC on that day. Neon has one flat rate and did not
 >   change. See [cost governance](docs/articles/cost-governance.md).
@@ -386,7 +447,7 @@ Auth, retries, rate limiting, cost governance, and telemetry add work to each ca
 
 ## Requirements
 
-- .NET 8.0, .NET 10.0, or any netstandard2.0 runtime (.NET Framework 4.6.1+, Mono, Unity)
+- .NET 8.0, .NET 10.0, or any netstandard2.0 runtime (.NET Framework 4.6.1+, Mono, Unity). Microsoft's .NET Standard table maps .NET Framework 4.6.1+ to netstandard2.0 and recommends 4.7.2 or higher when a .NET Framework project consumes a .NET Standard 2.0 library (read 2026-12-15).
 - .NET 9.0 apps use the `net8.0` build
 - A Google AI Studio API key
 
