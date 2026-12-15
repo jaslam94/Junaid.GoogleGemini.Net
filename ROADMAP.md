@@ -1306,6 +1306,47 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       failure was `AudioGenerationLiveTests.StreamAudioAsync_MultiSpeaker_SplitsTheScriptToo`, an
       `Assert.Contains` on the transcript of the generated audio. This change does not touch audio
       or transcription. The workflow opened issue #106.
+- [x] Release packaging fix (`6.13.4` and Extensions.AI `6.4.1`). The published 6.13.3 and
+      6.4.0 packages carried the old README, with no link to the live demo, the docs site or
+      the API reference. NuGet does not allow edits to a published README. This patch ships
+      the current repository README in both packages. It changes no behavior.
+
+      The patch contains only two version bumps, the new release notes and the README and XML
+      doc-comment changes that are already on master after `v6.13.3`. The core version moves
+      from 6.13.3 to 6.13.4. Extensions.AI moves from 6.4.0 to 6.4.1. The package validation
+      baselines stay at 6.13.3 and 6.4.0 until the follow-up PR, and the demo package
+      references stay at 6.13.3 and 6.4.0. No public API, code path or dependency changed.
+      `PackageProjectUrl` still points to GitHub. A later release can consider the docs site.
+
+      The README now links to the live demo, the docs site and the API reference. It also
+      carries the corrected cost wording, the sampling-parameter note with dated sources, the
+      Argon retirement wording, the survey footnote with GeminiSharp, the Function calling and
+      Safety settings sections, the docs and demo links, the .NET Framework source citation and
+      the LICENSE link. The XML doc comments added since `v6.13.3` cover Content,
+      MultiSpeakerVoiceConfig, Interaction, InteractionUsage, InteractionModalityTokenCount
+      and SafetySetting.
+
+      Verified: `git diff v6.13.3..HEAD -- Junaid.GoogleGemini.Net Junaid.GoogleGemini.Net.Extensions.AI`
+      shows only the `PackageValidationBaselineVersion` line in the core project and XML
+      `///` comment lines in five `Models/GoogleApi` files. The closing brace of
+      `SafetySetting.cs` also appears in the diff with the same text because the file gained a
+      trailing newline. No code line changed. The Release build has 0 warnings and 0 errors.
+      Package validation passes against 6.13.3 and 6.4.0. The unit suite passes on `net10.0`
+      (657) and `net48` (569). The `PackageReleaseNotesTests` pass with core notes at 32,728
+      characters and Extensions.AI notes at 3,949 characters. Both packed nupkg files contain
+      `README.md` byte for byte equal to the repository README, with the three absolute URLs.
+      The Extensions.AI nuspec lists `Junaid.GoogleGemini.Net` 6.13.4 in its net8.0 and net10.0
+      dependency groups. `docfx docs/docfx.json` has 0 warnings and 0 errors. Changed files have
+      0 em dashes.
+
+      Preflight: there were no open PRs and no open `google-drift` issues. Issue #110 is still
+      open. Google's deprecations page was read on 2026-12-15. All constants that Google marks
+      deprecated or retired have the `[Obsolete]` mark or a dated note. Two active models have
+      future shutdown dates listed: `gemini-3.1-flash-lite` on 2027-05-07 and
+      `gemini-embedding-001` on 2028-05-14. Neither is `[Obsolete]`.
+
+      We did not run the live test suite because this release changes no code and this task
+      prohibits live API calls.
 ---
 
 ## Success metrics
