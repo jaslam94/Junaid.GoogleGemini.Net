@@ -1,0 +1,50 @@
+@implements IAsyncDisposable
+@inject IJSRuntime JS
+
+@if (IsImage)
+{
+    <img id="@_id" class="img-fluid border rounded demo-media" alt="@Item.Label" />
+}
+else if (IsAudio)
+{
+    <audio id="@_id" controls class="w-100 demo-media"></audio>
+}
+
+<div class="small text-body-secondary">
+    @Item.Label
+    @if (!IsImage && !IsAudio)
+    {
+        <span>(this type cannot be shown in the page)</span>
+    }
+</div>
+
+@code {
+    private readonly string _id = "media-" + Guid.NewGuid().ToString("N");
+    private string? _url;
+
+    [Parameter] public MediaItem Item { get; set; } = default!;
+
+    private bool IsImage => Item.MimeType.StartsWith("image/", StringComparison.OrdinalIgnoreCase);
+
+    private bool IsAudio => Item.MimeType.StartsWith("audio/", StringComparison.OrdinalIgnoreCase);
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender || (!IsImage && !IsAudio))
+        {
+            return;
+        }
+
+        using var stream = new MemoryStream(Item.Data);
+        using var reference = new DotNetStreamReference(stream);
+        _url = await JS.InvokeAsync<string>("demo.setMedia", _id, reference, Item.MimeType);
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_url is not null)
+        {
+            await JS.InvokeVoidAsync("demo.revokeUrl", _url);
+        }
+    }
+}

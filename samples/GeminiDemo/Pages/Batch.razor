@@ -1,0 +1,129 @@
+@page "/batch"
+@inject DemoSession Session
+@inject CallService Calls
+
+<h1>Batch <PageBadge Kind="paid" /></h1>
+
+<div class="alert alert-warning small">
+    <strong>Batch needs a project with billing.</strong> Google charges about 50% of the standard
+    rate and targets 24 hours for a job. The demo waits up to five minutes, then stops. Batch jobs do
+    not go through the interactive budget, so the panel cannot show a measured cost.
+</div>
+
+<div class="card mb-3 border-warning">
+    <div class="card-body">
+        <label class="form-label small" for="batch-prompts">Prompts, one per line</label>
+        <textarea id="batch-prompts" class="form-control mb-2" rows="3" @bind="_prompts" @bind:after="PromptsChanged"></textarea>
+
+        @if (!_confirmed)
+        {
+            <div class="alert alert-warning py-2 small">
+                Estimated cost: under $0.01 for two short prompts at the batch rate.
+                <button id="batch-confirm" class="btn btn-sm btn-outline-warning ms-2" @onclick="() => _confirmed = true">
+                    Confirm
+                </button>
+            </div>
+        }
+        else
+        {
+            <button id="batch-run" class="btn btn-warning" @onclick="Run" disabled="@_busy">
+                Confirm and create
+            </button>
+        }
+    </div>
+</div>
+
+<ResultPanel Result="_result" />
+
+@code {
+    private string _prompts = "Say hello in three words.\nName one primary color.";
+    private bool _confirmed;
+    private bool _busy;
+    private CallResult? _result;
+
+    private void PromptsChanged()
+    {
+        _confirmed = false;
+    }
+
+    private static GenerateContentRequest Request(string prompt) => new()
+    {
+        Contents = new List<Content>
+        {
+            new()
+            {
+                Role = "user",
+                Parts = new List<Part> { new() { Text = prompt } }
+            }
+        },
+        GenerationConfig = new GenerationConfig { MaxOutputTokens = 32 }
+    };
+
+    private async Task Run()
+    {
+        _busy = true;
+        _result = null;
+
+        var call = Calls.Begin("Batch: create, wait, read results");
+        string? jobName = null;
+        try
+        {
+            var batch = Session.Get<IBatchService>();
+
+            var prompts = _prompts
+                .Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .Take(5)
+                .ToList();
+
+            var requests = prompts.Select((prompt, index) => new InlinedBatchRequest
+            {
+                Request = Request(prompt),
+                Metadata = new Dictionary<string, string> { ["key"] = $"row-{index + 1}" }
+            }).ToList();
+
+            var job = await batch.CreateAsync(Session.Model, requests, "wasm-demo-batch");
+            jobName = job.Name;
+            call.Text = $"Created {job.Name}. State: {job.State ?? "unknown"}.\n";
+
+            var finished = await batch.WaitUntilCompleteAsync(
+                job.Name!,
+                TimeSpan.FromSeconds(10),
+                TimeSpan.FromMinutes(5));
+
+            call.Text += $"Finished. State: {finished.State ?? "unknown"}.\n";
+            call.Facts.Add(new CallFact("Job", finished.Name ?? "none"));
+
+            var results = await batch.GetResultsAsync(finished);
+            foreach (var item in results)
+            {
+                call.Text += $"{item.Key ?? "row"}: {item.Response?.Text() ?? "error: " + (item.Error?.Message ?? "unknown")}\n";
+            }
+
+            call.Notes.Add($"Read {results.Count} results.");
+            call.RawJson = Calls.ToRawJson(finished);
+        }
+        catch (Exception ex)
+        {
+            Calls.Fail(call, ex);
+        }
+        finally
+        {
+            if (jobName is { Length: > 0 } name)
+            {
+                try
+                {
+                    await Session.Get<IBatchService>().DeleteAsync(name);
+                    call.Notes.Add($"Deleted {name}.");
+                }
+                catch (Exception ex)
+                {
+                    call.Notes.Add($"The delete failed: {Session.Redact(ex.Message)}");
+                }
+            }
+
+            _result = Calls.End(call);
+            _busy = false;
+            _confirmed = false;
+        }
+    }
+}

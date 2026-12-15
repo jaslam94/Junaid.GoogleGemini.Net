@@ -1,0 +1,173 @@
+@page "/settings"
+@implements IDisposable
+@inject DemoSession Session
+@inject CallService Calls
+
+<h1>Settings</h1>
+
+<p class="text-body-secondary">
+    Use a free key from <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener">Google AI Studio</a>.
+    Paid pages need a key with billing. They cost you real money.
+</p>
+
+<div class="alert alert-info small">
+    <strong>The key stays in this tab, in memory.</strong> This site does not save it to local
+    storage, session storage, a cookie, or the URL. A reload loses it. Never paste a key into a site
+    you do not trust.
+</div>
+
+<div class="row g-3">
+    <div class="col-lg-7">
+        <div class="card">
+            <div class="card-header fw-semibold">API key</div>
+            <div class="card-body">
+                <label class="form-label small" for="settings-key">Key</label>
+                <input id="settings-key"
+                       type="password"
+                       class="form-control mb-2"
+                       autocomplete="off"
+                       spellcheck="false"
+                       @bind="_keyInput"
+                       @bind:event="oninput" />
+
+                <div class="d-flex flex-wrap gap-2">
+                    <button id="settings-use-key" class="btn btn-primary" @onclick="UseKey" disabled="@_busy">
+                        Use this key
+                    </button>
+                    <button id="settings-clear-key" class="btn btn-outline-secondary" @onclick="ClearKey">
+                        Clear
+                    </button>
+                    <button id="settings-test-key" class="btn btn-outline-primary" @onclick="TestKey" disabled="@_busy">
+                        Test key
+                    </button>
+                </div>
+
+                <div class="mt-2 small">
+                    Status: <strong id="settings-status">@Session.KeyStatus</strong>
+                </div>
+
+                @if (_message is not null)
+                {
+                    <div class="alert alert-warning py-2 small mt-2 mb-0" id="settings-message">@_message</div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <div class="col-lg-5">
+        <div class="card">
+            <div class="card-header fw-semibold">Spending limit</div>
+            <div class="card-body">
+                <label class="form-label small" for="settings-budget">Daily limit, USD</label>
+                <input id="settings-budget" type="number" min="0.10" max="100" step="0.10"
+                       class="form-control mb-2" @bind="_budget" />
+
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <button id="settings-apply-budget" class="btn btn-sm btn-outline-primary" @onclick="ApplyBudget">
+                        Apply limit
+                    </button>
+                </div>
+
+                <p class="small text-body-secondary mb-2">
+                    The per-request ceiling is $@DemoSession.RequestBudgetUsd.ToString("F2").
+                </p>
+
+                <p class="small mb-2">
+                    Estimated spend in this tab:
+                    <strong id="settings-spend">@CallService.FormatUsd(Session.TodaySpendUsd)</strong>
+                    of $@Session.DayBudgetUsd.ToString("F2").
+                </p>
+
+                <p class="small text-body-secondary mb-0">
+                    This limit counts only calls made from this tab. It resets on reload. It does not
+                    protect your Google account or your billing account.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<p class="small text-body-secondary mt-3">
+    Changing the model or the limit rebuilds the client, so the estimated spend restarts at zero.
+</p>
+
+<ResultPanel Result="_result" />
+
+@code {
+    private string _keyInput = string.Empty;
+    private string? _message;
+    private bool _busy;
+    private decimal _budget = 1.00m;
+    private CallResult? _result;
+
+    protected override void OnInitialized()
+    {
+        _budget = Session.DayBudgetUsd;
+        Session.Changed += OnChanged;
+    }
+
+    private void OnChanged()
+    {
+        _ = InvokeAsync(StateHasChanged);
+    }
+
+    private void UseKey()
+    {
+        _message = null;
+
+        try
+        {
+            Session.SetKey(_keyInput);
+            _keyInput = string.Empty;
+            _message = "Key stored in memory. The pages are ready.";
+        }
+        catch (Exception ex)
+        {
+            _message = Session.Redact(ex.Message);
+        }
+    }
+
+    private void ClearKey()
+    {
+        Session.Clear();
+        _keyInput = string.Empty;
+        _message = null;
+        _result = null;
+    }
+
+    private void ApplyBudget()
+    {
+        Session.SetDayBudget(_budget);
+        _budget = Session.DayBudgetUsd;
+        _message = $"The daily limit is now ${Session.DayBudgetUsd:F2}. The counted spend restarted at zero.";
+    }
+
+    private async Task TestKey()
+    {
+        _busy = true;
+        _result = null;
+
+        var call = Calls.Begin("Test key: ListModelsAsync");
+        try
+        {
+            var models = await Session.Get<IModelInfoService>().ListModelsAsync();
+            call.Text = $"Pass. The API returned {models.Models.Length} models.";
+            call.Facts.Add(new CallFact("Result", "Pass"));
+            call.RawJson = Calls.ToRawJson(models);
+        }
+        catch (Exception ex)
+        {
+            Calls.Fail(call, ex);
+        }
+        finally
+        {
+            _result = Calls.End(call);
+            _busy = false;
+        }
+    }
+
+    public void Dispose()
+    {
+        Session.Changed -= OnChanged;
+    }
+}

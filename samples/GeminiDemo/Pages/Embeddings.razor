@@ -1,0 +1,86 @@
+@page "/embeddings"
+@inject DemoSession Session
+@inject CallService Calls
+
+<h1>Embeddings <PageBadge Kind="depends" /></h1>
+
+<p class="text-body-secondary">
+    <code>EmbedContentAsync</code> turns text into a vector. The page shows the vector size and the
+    cosine similarity of two texts.
+</p>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <label class="form-label" for="embed-a">First text</label>
+        <input id="embed-a" class="form-control mb-2" @bind="_textA" />
+
+        <label class="form-label" for="embed-b">Second text</label>
+        <input id="embed-b" class="form-control mb-2" @bind="_textB" />
+
+        <button id="embed-run" class="btn btn-primary" @onclick="Run" disabled="@_busy">Embed both</button>
+    </div>
+</div>
+
+<ResultPanel Result="_result" />
+
+@code {
+    private string _textA = "A lighthouse stands on a rocky coast.";
+    private string _textB = "A tower with a lamp warns ships away from the rocks.";
+    private bool _busy;
+    private CallResult? _result;
+
+    private async Task Run()
+    {
+        _busy = true;
+        _result = null;
+
+        var call = Calls.Begin("EmbedContentAsync");
+        try
+        {
+            var embeddings = Session.Get<IEmbeddingService>();
+            var model = GeminiConstants.Models.GeminiEmbedding001;
+
+            var first = await embeddings.EmbedContentAsync(model, _textA);
+            var second = await embeddings.EmbedContentAsync(model, _textB);
+
+            var a = first.Embedding?.Values ?? [];
+            var b = second.Embedding?.Values ?? [];
+
+            call.Text =
+                $"Vector size: {a.Length}.\n" +
+                $"Cosine similarity: {Cosine(a, b):F4}.\n" +
+                $"First values of A: {string.Join(", ", a.Take(6).Select(value => value.ToString("F3")))}";
+            call.Facts.Add(new CallFact("Model", model));
+            call.Facts.Add(new CallFact("Dimensions", a.Length.ToString()));
+            call.RawJson = Calls.ToRawJson(first);
+        }
+        catch (Exception ex)
+        {
+            Calls.Fail(call, ex);
+        }
+        finally
+        {
+            _result = Calls.End(call);
+            _busy = false;
+        }
+    }
+
+    private static double Cosine(float[] a, float[] b)
+    {
+        if (a.Length == 0 || a.Length != b.Length)
+        {
+            return 0;
+        }
+
+        double dot = 0, sumA = 0, sumB = 0;
+        for (var index = 0; index < a.Length; index++)
+        {
+            dot += a[index] * b[index];
+            sumA += a[index] * a[index];
+            sumB += b[index] * b[index];
+        }
+
+        var denominator = Math.Sqrt(sumA) * Math.Sqrt(sumB);
+        return denominator == 0 ? 0 : dot / denominator;
+    }
+}

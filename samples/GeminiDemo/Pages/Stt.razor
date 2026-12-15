@@ -1,0 +1,186 @@
+@page "/stt"
+@implements IAsyncDisposable
+@inject DemoSession Session
+@inject CallService Calls
+@inject IJSRuntime JS
+
+<h1>Speech to text <PageBadge Kind="free" /></h1>
+
+<p class="text-body-secondary">
+    <code>TranscribeAsync</code> with diarization and word timestamps. Upload an audio file, or record
+    from the microphone.
+</p>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <label class="form-label" for="stt-file">Audio file</label>
+        <InputFile id="stt-file" class="form-control mb-2" accept="audio/*" OnChange="OnFile" />
+
+        @if (_bytes is not null)
+        {
+            <div class="small text-body-secondary mb-2" id="stt-file-info">
+                @_name, @CallService.FormatBytes(_bytes.Length), @_mime.
+            </div>
+        }
+
+        <div class="d-flex flex-wrap gap-2 mb-2">
+            <button id="stt-record" class="btn btn-outline-primary" @onclick="StartRecording" disabled="@_busy">
+                Record
+            </button>
+            <button id="stt-stop" class="btn btn-outline-secondary" @onclick="StopRecording" disabled="@(!_recording)">
+                Stop
+            </button>
+        </div>
+
+        <button id="stt-run" class="btn btn-primary" @onclick="Run" disabled="@(_busy || _bytes is null)">
+            Transcribe
+        </button>
+    </div>
+</div>
+
+<ResultPanel Result="_result" />
+
+@code {
+    private const long MaxBytes = 20 * 1024 * 1024;
+
+    private byte[]? _bytes;
+    private string? _name;
+    private string _mime = "audio/wav";
+    private bool _busy;
+    private bool _recording;
+    private CallResult? _result;
+
+    private async Task OnFile(InputFileChangeEventArgs args)
+    {
+        var file = args.File;
+        if (file.Size > MaxBytes)
+        {
+            _result = new CallResult
+            {
+                Title = "Audio upload",
+                ErrorTitle = "File too large",
+                Error = "The audio is larger than 20 MB."
+            };
+            return;
+        }
+
+        using var stream = file.OpenReadStream(MaxBytes);
+        using var buffer = new MemoryStream();
+        await stream.CopyToAsync(buffer);
+
+        _bytes = buffer.ToArray();
+        _name = file.Name;
+        _mime = string.IsNullOrWhiteSpace(file.ContentType) ? "audio/wav" : file.ContentType;
+    }
+
+    private async Task StartRecording()
+    {
+        try
+        {
+            await JS.InvokeVoidAsync("demo.startRecording");
+            _recording = true;
+        }
+        catch (Exception ex)
+        {
+            _result = new CallResult
+            {
+                Title = "Microphone",
+                ErrorTitle = "Microphone not available",
+                Error = ex.Message
+            };
+        }
+    }
+
+    private async Task StopRecording()
+    {
+        try
+        {
+            var result = await JS.InvokeAsync<Recording>("demo.stopRecording");
+            _recording = false;
+            _bytes = Convert.FromBase64String(result.Base64);
+            _name = "microphone";
+            _mime = string.IsNullOrWhiteSpace(result.Mime) ? "audio/webm" : result.Mime;
+        }
+        catch (Exception ex)
+        {
+            _recording = false;
+            _result = new CallResult
+            {
+                Title = "Microphone",
+                ErrorTitle = "Recording failed",
+                Error = ex.Message
+            };
+        }
+    }
+
+    private async Task Run()
+    {
+        if (_bytes is null)
+        {
+            return;
+        }
+
+        _busy = true;
+        _result = null;
+
+        var call = Calls.Begin("TranscribeAsync");
+        try
+        {
+            var interaction = await Session.Get<ITranscriptionService>().TranscribeAsync(
+                _bytes,
+                _mime,
+                new Junaid.GoogleGemini.Net.Models.Requests.TranscriptionOptions
+                {
+                    DiarizationMode = "speaker",
+                    TimestampGranularities = ["word"]
+                });
+
+            Calls.Capture(call, interaction);
+
+            var words = interaction.Words();
+            call.Facts.Add(new CallFact("Words", words.Count.ToString()));
+            call.Facts.Add(new CallFact(
+                "Speakers",
+                words.Select(word => word.Speaker).Where(speaker => speaker is not null).Distinct().Count().ToString()));
+        }
+        catch (Exception ex)
+        {
+            Calls.Fail(call, ex);
+        }
+        finally
+        {
+            _result = Calls.End(call);
+            _busy = false;
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (!_recording)
+        {
+            return;
+        }
+
+        _recording = false;
+
+        try
+        {
+            await JS.InvokeVoidAsync("demo.cancelRecording");
+        }
+        catch (JSDisconnectedException)
+        {
+            // The browser page is gone, so the tracks closed with it.
+        }
+        catch (TaskCanceledException)
+        {
+            // The page is tearing down. There is nothing left to stop.
+        }
+    }
+
+    private sealed class Recording
+    {
+        public string Base64 { get; set; } = string.Empty;
+
+        public string Mime { get; set; } = string.Empty;
+    }
+}

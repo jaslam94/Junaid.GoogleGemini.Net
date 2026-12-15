@@ -1,0 +1,231 @@
+@page "/functions"
+@using System.Text.Json
+@using System.Text.Json.Nodes
+@inject DemoSession Session
+@inject CallService Calls
+
+<h1>Functions and IChatClient <PageBadge Kind="depends" /></h1>
+
+<p class="text-body-secondary">
+    One fake weather tool, first by hand through the Content API, then a plain call through the
+    <code>IChatClient</code> adapter.
+</p>
+
+<div class="card mb-3">
+    <div class="card-header fw-semibold">Manual round trip</div>
+    <div class="card-body">
+        <p class="small text-body-secondary">
+            Turn 1 asks the model to choose a tool. The app runs the local function, sends the model
+            turn back with its thought signature, then sends the function response. A missing
+            signature gives HTTP 400 on the second turn.
+        </p>
+
+        <label class="form-label small" for="fn-prompt">Prompt</label>
+        <div class="d-flex flex-wrap gap-2">
+            <input id="fn-prompt" class="form-control demo-grow" @bind="_prompt" />
+            <button id="fn-run" class="btn btn-primary" @onclick="RunManual" disabled="@_busy">
+                Run round trip
+            </button>
+        </div>
+    </div>
+</div>
+
+<ResultPanel Result="_manualResult" Prefix="manual" />
+
+<div class="card mt-3 mb-3">
+    <div class="card-header fw-semibold">Through IChatClient</div>
+    <div class="card-body">
+        <p class="small text-body-secondary">
+            <code>AddGeminiChatClient</code> registered <code>IChatClient</code> in the container.
+            This call does not use function invocation.
+        </p>
+
+        <div class="d-flex flex-wrap gap-2">
+            <button id="fn-chatclient" class="btn btn-outline-primary" @onclick="RunChatClient" disabled="@_busy">
+                Ask through IChatClient
+            </button>
+        </div>
+    </div>
+</div>
+
+<ResultPanel Result="_chatResult" Prefix="chat" />
+
+@code {
+    private string _prompt = "What is the weather in Lahore? Use the get_weather tool.";
+    private bool _busy;
+    private CallResult? _manualResult;
+    private CallResult? _chatResult;
+
+    private static FunctionDeclaration WeatherDeclaration() => new()
+    {
+        Name = "get_weather",
+        Description = "Gets the current weather for a city.",
+        Parameters = JsonNode.Parse(
+            """{"type":"object","properties":{"city":{"type":"string","description":"City name"}},"required":["city"]}""")
+    };
+
+    private static FunctionDefinition WeatherDefinition() => new()
+    {
+        Name = "get_weather",
+        Description = "Gets the current weather for a city.",
+        Parameters = new FunctionParameters
+        {
+            Properties = new Dictionary<string, PropertyDefinition>
+            {
+                ["city"] = new PropertyDefinition { Type = "string", Description = "City name" }
+            },
+            Required = new List<string> { "city" }
+        }
+    };
+
+    private static Task<object> FakeWeather(Dictionary<string, object> args)
+    {
+        var city = args.TryGetValue("city", out var value) ? value?.ToString() ?? "the city" : "the city";
+        object result = new Dictionary<string, object>
+        {
+            ["city"] = city,
+            ["temperatureC"] = 18,
+            ["condition"] = "Sunny"
+        };
+        return Task.FromResult(result);
+    }
+
+    private async Task RunManual()
+    {
+        _busy = true;
+        _manualResult = null;
+
+        var call = Calls.Begin("Function calling: manual round trip");
+        try
+        {
+            var gemini = Session.Get<IGeminiService>();
+            var declaration = WeatherDeclaration();
+
+            var firstOptions = new GeminiRequestOptions
+            {
+                Model = Session.Model,
+                Functions = new List<FunctionDeclaration> { declaration },
+                ToolConfig = new ToolConfig
+                {
+                    FunctionCallingConfig = new FunctionCallingConfig { Mode = "ANY" }
+                }
+            };
+
+            var first = await gemini.GenerateAsync(_prompt, firstOptions);
+            var modelTurn = first.Candidates?.FirstOrDefault()?.Content;
+            var callPart = modelTurn?.Parts.FirstOrDefault(part => part.FunctionCall is not null)?.FunctionCall;
+
+            if (callPart is null || modelTurn is null)
+            {
+                Calls.Capture(call, first);
+                call.Notes.Add("The model did not ask for a function call. Run it again.");
+                return;
+            }
+
+            var signature = modelTurn.Parts.FirstOrDefault(part => part.ThoughtSignature is not null)?.ThoughtSignature;
+            call.Notes.Add(
+                $"Turn 1 asked for {callPart.Name} with {callPart.Args?.ToJsonString() ?? "{}"}. " +
+                $"Thought signature: {(string.IsNullOrEmpty(signature) ? "none" : "present")}.");
+
+            var functions = Session.Get<IFunctionService>();
+            if (!functions.HasFunction("get_weather"))
+            {
+                functions.RegisterFunction(WeatherDefinition(), FakeWeather);
+            }
+
+            var functionResult = await functions.CallFunctionAsync(new FunctionCall
+            {
+                Name = callPart.Name ?? "get_weather",
+                Arguments = callPart.Args?.ToJsonString() ?? "{}"
+            });
+
+            if (!string.IsNullOrEmpty(functionResult.Error))
+            {
+                throw new InvalidOperationException($"The local function failed: {functionResult.Error}");
+            }
+
+            call.Notes.Add($"The local function returned {functionResult.Response}.");
+
+            JsonNode responseNode;
+            try
+            {
+                responseNode = JsonNode.Parse(functionResult.Response) ?? new JsonObject();
+            }
+            catch (JsonException)
+            {
+                responseNode = new JsonObject { ["result"] = functionResult.Response };
+            }
+
+            var contents = new List<Content>
+            {
+                new() { Role = "user", Parts = new List<Part> { new() { Text = _prompt } } },
+                modelTurn,
+                new()
+                {
+                    Role = "user",
+                    Parts = new List<Part>
+                    {
+                        new()
+                        {
+                            FunctionResponse = new FunctionResponsePart
+                            {
+                                Id = callPart.Id,
+                                Name = functionResult.Name,
+                                Response = responseNode
+                            }
+                        }
+                    }
+                }
+            };
+
+            var second = await gemini.ChatAsync(contents, new GeminiRequestOptions
+            {
+                Model = Session.Model,
+                Functions = new List<FunctionDeclaration> { declaration },
+                ToolConfig = new ToolConfig
+                {
+                    FunctionCallingConfig = new FunctionCallingConfig { Mode = "AUTO" }
+                }
+            });
+
+            Calls.Capture(call, second);
+        }
+        catch (Exception ex)
+        {
+            Calls.Fail(call, ex);
+        }
+        finally
+        {
+            _manualResult = Calls.End(call);
+            _busy = false;
+        }
+    }
+
+    private async Task RunChatClient()
+    {
+        _busy = true;
+        _chatResult = null;
+
+        var call = Calls.Begin("IChatClient.GetResponseAsync");
+        try
+        {
+            var chat = Session.Get<IChatClient>();
+            var response = await chat.GetResponseAsync(
+                new[] { new ChatMessage(ChatRole.User, "Say hello in five words.") },
+                new ChatOptions { MaxOutputTokens = 64 });
+
+            call.Text = response.Text;
+            call.Facts.Add(new CallFact("Adapter", "IChatClient"));
+            call.Facts.Add(new CallFact("Model", response.ModelId ?? "none"));
+        }
+        catch (Exception ex)
+        {
+            Calls.Fail(call, ex);
+        }
+        finally
+        {
+            _chatResult = Calls.End(call);
+            _busy = false;
+        }
+    }
+}

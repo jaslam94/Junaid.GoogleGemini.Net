@@ -1,5 +1,7 @@
 - name: Home
   href: index.md
+- name: Demo
+  href: https://jaslam94.github.io/Junaid.GoogleGemini.Net/demo/
 - name: Guides
   href: articles/
   homepage: articles/getting-started.md

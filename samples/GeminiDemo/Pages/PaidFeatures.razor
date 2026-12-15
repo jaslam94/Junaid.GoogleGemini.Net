@@ -1,0 +1,278 @@
+@page "/paid"
+@inject DemoSession Session
+@inject CallService Calls
+
+<h1>Paid features <PageBadge Kind="paid" /></h1>
+
+<div class="alert alert-warning small">
+    <strong>These actions cost real money.</strong> They need a key from a project with billing. They
+    fail with a clear error when billing is off. Each action shows a rough cost and runs only after a
+    confirm click. The spending limit in this tab does not protect your account.
+</div>
+
+<div class="card mb-3 border-warning">
+    <div class="card-header fw-semibold">Image generation</div>
+    <div class="card-body">
+        <label class="form-label small" for="paid-image-prompt">Prompt</label>
+        <textarea id="paid-image-prompt" class="form-control mb-2" rows="2" @bind="_imagePrompt" @bind:after="ImageChanged"></textarea>
+
+        <div class="row g-2 mb-2">
+            <div class="col-md-5">
+                <label class="form-label small mb-1" for="paid-image-model">Model</label>
+                <select id="paid-image-model" class="form-select form-select-sm" @bind="_imageModel" @bind:after="ImageChanged">
+                    <option value="@GeminiConstants.Models.Gemini31FlashImage">gemini-3.1-flash-image</option>
+                    <option value="@GeminiConstants.Models.Gemini3ProImage">gemini-3-pro-image</option>
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small mb-1" for="paid-aspect">Aspect ratio</label>
+                <select id="paid-aspect" class="form-select form-select-sm" @bind="_aspect" @bind:after="ImageChanged">
+                    <option value="1:1">1:1</option>
+                    <option value="16:9">16:9</option>
+                    <option value="9:16">9:16</option>
+                    <option value="4:3">4:3</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small mb-1" for="paid-size">Size</label>
+                <select id="paid-size" class="form-select form-select-sm" @bind="_size" @bind:after="ImageChanged">
+                    <option value="1K">1K</option>
+                    <option value="2K">2K</option>
+                </select>
+            </div>
+        </div>
+
+        @if (!_imageConfirmed)
+        {
+            <div class="alert alert-warning py-2 small">
+                Google prices image output per token. The cost shows after the call. This page stops any
+                request that the library estimates above $0.25.
+                <button id="paid-image-confirm" class="btn btn-sm btn-outline-warning ms-2" @onclick="() => _imageConfirmed = true">
+                    Confirm
+                </button>
+            </div>
+        }
+        else
+        {
+            <button id="paid-image-run" class="btn btn-warning" @onclick="GenerateImage" disabled="@_busy">
+                Confirm and generate
+            </button>
+        }
+    </div>
+</div>
+
+<ResultPanel Result="_imageResult" />
+
+<div class="card mt-3 mb-3 border-warning">
+    <div class="card-header fw-semibold">Context caching</div>
+    <div class="card-body">
+        <p class="small text-body-secondary">
+            Creates a cache, asks one question against it, then deletes the cache so storage billing
+            stops.
+        </p>
+
+        @if (!_cacheConfirmed)
+        {
+            <div class="alert alert-warning py-2 small">
+                The cost shows after the call.
+                <button id="paid-cache-confirm" class="btn btn-sm btn-outline-warning ms-2" @onclick="() => _cacheConfirmed = true">
+                    Confirm
+                </button>
+            </div>
+        }
+        else
+        {
+            <button id="paid-cache-run" class="btn btn-warning" @onclick="RunCache" disabled="@_busy">
+                Confirm and run
+            </button>
+        }
+    </div>
+</div>
+
+<ResultPanel Result="_cacheResult" />
+
+<div class="card mt-3 mb-3 border-warning">
+    <div class="card-header fw-semibold">Flex tier</div>
+    <div class="card-body">
+        <p class="small text-body-secondary">
+            One short call with <code>ServiceTier = "flex"</code>. Flex costs half the Standard rate.
+            It is best effort and can be slow or return HTTP 503.
+        </p>
+
+        @if (!_flexConfirmed)
+        {
+            <div class="alert alert-warning py-2 small">
+                Estimated cost: under $0.01 for this short prompt.
+                <button id="paid-flex-confirm" class="btn btn-sm btn-outline-warning ms-2" @onclick="() => _flexConfirmed = true">
+                    Confirm
+                </button>
+            </div>
+        }
+        else
+        {
+            <button id="paid-flex-run" class="btn btn-warning" @onclick="RunFlex" disabled="@_busy">
+                Confirm and run
+            </button>
+        }
+    </div>
+</div>
+
+<ResultPanel Result="_flexResult" />
+
+@code {
+    private bool _busy;
+    private bool _imageConfirmed;
+    private bool _cacheConfirmed;
+    private bool _flexConfirmed;
+    private string _imagePrompt = "A watercolor painting of a lighthouse at sunset, simple and calm.";
+    private string _imageModel = GeminiConstants.Models.Gemini31FlashImage;
+    private string _aspect = "1:1";
+    private string _size = "1K";
+    private CallResult? _imageResult;
+    private CallResult? _cacheResult;
+    private CallResult? _flexResult;
+
+    private void ImageChanged()
+    {
+        _imageConfirmed = false;
+    }
+
+    private async Task GenerateImage()
+    {
+        _busy = true;
+        _imageResult = null;
+
+        var call = Calls.Begin("GenerateImageAsync (paid)");
+        try
+        {
+            var response = await Session.Get<IGeminiService>().GenerateImageAsync(
+                _imagePrompt,
+                new GeminiRequestOptions
+                {
+                    Model = _imageModel,
+                    ImageAspectRatio = _aspect,
+                    ImageSize = _size
+                });
+
+            Calls.Capture(call, response);
+
+            if (response.Images().Count == 0)
+            {
+                call.Notes.Add(
+                    $"No image came back. Finish reason: {response.FinishReason ?? "none"}. " +
+                    "Some image models answer simple prompts with IMAGE_RECITATION.");
+            }
+        }
+        catch (Exception ex)
+        {
+            Calls.Fail(call, ex);
+        }
+        finally
+        {
+            _imageResult = Calls.End(call);
+            _busy = false;
+            _imageConfirmed = false;
+        }
+    }
+
+    private async Task RunCache()
+    {
+        _busy = true;
+        _cacheResult = null;
+
+        var call = Calls.Begin("Context caching (paid)");
+        CachedContent? cache = null;
+        try
+        {
+            var caching = Session.Get<ICachingService>();
+            var gemini = Session.Get<IGeminiService>();
+
+            const string passage =
+                "Context caching stores a large, reused payload once. Later requests reference the " +
+                "cache by name. Google bills the stored tokens per hour. ";
+
+            var bigText = string.Join("\n", Enumerable.Repeat(passage, 100));
+
+            cache = await caching.CreateAsync(new CachedContent
+            {
+                Model = "models/" + GeminiConstants.Models.Gemini38Flash,
+                DisplayName = "wasm-demo-cache",
+                Contents = new List<Content>
+                {
+                    new()
+                    {
+                        Role = "user",
+                        Parts = new List<Part> { new() { Text = bigText } }
+                    }
+                },
+                Ttl = "300s"
+            });
+
+            call.Facts.Add(new CallFact("Cache", cache.Name ?? "none"));
+
+            var answer = await gemini.GenerateAsync(
+                "In one sentence, what is this text about?",
+                new GeminiRequestOptions
+                {
+                    Model = GeminiConstants.Models.Gemini38Flash,
+                    CachedContent = cache.Name
+                });
+
+            Calls.Capture(call, answer);
+        }
+        catch (Exception ex)
+        {
+            Calls.Fail(call, ex);
+        }
+        finally
+        {
+            if (cache?.Name is { Length: > 0 } name)
+            {
+                try
+                {
+                    await Session.Get<ICachingService>().DeleteAsync(name);
+                    call.Notes.Add($"Deleted the cache {name} to stop storage billing.");
+                }
+                catch (Exception ex)
+                {
+                    call.Notes.Add($"The cache delete failed: {Session.Redact(ex.Message)}");
+                }
+            }
+
+            _cacheResult = Calls.End(call);
+            _busy = false;
+            _cacheConfirmed = false;
+        }
+    }
+
+    private async Task RunFlex()
+    {
+        _busy = true;
+        _flexResult = null;
+
+        var call = Calls.Begin("Flex tier (paid)");
+        try
+        {
+            var response = await Session.Get<IGeminiService>().GenerateAsync(
+                "In one short sentence, what is the Flex tier?",
+                new GeminiRequestOptions
+                {
+                    Model = GeminiConstants.Models.Gemini38Flash,
+                    ServiceTier = GeminiConstants.ServiceTiers.Flex,
+                    MaxTokens = 256
+                });
+
+            Calls.Capture(call, response);
+        }
+        catch (Exception ex)
+        {
+            Calls.Fail(call, ex);
+        }
+        finally
+        {
+            _flexResult = Calls.End(call);
+            _busy = false;
+            _flexConfirmed = false;
+        }
+    }
+}

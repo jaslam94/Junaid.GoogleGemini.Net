@@ -1,0 +1,20 @@
+# Build output
+bin/
+obj/
+
+# Publish output
+out/
+publish/
+publish-final/
+publish-subpath/
+
+# Local test scripts and test data. Not part of the demo.
+.dev/
+
+# User-specific files
+*.user
+*.suo
+.vs/
+.idea/
+out-*/
+

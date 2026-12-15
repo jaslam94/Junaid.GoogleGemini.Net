@@ -1,0 +1,66 @@
+@page "/generate"
+@inject DemoSession Session
+@inject CallService Calls
+
+<h1>Generate <PageBadge Kind="depends" /></h1>
+
+<p class="text-body-secondary">
+    One-shot text with <code>GenerateAsync</code>. The model comes from the top bar. The default,
+    Gemini 3.5 Flash Lite, works on the free tier.
+</p>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <label class="form-label" for="generate-prompt">Prompt</label>
+        <textarea id="generate-prompt" class="form-control mb-2" rows="3" @bind="_prompt"></textarea>
+
+        <div class="d-flex flex-wrap align-items-end gap-2">
+            <div>
+                <label class="form-label small mb-1" for="generate-max">Max output tokens</label>
+                <input id="generate-max" type="number" min="16" max="8192" class="form-control form-control-sm"
+                       @bind="_maxTokens" />
+            </div>
+            <button id="generate-run" class="btn btn-primary ms-auto" @onclick="Run" disabled="@_busy">
+                Generate
+            </button>
+        </div>
+    </div>
+</div>
+
+<ResultPanel Result="_result" />
+
+@code {
+    private string _prompt = "Write a haiku about a lighthouse at sunset.";
+    private int _maxTokens = 512;
+    private bool _busy;
+    private CallResult? _result;
+
+    private async Task Run()
+    {
+        _busy = true;
+        _result = null;
+
+        var call = Calls.Begin("GenerateAsync");
+        try
+        {
+            var response = await Session.Get<IGeminiService>().GenerateAsync(
+                _prompt,
+                new GeminiRequestOptions
+                {
+                    Model = Session.Model,
+                    MaxTokens = _maxTokens
+                });
+
+            Calls.Capture(call, response);
+        }
+        catch (Exception ex)
+        {
+            Calls.Fail(call, ex);
+        }
+        finally
+        {
+            _result = Calls.End(call);
+            _busy = false;
+        }
+    }
+}

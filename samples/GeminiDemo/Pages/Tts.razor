@@ -1,0 +1,71 @@
+@page "/tts"
+@inject DemoSession Session
+@inject CallService Calls
+
+<h1>Text to speech <PageBadge Kind="free" /></h1>
+
+<p class="text-body-secondary">
+    <code>GenerateAudioAsync</code> returns a WAV file. The page plays it from a blob URL, so the
+    audio never travels as a data URI.
+</p>
+
+<div class="card mb-3">
+    <div class="card-body">
+        <label class="form-label" for="tts-text">Text</label>
+        <textarea id="tts-text" class="form-control mb-2" rows="3" @bind="_text"></textarea>
+
+        <div class="row g-2 mb-2">
+            <div class="col-md-4">
+                <label class="form-label small mb-1" for="tts-voice">Voice</label>
+                <select id="tts-voice" class="form-select form-select-sm" @bind="_voice">
+                    <option value="Kore">Kore</option>
+                    <option value="Puck">Puck</option>
+                    <option value="Charon">Charon</option>
+                    <option value="Aoede">Aoede</option>
+                    <option value="Fenrir">Fenrir</option>
+                </select>
+            </div>
+            <div class="col-md-8 d-flex align-items-end">
+                <button id="tts-run" class="btn btn-primary" @onclick="Run" disabled="@_busy">Generate audio</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<ResultPanel Result="_result" />
+
+@code {
+    private string _text = "The quick brown fox jumps over the lazy dog.";
+    private string _voice = "Kore";
+    private bool _busy;
+    private CallResult? _result;
+
+    private async Task Run()
+    {
+        _busy = true;
+        _result = null;
+
+        var call = Calls.Begin("GenerateAudioAsync");
+        try
+        {
+            var response = await Session.Get<IGeminiService>().GenerateAudioAsync(
+                _text,
+                new GeminiRequestOptions
+                {
+                    Model = GeminiConstants.Models.Gemini38FlashLiteTts,
+                    VoiceName = _voice
+                });
+
+            Calls.Capture(call, response);
+        }
+        catch (Exception ex)
+        {
+            Calls.Fail(call, ex);
+        }
+        finally
+        {
+            _result = Calls.End(call);
+            _busy = false;
+        }
+    }
+}
