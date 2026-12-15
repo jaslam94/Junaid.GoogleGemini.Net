@@ -19,8 +19,29 @@
 		<Description>A .NET client for the Google Gemini API. It has built-in retries and rate limiting, OpenTelemetry support, and dependency injection, and it fits naturally into ASP.NET Core. AI agents (Claude Code and OpenCode) build it. See the README.</Description>
 		<PackageTags>GoogleGemini;Gemini;GenerativeAI;AI;LLM;GoogleAI;dotnet;aspnetcore;IChatClient</PackageTags>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
-		<Version>6.13.3</Version>
+		<Version>6.13.4</Version>
 		<PackageReleaseNotes>
+			6.13.4: updates the README links and documentation. There is no code change and no
+			breaking change.
+			(1) The README now links to the live demo, the docs site, the API reference and NuGet.
+			(2) The README text now matches the code and the sources it cites. The cost section says
+			the governor uses reported token usage and the built-in pricing table, and that
+			ModelPricingOverrides replaces stale prices. It no longer calls the daily estimate exact
+			billed usage. The sampling-parameter note cites Google's Gemini 3.6, 3.8 and 3.5
+			Flash-Lite pages (read 2026-12-15) and no longer claims the models reject PresencePenalty
+			or FrequencyPenalty with HTTP 400. The Argon note says Google retired gemini-4-argon on
+			15 December 2026 and that the constant raises CS0618. The survey footnote adds
+			GeminiSharp (archived) and drops the download-count and "most complete" claims. New
+			sections document Function calling and Safety settings. The Documentation and samples
+			section now lists the docs site URL, the live demo and the demo source. The .NET
+			Framework requirement cites Microsoft's .NET Standard table (read 2026-12-15) and its
+			4.7.2 or higher recommendation. The license link points to LICENSE.
+			(3) XML summaries were added for public types and members that had none: Content,
+			MultiSpeakerVoiceConfig, Interaction, InteractionUsage, InteractionModalityTokenCount and
+			SafetySetting.
+			(4) The package README is the updated repository README. The published 6.13.3 package
+			still had the old README, because NuGet does not allow edits to a published README.
+			We did not run the live test suite for this release. It changes no code.
 			6.13.3: fixes calls from a browser. There is no breaking change, and nothing changes outside
 			a browser.
 			(1) Browser calls failed CORS. The library sent an X-Correlation-ID header on every
