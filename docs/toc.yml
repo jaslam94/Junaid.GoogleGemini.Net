@@ -7,3 +7,7 @@
   homepage: articles/getting-started.md
 - name: API Reference
   href: api/
+- name: GitHub
+  href: https://github.com/jaslam94/Junaid.GoogleGemini.Net
+- name: NuGet
+  href: https://www.nuget.org/packages/Junaid.GoogleGemini.Net

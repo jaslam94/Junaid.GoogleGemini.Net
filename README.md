@@ -4,6 +4,8 @@
 ![NuGet](https://img.shields.io/nuget/v/Junaid.GoogleGemini.Net.svg)
 ![License](https://img.shields.io/badge/license-MIT-green.svg)
 
+[Live demo](https://jaslam94.github.io/Junaid.GoogleGemini.Net/demo/) | [Documentation](https://jaslam94.github.io/Junaid.GoogleGemini.Net/) | [API reference](https://jaslam94.github.io/Junaid.GoogleGemini.Net/api/) | [NuGet](https://www.nuget.org/packages/Junaid.GoogleGemini.Net)
+
 A .NET client for the [Google Gemini API](https://ai.google.dev/). It has built-in resilience, OpenTelemetry support, and dependency injection, and it fits naturally into ASP.NET Core.
 
 > AI agents build this library: Claude Code, OpenCode and, for v5, GitHub Copilot. See [AI-assisted development](#ai-assisted-development).
@@ -438,7 +440,7 @@ Auth, retries, rate limiting, cost governance, and telemetry add work to each ca
 
 ## Documentation & samples
 
-- Guides and API reference: the [`docs/`](docs/) DocFX site. It has guides for getting started, structured output, streaming, resilience, observability, M.E.AI, files and caching, image generation, TTS, speech-to-text, multimodal embeddings, cost governance, the batch API, and performance benchmarks. It also has a v5-to-v6 migration guide. The Docs workflow publishes it to GitHub Pages.
+- Guides and API reference: the [`docs/`](docs/) DocFX site, published at [https://jaslam94.github.io/Junaid.GoogleGemini.Net/](https://jaslam94.github.io/Junaid.GoogleGemini.Net/). It has guides for getting started, structured output, streaming, resilience, observability, M.E.AI, files and caching, image generation, TTS, speech-to-text, multimodal embeddings, cost governance, the batch API, and performance benchmarks. It also has a v5-to-v6 migration guide. The Docs workflow publishes it to GitHub Pages.
 - Blazor WebAssembly: [how to run the library in a browser, what works, and the 6.13.3 header fix](docs/articles/blazor-webassembly.md).
 - Runnable sample: [`samples/Junaid.GoogleGemini.Net.AspNetCoreSample`](samples/Junaid.GoogleGemini.Net.AspNetCoreSample), a minimal ASP.NET Core API showing generation, `GenerateAsync<T>`, streaming, `IChatClient`, and OpenTelemetry.
 - Live demo: [https://jaslam94.github.io/Junaid.GoogleGemini.Net/demo/](https://jaslam94.github.io/Junaid.GoogleGemini.Net/demo/).

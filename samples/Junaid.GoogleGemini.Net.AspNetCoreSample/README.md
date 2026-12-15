@@ -4,6 +4,8 @@ A minimal-API app that shows how to use `Junaid.GoogleGemini.Net` in a real serv
 registration, text generation, typed structured output, streaming, image generation, cost
 governance, the `IChatClient` abstraction, and OpenTelemetry wired to the console.
 
+For a browser sample with no server, try the [live demo](https://jaslam94.github.io/Junaid.GoogleGemini.Net/demo/) ([source](../GeminiDemo)).
+
 ## Run
 
 ```shell
