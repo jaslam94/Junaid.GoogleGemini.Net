@@ -11,8 +11,8 @@
   <ItemGroup>
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="10.0.16" />
     <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly.DevServer" Version="10.0.16" PrivateAssets="all" />
-    <PackageReference Include="Junaid.GoogleGemini.Net" Version="6.13.3" />
-    <PackageReference Include="Junaid.GoogleGemini.Net.Extensions.AI" Version="6.4.0" />
+    <PackageReference Include="Junaid.GoogleGemini.Net" Version="6.13.4" />
+    <PackageReference Include="Junaid.GoogleGemini.Net.Extensions.AI" Version="6.4.1" />
     <PackageReference Include="Microsoft.Extensions.AI" Version="10.6.0" />
   </ItemGroup>
 
