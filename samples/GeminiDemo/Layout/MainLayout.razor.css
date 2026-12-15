@@ -59,27 +59,35 @@
 
 .demo-nav {
     display: flex;
-    flex-wrap: nowrap;
+    flex-wrap: wrap;
     gap: 0.25rem;
-    overflow-x: auto;
-    overflow-y: hidden;
+    overflow: visible;
     padding-bottom: 0.25rem;
-    scrollbar-width: thin;
-    scrollbar-color: var(--demo-control-border) transparent;
-    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
 }
 
-.demo-nav::-webkit-scrollbar {
-    height: 4px;
-}
+@media (max-width: 767.98px) {
+    .demo-nav {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: thin;
+        scrollbar-color: var(--demo-control-border) transparent;
+        -webkit-overflow-scrolling: touch;
+    }
 
-.demo-nav::-webkit-scrollbar-track {
-    background: transparent;
-}
+    .demo-nav::-webkit-scrollbar {
+        height: 4px;
+    }
 
-.demo-nav::-webkit-scrollbar-thumb {
-    background-color: var(--demo-control-border);
-    border-radius: 999px;
+    .demo-nav::-webkit-scrollbar-track {
+        background: transparent;
+    }
+
+    .demo-nav::-webkit-scrollbar-thumb {
+        background-color: var(--demo-control-border);
+        border-radius: 999px;
+    }
 }
 
 .demo-nav ::deep .nav-pill {

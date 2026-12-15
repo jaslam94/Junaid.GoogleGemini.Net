@@ -125,6 +125,10 @@ h2.h4 {
     font-weight: 600;
 }
 
+.lead {
+    font-weight: 400;
+}
+
 h1:focus {
     outline: none;
 }
