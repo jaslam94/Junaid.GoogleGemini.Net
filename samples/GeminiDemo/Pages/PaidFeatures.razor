@@ -13,6 +13,7 @@
 <div class="card mb-3 border-warning">
     <div class="card-header fw-semibold">Image generation</div>
     <div class="card-body">
+        <div class="mb-2"><GuideLink Slug="image-generation" /></div>
         <label class="form-label small" for="paid-image-prompt">Prompt</label>
         <textarea id="paid-image-prompt" class="form-control mb-2" rows="2" @bind="_imagePrompt" @bind:after="ImageChanged"></textarea>
 

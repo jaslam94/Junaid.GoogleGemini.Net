@@ -61,6 +61,25 @@ window.demo = {
         window.demo.chunks = [];
     },
 
+    // Scrolls the active nav pill into view when the strip is too narrow.
+    scrollActiveNav: function () {
+        const active = document.querySelector('.demo-nav .nav-pill.active');
+        if (!active) {
+            return;
+        }
+
+        const nav = active.closest('.demo-nav');
+        if (!nav) {
+            return;
+        }
+
+        const navRect = nav.getBoundingClientRect();
+        const activeRect = active.getBoundingClientRect();
+        if (activeRect.left < navRect.left || activeRect.right > navRect.right) {
+            nav.scrollLeft += (activeRect.left - navRect.left) - (navRect.width - activeRect.width) / 2;
+        }
+    },
+
     // Stops the recording and returns the bytes as base64.
     stopRecording: function () {
         return new Promise(function (resolve, reject) {
