@@ -49,26 +49,26 @@
             <div class="d-flex flex-wrap gap-2 align-items-center" id="@($"{Prefix}-tokens")">
                 @if (Result.TotalTokens is { } total)
                 {
-                    <span class="badge text-bg-light border">Input @(Result.PromptTokens ?? 0)</span>
-                    <span class="badge text-bg-light border">Output @(Result.OutputTokens ?? 0)</span>
+                    <span class="badge bg-body-secondary text-body border">Input @(Result.PromptTokens ?? 0)</span>
+                    <span class="badge bg-body-secondary text-body border">Output @(Result.OutputTokens ?? 0)</span>
                     @if (Result.ThoughtTokens is > 0)
                     {
-                        <span class="badge text-bg-light border">Thought @Result.ThoughtTokens</span>
+                        <span class="badge bg-body-secondary text-body border">Thought @Result.ThoughtTokens</span>
                     }
                     @if (Result.CachedTokens is > 0)
                     {
-                        <span class="badge text-bg-light border">Cached @Result.CachedTokens</span>
+                        <span class="badge bg-body-secondary text-body border">Cached @Result.CachedTokens</span>
                     }
-                    <span class="badge text-bg-light border">Total @total</span>
+                    <span class="badge bg-body-secondary text-body border">Total @total</span>
                 }
 
                 @if (Result.CostUsd is { } cost)
                 {
-                    <span class="badge text-bg-light border" id="@($"{Prefix}-cost")">Estimated cost @CallService.FormatUsd(cost)</span>
+                    <span class="badge bg-body-secondary text-body border" id="@($"{Prefix}-cost")">Estimated cost @CallService.FormatUsd(cost)</span>
                 }
                 else
                 {
-                    <span class="badge text-bg-light border">Cost not reported</span>
+                    <span class="badge bg-body-secondary text-body border">Cost not reported</span>
                 }
             </div>
 
@@ -77,7 +77,7 @@
                 <div class="d-flex flex-wrap gap-2 mt-2">
                     @foreach (var fact in Result.Facts)
                     {
-                        <span class="badge text-bg-light border">
+                        <span class="badge bg-body-secondary text-body border">
                             <span class="text-body-secondary">@fact.Label:</span> @fact.Value
                         </span>
                     }

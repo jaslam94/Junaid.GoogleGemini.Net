@@ -57,6 +57,12 @@
     flex: 0 1 auto;
 }
 
+@media (min-width: 992px) {
+    .demo-model {
+        width: 320px;
+    }
+}
+
 .demo-nav {
     display: flex;
     flex-wrap: wrap;
