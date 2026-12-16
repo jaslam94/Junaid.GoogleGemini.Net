@@ -119,7 +119,11 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             /// temperature/topP/topK (see <see cref="Gemini36Flash"/>).
             /// </summary>
             public const string Gemini35FlashLite = "gemini-3.5-flash-lite";
-            /// <summary>GA, cost-efficient for high volume.</summary>
+            /// <summary>
+            /// GA, cost-efficient for high volume. Google lists a shutdown date of May 7, 2027
+            /// for this model. The recommended replacement is <see cref="Gemini35FlashLite"/>. The
+            /// model still works today.
+            /// </summary>
             public const string Gemini31FlashLite = "gemini-3.1-flash-lite";
             /// <summary>
             /// GA (October 6, 2026): Nano Banana 2.1, the update to <see cref="Gemini31FlashImage"/>.
@@ -241,7 +245,11 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             /// <summary>Google shut this model down on January 14, 2026. Use <see cref="GeminiEmbedding2"/>.</summary>
             [Obsolete("Google shut down text-embedding-004 on 2026-01-14. Use Models.GeminiEmbedding2.")]
             public const string TextEmbedding004 = "text-embedding-004";
-            /// <summary>General-purpose text embedding model.</summary>
+            /// <summary>
+            /// General-purpose text embedding model. Google lists a shutdown date of May 14, 2028
+            /// for this model. The recommended replacement is <see cref="GeminiEmbedding2"/>. The
+            /// model still works today.
+            /// </summary>
             public const string GeminiEmbedding001 = "gemini-embedding-001";
             /// <summary>Multimodal embedding model (text, image, video, audio, PDF).</summary>
             public const string GeminiEmbedding2 = "gemini-embedding-2";
