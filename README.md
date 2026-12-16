@@ -24,7 +24,7 @@ It covers the current Gemini API: structured output, system instructions, thinki
 
 [^cost-governance-survey]: Checked as of August 2026: Google's own [Google.GenAI](https://github.com/googleapis/dotnet-genai), [Mscc.GenerativeAI](https://github.com/mscraftsman/generative-ai), [Google_GenerativeAI](https://github.com/gunpal5/Google_GenerativeAI), [GeminiDotnet](https://github.com/rabuckley/GeminiDotnet), [Gemini.NET](https://github.com/phanxuanquang/Gemini.NET), [dotnet-gemini-sdk](https://github.com/gsilvamartin/dotnet-gemini-sdk), [Google_Generative_AI](https://github.com/tryAGI/Google_Generative_AI), [GeminiSharp](https://github.com/dprakash2101/GeminiSharp) (archived), and [GemiNet](https://github.com/nuskey8/GemiNet). None of them offer budget caps, cost tracking, or spend-limit enforcement. The closest any come is passing through the server's own 429 rate-limit errors as a typed exception, which is not the same thing.
 
-> v6 has breaking changes: PascalCase models, `IAsyncEnumerable` streaming, and typed exceptions. See [ROADMAP.md](ROADMAP.md).
+> v6 has breaking changes: PascalCase models, `IAsyncEnumerable` streaming, and typed exceptions. See [ROADMAP.md](https://github.com/jaslam94/Junaid.GoogleGemini.Net/blob/master/ROADMAP.md).
 
 ## Installation
 
@@ -225,7 +225,7 @@ The other presets are `CreateStrictSafetySettings()`, `CreatePermissiveSafetySet
 >   `topK` (read 2026-12-15).
 > - **Price change.** Carbon and Argon have cost twice as much since 1 December 2026. The cost
 >   governor uses the new rates from 00:00 UTC on that day. Neon has one flat rate and did not
->   change. See [cost governance](docs/articles/cost-governance.md).
+>   change. See [cost governance](https://jaslam94.github.io/Junaid.GoogleGemini.Net/articles/cost-governance.html).
 > - **The default model stays `gemini-3.8-flash`.** Google now recommends Hydrogen. But Hydrogen thinks
 >   at `high` by default, so one call can use more tokens. It also costs twice as much per input and
 >   output token until 1 January 2027. The default will change only after someone measures the same prompts on both
@@ -255,7 +255,7 @@ higher quality, or `ImageAspectRatio`/`ImageSize` (Gemini 3+ image models) for f
 now names Nano Banana 3 as the replacement for the default model. It is available as
 `GeminiConstants.Models.GeminiNanoBanana3`, and we have not tested it live. Nano Banana 2.1 is
 `GeminiConstants.Models.GeminiNanoBanana21`. It sometimes returns no image for simple prompts. See
-[docs/articles/image-generation.md](docs/articles/image-generation.md).
+[docs/articles/image-generation.md](https://jaslam94.github.io/Junaid.GoogleGemini.Net/articles/image-generation.html).
 
 ### Text-to-speech
 
@@ -272,7 +272,7 @@ await File.WriteAllBytesAsync("greeting.wav", audio.ToWav());
 Set `VoiceName` for a single voice, or `SpeakerVoices` for a multi-speaker script (write it as
 `Joe: Hi! Jane: Hello!` and map each name to a voice). Put delivery directions in `SpeechStyle`, not in
 the prompt: the Gemini 3.8 TTS models read the prompt aloud word for word. Google shuts down the older TTS
-models on December 18, 2026. See [docs/articles/tts.md](docs/articles/tts.md).
+models on December 18, 2026. See [docs/articles/tts.md](https://jaslam94.github.io/Junaid.GoogleGemini.Net/articles/tts.html).
 
 To speak with a custom voice, pass its id (`voice_...`) as `VoiceName`. `IVoiceService` wraps Google's
 Voices API. It lists and filters voices, designs a new voice from a written description, and deletes
@@ -288,7 +288,7 @@ Console.WriteLine(interaction.GetTextOrThrow());
 Set `DiarizationMode = "speaker"` and/or `TimestampGranularities = ["word"]` on `TranscriptionOptions`
 for per-word speaker labels and timestamps. Called through Google's Interactions API, not
 `generateContent`, since that is the only way to reach the dedicated `gemini-3.5-transcribe` model.
-See [docs/articles/transcription.md](docs/articles/transcription.md).
+See [docs/articles/transcription.md](https://jaslam94.github.io/Junaid.GoogleGemini.Net/articles/transcription.html).
 
 ### Embeddings
 
@@ -308,7 +308,7 @@ var embedding = await embeddings.EmbedContentAsync("gemini-embedding-2", imageBy
 
 `gemini-embedding-2` silently ignores `EmbeddingOptions.TaskType` (confirmed live, and it does not
 return an error). For that model, put the task instruction in the prompt text. See
-[docs/articles/multimodal-embeddings.md](docs/articles/multimodal-embeddings.md).
+[docs/articles/multimodal-embeddings.md](https://jaslam94.github.io/Junaid.GoogleGemini.Net/articles/multimodal-embeddings.html).
 
 ### Files API & context caching
 
@@ -341,7 +341,7 @@ var models = await modelInfo.ListModelsAsync();
 Use Gemini anywhere the .NET AI abstractions are consumed (Semantic Kernel, agent frameworks, middleware):
 
 The adapter covers chat, function calling, web search, images and files, typed output, reasoning
-and embeddings. See the [adapter guide](docs/articles/extensions-ai.md) for the limits.
+and embeddings. See the [adapter guide](https://jaslam94.github.io/Junaid.GoogleGemini.Net/articles/extensions-ai.html) for the limits.
 
 ```csharp
 builder.Services.AddGemini(builder.Configuration.GetSection("Gemini"));
@@ -384,7 +384,7 @@ builder.Services.AddGemini(options =>
 
 `MaxRetries` accepts 0 to 5. The default is 3. Set it to 0 to turn retries off on every target. A non-JSON or empty error body still throws `GeminiApiException` with the HTTP status.
 
-Failures surface as typed exceptions: `GeminiApiException` (status + parsed error), `GeminiRateLimitException`, `GeminiTimeoutException`, `GeminiSerializationException`, and `GeminiContentException`, all deriving from `GeminiException`. A stream that fails after it has started throws `GeminiApiException` too. See [Streaming](docs/articles/streaming.md).
+Failures surface as typed exceptions: `GeminiApiException` (status + parsed error), `GeminiRateLimitException`, `GeminiTimeoutException`, `GeminiSerializationException`, and `GeminiContentException`, all deriving from `GeminiException`. A stream that fails after it has started throws `GeminiApiException` too. See [Streaming](https://jaslam94.github.io/Junaid.GoogleGemini.Net/articles/streaming.html).
 
 ## Cost governance
 
@@ -403,7 +403,7 @@ builder.Services.AddGemini(options =>
 
 The library converts each response's real token usage to a USD cost with the built-in pricing table and records it as the `gemini.client.cost.usd` OpenTelemetry metric. This includes cached-content and "thinking" tokens. The figure is only as current as the pricing table, so override stale prices with `ModelPricingOverrides`. When today's (UTC) recorded spend reaches `MaxCostPerDayUsd`, the next call throws `GeminiBudgetExceededException` before it is sent. The rejected call makes no network round-trip and costs nothing. This is the primary mechanism, and it uses the reported usage from each response.
 
-`MaxCostPerRequestUsd` is a secondary check. It estimates the cost of one call before the library sends it. The check makes one extra `CountTokensAsync` round-trip to get an exact input-token count. It skips that round-trip when you do not set `MaxCostPerRequestUsd`. It bounds the output side only when you set `MaxTokens`. If the estimate exceeds the ceiling, the call throws `GeminiRequestCostExceededException`. An estimate cannot be as exact as the daily budget. See [Cost governance](docs/articles/cost-governance.md) for what it can and cannot guarantee, the multi-instance caveat, and pricing overrides.
+`MaxCostPerRequestUsd` is a secondary check. It estimates the cost of one call before the library sends it. The check makes one extra `CountTokensAsync` round-trip to get an exact input-token count. It skips that round-trip when you do not set `MaxCostPerRequestUsd`. It bounds the output side only when you set `MaxTokens`. If the estimate exceeds the ceiling, the call throws `GeminiRequestCostExceededException`. An estimate cannot be as exact as the daily budget. See [Cost governance](https://jaslam94.github.io/Junaid.GoogleGemini.Net/articles/cost-governance.html) for what it can and cannot guarantee, the multi-instance caveat, and pricing overrides.
 
 ### Service tiers
 
@@ -417,7 +417,7 @@ Google offers three ways to pay for a call. Set `GeminiRequestOptions.ServiceTie
 
 Flex cached input costs half the Standard rate on most models. It costs the same as Standard on `gemini-3.1-pro-preview` ($0.20 up to 200k tokens, $0.40 above) and `gemini-3-flash-preview` ($0.05).
 
-The governor prices the tier that Google reports in `UsageMetadata.ServiceTier`, not the tier you requested. The pre-call estimate uses the requested tier. A Flex request logs one warning when `TimeoutSeconds` is below 600, because Google advises 600 seconds or more. See [Cost governance](docs/articles/cost-governance.md#service-tiers) for the multipliers per model and the models we did not check.
+The governor prices the tier that Google reports in `UsageMetadata.ServiceTier`, not the tier you requested. The pre-call estimate uses the requested tier. A Flex request logs one warning when `TimeoutSeconds` is below 600, because Google advises 600 seconds or more. See [Cost governance](https://jaslam94.github.io/Junaid.GoogleGemini.Net/articles/cost-governance.html#service-tiers) for the multipliers per model and the models we did not check.
 
 ## Batch API
 
@@ -432,20 +432,20 @@ var finished = await batchService.WaitUntilCompleteAsync(job.Name!, timeout: Tim
 var results = await batchService.GetResultsAsync(finished);
 ```
 
-Batch needs a paid-tier Gemini project. Google targets a 24-hour turnaround but gives no hard SLA. Cost governance and rate limiting do not cover batch, because Google gives batch its own quota pool and pricing. See [Batch API](docs/articles/batch-api.md) for details.
+Batch needs a paid-tier Gemini project. Google targets a 24-hour turnaround but gives no hard SLA. Cost governance and rate limiting do not cover batch, because Google gives batch its own quota pool and pricing. See [Batch API](https://jaslam94.github.io/Junaid.GoogleGemini.Net/articles/batch-api.html) for details.
 
 ## Performance
 
-Auth, retries, rate limiting, cost governance, and telemetry add work to each call. BenchmarkDotNet measured the full pipeline against a bare `HttpClient`, using an in-memory fake handler and no real network. The pipeline adds a few microseconds and a handful of KB per call. A real Gemini call takes 200ms or more, so the overhead is small by comparison. The numbers, method, and caveats live in one place so they do not drift out of sync with a copy here. See [Performance benchmarks](docs/articles/benchmarks.md).
+Auth, retries, rate limiting, cost governance, and telemetry add work to each call. BenchmarkDotNet measured the full pipeline against a bare `HttpClient`, using an in-memory fake handler and no real network. The pipeline adds a few microseconds and a handful of KB per call. A real Gemini call takes 200ms or more, so the overhead is small by comparison. The numbers, method, and caveats live in one place so they do not drift out of sync with a copy here. See [Performance benchmarks](https://jaslam94.github.io/Junaid.GoogleGemini.Net/articles/benchmarks.html).
 
 ## Documentation & samples
 
-- Guides and API reference: the [`docs/`](docs/) DocFX site, published at [https://jaslam94.github.io/Junaid.GoogleGemini.Net/](https://jaslam94.github.io/Junaid.GoogleGemini.Net/). It has guides for getting started, structured output, streaming, resilience, observability, M.E.AI, files and caching, image generation, TTS, speech-to-text, multimodal embeddings, cost governance, the batch API, and performance benchmarks. It also has a v5-to-v6 migration guide. The Docs workflow publishes it to GitHub Pages.
-- Blazor WebAssembly: [how to run the library in a browser, what works, and the 6.13.3 header fix](docs/articles/blazor-webassembly.md).
-- Runnable sample: [`samples/Junaid.GoogleGemini.Net.AspNetCoreSample`](samples/Junaid.GoogleGemini.Net.AspNetCoreSample), a minimal ASP.NET Core API showing generation, `GenerateAsync<T>`, streaming, `IChatClient`, and OpenTelemetry.
+- Guides and API reference: the [`docs/`](https://jaslam94.github.io/Junaid.GoogleGemini.Net/) DocFX site, published at [https://jaslam94.github.io/Junaid.GoogleGemini.Net/](https://jaslam94.github.io/Junaid.GoogleGemini.Net/). It has guides for getting started, structured output, streaming, resilience, observability, M.E.AI, files and caching, image generation, TTS, speech-to-text, multimodal embeddings, cost governance, the batch API, and performance benchmarks. It also has a v5-to-v6 migration guide. The Docs workflow publishes it to GitHub Pages.
+- Blazor WebAssembly: [how to run the library in a browser, what works, and the 6.13.3 header fix](https://jaslam94.github.io/Junaid.GoogleGemini.Net/articles/blazor-webassembly.html).
+- Runnable sample: [`samples/Junaid.GoogleGemini.Net.AspNetCoreSample`](https://github.com/jaslam94/Junaid.GoogleGemini.Net/tree/master/samples/Junaid.GoogleGemini.Net.AspNetCoreSample), a minimal ASP.NET Core API showing generation, `GenerateAsync<T>`, streaming, `IChatClient`, and OpenTelemetry.
 - Live demo: [https://jaslam94.github.io/Junaid.GoogleGemini.Net/demo/](https://jaslam94.github.io/Junaid.GoogleGemini.Net/demo/).
-- Demo source: [`samples/GeminiDemo`](samples/GeminiDemo), the Blazor WebAssembly app behind the live demo. Each visitor pastes their own API key, it stays in browser memory, and the demo has a $1.00 spending cap per tab.
-- Benchmarks: [`benchmarks/Junaid.GoogleGemini.Net.Benchmarks`](benchmarks/Junaid.GoogleGemini.Net.Benchmarks), a BenchmarkDotNet project that measures the library's own overhead. See [Performance](#performance) above.
+- Demo source: [`samples/GeminiDemo`](https://github.com/jaslam94/Junaid.GoogleGemini.Net/tree/master/samples/GeminiDemo), the Blazor WebAssembly app behind the live demo. Each visitor pastes their own API key, it stays in browser memory, and the demo has a $1.00 spending cap per tab.
+- Benchmarks: [`benchmarks/Junaid.GoogleGemini.Net.Benchmarks`](https://github.com/jaslam94/Junaid.GoogleGemini.Net/tree/master/benchmarks/Junaid.GoogleGemini.Net.Benchmarks), a BenchmarkDotNet project that measures the library's own overhead. See [Performance](#performance) above.
 
 ## Requirements
 
@@ -470,4 +470,4 @@ What that means for you:
 
 ## Contributing & support
 
-Issues and PRs welcome on [GitHub](https://github.com/jaslam94/Junaid.GoogleGemini.Net). Licensed under the [MIT License](LICENSE). Cutting a release? See [RELEASE-RUNBOOK.md](RELEASE-RUNBOOK.md).
+Issues and PRs welcome on [GitHub](https://github.com/jaslam94/Junaid.GoogleGemini.Net). Licensed under the [MIT License](https://github.com/jaslam94/Junaid.GoogleGemini.Net/blob/master/LICENSE). Cutting a release? See [RELEASE-RUNBOOK.md](https://github.com/jaslam94/Junaid.GoogleGemini.Net/blob/master/RELEASE-RUNBOOK.md).
