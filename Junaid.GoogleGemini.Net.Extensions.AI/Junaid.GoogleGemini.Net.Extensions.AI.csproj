@@ -11,8 +11,16 @@
 		<Description>Microsoft.Extensions.AI adapters (IChatClient, IEmbeddingGenerator) for Junaid.GoogleGemini.Net. Use Google Gemini anywhere the .NET AI abstractions are consumed. AI agents (Claude Code and OpenCode) build it. See the README.</Description>
 		<PackageTags>GoogleGemini;Gemini;Microsoft.Extensions.AI;IChatClient;AI;LLM;dotnet</PackageTags>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
-		<Version>6.4.2</Version>
+		<Version>6.4.3</Version>
 		<PackageReleaseNotes>
+			6.4.3: version bump to ship the updated README. There is no code change and no breaking change.
+			(1) The package README is the current repository README, with the Gemini Helium
+			documentation. ReasoningEffort.None maps to the minimal thinking level, which Helium
+			accepts. The adapter itself was not tested with Helium.
+			(2) The packed nuspec lists Junaid.GoogleGemini.Net version 6.14.0 in both the net8.0 and
+			net10.0 dependency groups, so the package requires core 6.14.0. Both packages publish from
+			the same v6.14.0 tag.
+			We did not run the live test suite for this release. It changes no code.
 			6.4.2: corrects the TTS shutdown date in the package README and fixes its links. There is
 			no code change and no breaking change.
 			(1) Google moved the shutdown date of the three old TTS models from December 18, 2026 to

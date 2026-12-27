@@ -1386,11 +1386,11 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       We did not run the live test suite because this release changes no runtime code and this
       task prohibits live API calls. We did not check the packages on nuget.org, because this
       release is not published.
-- [x] Gemini Helium support (no version number yet). Gemini Helium (`gemini-helium`) is the
-      successor to `gemini-4-hydrogen`. It is GA. Google says it has a free tier and a paid tier.
-      This change adds the model constant, its cost governor prices, `DocumentMetadata.ContentLayers`,
-      `MediaProcessing.Auto` and `DocumentContentLayers`. It does not change the default model,
-      `Models.Recommended` or `Models.Fastest`. The release version, notes and tag are separate.
+- [x] Gemini Helium support (6.14.0 and Extensions.AI 6.4.3). Gemini Helium (`gemini-helium`) is
+      the successor to `gemini-4-hydrogen`. It is GA. Google says it has a free tier and a paid
+      tier. This change adds the model constant, its cost governor prices,
+      `DocumentMetadata.ContentLayers`, `MediaProcessing.Auto` and `DocumentContentLayers`. It does
+      not change the default model, `Models.Recommended` or `Models.Fastest`.
 
       1. Facts from Google's docs, read on 2026-12-27. Standard price is $1.50 input, $7.50 output
          and $0.075 cached per million tokens. There is no high-volume tier and no dated change.
@@ -1422,8 +1422,9 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          the 2027-01-01 boundary, Flex and Priority, `contentLayers` JSON and AUTO in a request
          body. Live tests are added to `Gemini4BehaviorLiveTests` and
          `ModelComparisonProbeLiveTests`. The Helium tests in `Gemini4BehaviorLiveTests` passed in
-         run 52078992752. The demo uses the published package and cannot use the new constant yet.
-         That update is follow-up work.
+         run 52078992752. Extensions.AI moves to 6.4.3 with no code change and requires core 6.14.0.
+         Its adapter was not tested with Helium. The demo uses the published package and cannot use
+         the new constant yet. That update is follow-up work.
 
       Verified: `dotnet build Junaid.GoogleGemini.Net.sln -c Release` has 0 warnings and 0 errors,
       and package validation passes. The unit suite passes on `net10.0` (680) and `net48` (592).

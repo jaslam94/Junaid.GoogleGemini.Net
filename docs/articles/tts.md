@@ -298,9 +298,9 @@ Audio output tokens are billed as regular output tokens. They are tagged `AUDIO`
 prices them automatically, using the same per-model rate table as every other feature. No separate
 setup is needed.
 
-Google charges an introductory price for the 3.8 TTS models through December 31, 2026. The price
-doubles on January 1, 2027. The built-in rate table already knows both prices and switches on that
-date.
+Google set an introductory price for the 3.8 TTS models through December 31, 2026. The standard
+price (double) starts on January 1, 2027. The built-in rate table knows both prices and switches on
+that date.
 
 > **Note:** pricing and free-tier availability differ per TTS model. Check
 > [Google's current pricing page](https://ai.google.dev/gemini-api/docs/pricing) before choosing a
