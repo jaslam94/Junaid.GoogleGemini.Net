@@ -110,8 +110,16 @@ public class Part
     /// How the model reads a video part: one of the <c>GeminiConstants.MediaProcessing</c> values.
     /// Google ignores it on parts that are not video.
     /// <para>
-    /// Live-tested on 2026-10-10 against <c>gemini-3.8-flash</c> with two clips of about 10 seconds.
-    /// Leaving it unset and <c>STATIC</c> behaved the same (671 prompt tokens). <c>AGENTIC</c> was
+    /// Google says <c>gemini-helium</c> uses <c>AUTO</c> for video parts by default only for supported
+    /// Google SDK versions. Direct REST callers and third-party SDKs get <c>STATIC</c> when the field is
+    /// omitted. An explicit <c>AUTO</c> always works. Google returns HTTP 400 when <c>AUTO</c> is sent
+    /// together with <see cref="VideoMetadata"/>, so set <c>STATIC</c> when you send video metadata. The
+    /// library does not block that combination. We have not tested <c>AUTO</c> live yet.
+    /// </para>
+    /// <para>
+    /// <c>STATIC</c> and <c>AGENTIC</c> were live-tested on 2026-10-10 against <c>gemini-3.8-flash</c>
+    /// with two clips of about 10 seconds. Leaving it unset and <c>STATIC</c> behaved the same (671
+    /// prompt tokens). <c>AGENTIC</c> was
     /// accepted and answered correctly. Its response also carries extra <c>toolCall</c> and
     /// <c>toolResponse</c> parts, which this library does not model. <c>GenerateContentResponse.Text()</c>
     /// still returns the answer. The video tokens move out of <see cref="UsageMetadata.PromptTokenCount"/>
@@ -132,7 +140,7 @@ public class Part
     public string? MediaProcessing { get; set; }
 }
 
-/// <summary>A page range for a document part (<c>Part.documentMetadata</c>).</summary>
+/// <summary>Page range and content layers for a document part (<c>Part.documentMetadata</c>).</summary>
 public class DocumentMetadata
 {
     /// <summary>First page to read. Google's guide says pages are 1-based and inclusive.</summary>
@@ -142,6 +150,16 @@ public class DocumentMetadata
     /// <summary>Last page to read, inclusive.</summary>
     [JsonPropertyName("endPage")]
     public int? EndPage { get; set; }
+
+    /// <summary>
+    /// Content layers to read from the document. Use the <c>GeminiConstants.DocumentContentLayers</c>
+    /// values. Google says Gemini Helium sends page images only when <c>DocumentMetadata</c> is omitted.
+    /// Hydrogen, Carbon and Neon send and bill page images and extracted text. Set
+    /// <c>["PAGE_IMAGE", "PAGE_TEXT"]</c> to send both layers. A null value is not sent, so Google's
+    /// default applies.
+    /// </summary>
+    [JsonPropertyName("contentLayers")]
+    public List<string>? ContentLayers { get; set; }
 }
 
 /// <summary>A time range for an audio part (<c>Part.audioMetadata</c>). Use <see cref="GeminiDuration"/> to format the strings.</summary>

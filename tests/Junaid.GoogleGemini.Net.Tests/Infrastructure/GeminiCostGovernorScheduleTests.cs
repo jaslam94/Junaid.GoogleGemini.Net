@@ -1,5 +1,6 @@
 using Junaid.GoogleGemini.Net.Infrastructure;
 using Junaid.GoogleGemini.Net.Infrastructure.Options;
+using Junaid.GoogleGemini.Net.Infrastructure.Utilities;
 using Junaid.GoogleGemini.Net.Models.GoogleApi;
 using Microsoft.Extensions.Configuration;
 using Xunit;
@@ -284,11 +285,48 @@ public class GeminiCostGovernorScheduleTests
         decimal Cost(string model, DateTime now) => new GeminiCostGovernor(new BudgetOptions { Enabled = true }, (_, _) => { }, utcNowProvider: () => now)
             .RecordSpend(model, new UsageMetadata { PromptTokenCount = 900_000, CandidatesTokenCount = 0 });
 
+        Assert.Equal(1.35m, Cost("gemini-helium", FirstSecondOfGemini4Rise));        // 0.9 x 1.50
         Assert.Equal(1.35m, Cost("gemini-4-hydrogen", FirstSecondOfGemini4Rise));    // 0.9 x 1.50
         Assert.Equal(1.80m, Cost("gemini-4-carbon", LastSecondBeforeGemini4Rise));   // 0.9 x 2.00
         Assert.Equal(3.60m, Cost("gemini-4-argon", FirstSecondOfGemini4Rise));       // 0.9 x 4.00
         Assert.Equal(2.70m, Cost("gemini-4-neon", LastSecondBeforeGemini4Rise));     // 0.9 x 3.00
         Assert.Equal(2.70m, Cost("gemini-4-neon", FirstSecondOfGemini4Rise));        // 0.9 x 3.00
+    }
+
+    // Gemini Helium was GA on 2026-12-18. It has one rate and no dated change, so the 1 Dec
+    // rise for Carbon and Argon and the 2027 standard price switch do not touch it. Rates from
+    // Google's pricing page, 2026-12-27.
+    [Theory]
+    [InlineData("2026-12-18T00:00:00Z")]
+    [InlineData("2026-12-31T23:59:59Z")]
+    [InlineData("2027-01-01T00:00:00Z")]
+    [InlineData("2027-06-01T00:00:00Z")]
+    public void GeminiHelium_HasOneRate_OnBothSidesOf2027(string instant)
+    {
+        // $1.50 in and $7.50 out, with no schedule.
+        var now = DateTime.Parse(instant, null, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal);
+
+        Assert.Equal(9.00m, CostOfOneMillionInOneMillionOut("gemini-helium", now));
+    }
+
+    [Fact]
+    public void GeminiHelium_PricesCachedAndThoughtTokens_OnBothSidesOf2027()
+    {
+        // 1M prompt with 500,000 cached, 100,000 answer and 300,000 thought tokens.
+        // 0.5 x 1.50 + 0.5 x 0.075 + 0.4 x 7.50 = 3.7875. The rate does not change on 1 Jan.
+        decimal Cost(DateTime now) => new GeminiCostGovernor(new BudgetOptions { Enabled = true }, (_, _) => { }, utcNowProvider: () => now)
+            .RecordSpend(
+                GeminiConstants.Models.GeminiHelium,
+                new UsageMetadata
+                {
+                    PromptTokenCount = 1_000_000,
+                    CachedContentTokenCount = 500_000,
+                    CandidatesTokenCount = 100_000,
+                    ThoughtsTokenCount = 300_000,
+                });
+
+        Assert.Equal(3.7875m, Cost(LastIntroSecond));
+        Assert.Equal(3.7875m, Cost(FirstStandardSecond));
     }
 
     // gemini-4-neon was released on 2026-11-18. It has one flat rate and no dated change, so the 1 Dec
@@ -332,7 +370,7 @@ public class GeminiCostGovernorScheduleTests
     [Fact]
     public void Gemini4Models_AreKnownToTheGovernor()
     {
-        foreach (var model in new[] { "gemini-4-hydrogen", "gemini-4-carbon", "gemini-4-argon", "gemini-4-neon" })
+        foreach (var model in new[] { "gemini-helium", "gemini-4-hydrogen", "gemini-4-carbon", "gemini-4-argon", "gemini-4-neon" })
             Assert.True(GeminiCostGovernor.DefaultPricing.ContainsKey(model), model);
     }
 

@@ -86,6 +86,7 @@ public class ModelLifecycleTests
     }
 
     [Theory]
+    [InlineData("GeminiHelium", "gemini-helium")]
     [InlineData("Gemini4Hydrogen", "gemini-4-hydrogen")]
     [InlineData("Gemini4Carbon", "gemini-4-carbon")]
     [InlineData("Gemini4Neon", "gemini-4-neon")]

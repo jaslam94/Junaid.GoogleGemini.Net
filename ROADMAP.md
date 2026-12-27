@@ -1386,6 +1386,48 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       We did not run the live test suite because this release changes no runtime code and this
       task prohibits live API calls. We did not check the packages on nuget.org, because this
       release is not published.
+- [x] Gemini Helium support (no version number yet). Gemini Helium (`gemini-helium`) is the
+      successor to `gemini-4-hydrogen`. It is GA, with a free tier and a paid tier. This change
+      adds the model constant, its cost governor prices, `DocumentMetadata.ContentLayers`,
+      `MediaProcessing.Auto` and `DocumentContentLayers`. It does not change the default model,
+      `Models.Recommended` or `Models.Fastest`. The release version, notes and tag are separate.
+
+      1. Facts from Google's docs, read on 2026-12-27. Standard price is $1.50 input, $7.50 output
+         and $0.075 cached per million tokens. There is no high-volume tier and no dated change.
+         Flex is 0.5 times Standard and Priority is 1.8 times Standard, including cached input.
+         The library's default multipliers give those prices. Thinking levels are minimal, low,
+         medium, high (default) and xhigh. Google says Helium is the only Gemini 4 model that
+         supports minimal. The context window is 1,048,576 tokens shared by input and output, with
+         65,536 output tokens per request. Explicit caching is not supported. Implicit caching
+         works from 4,096 tokens. Google says the model ignores in-range temperature, topP and
+         topK. Video parts default to AUTO only for supported Google SDK versions. Direct REST
+         callers and third-party SDKs get STATIC when the field is omitted. An explicit AUTO always
+         works, and AUTO with `VideoMetadata` returns HTTP 400. For a PDF without
+         `DocumentMetadata`, Helium sends page images only. Hydrogen, Carbon and Neon send and bill
+         page images and extracted text.
+      2. Library changes. `GeminiConstants.Models.GeminiHelium` is added to
+         `ContentGenerationModels`. The Hydrogen summary names Helium as its successor, and
+         Hydrogen stays active with no `[Obsolete]` mark. The `ThinkingLevels` and
+         `GeminiRequestOptions.ThinkingLevel` summaries now say Helium accepts minimal and xhigh.
+         `MediaProcessing.Auto` is added. `MediaProcessing` keeps the live-tested claim for
+         `Static` and `Agentic` only. `DocumentContentLayers` adds `PageImage` and `PageText`.
+         `Part.DocumentMetadata.ContentLayers` uses the JSON name `contentLayers`, is a nullable
+         string list, is omitted when null, and is covered by the source-generated JSON context.
+         `GeminiCostGovernor.DefaultPricing` adds `gemini-helium` at the Hydrogen rates.
+      3. Docs and tests. README, cost governance, files and caching, and extensions AI docs now
+         describe Helium. New behavior from Google's docs says "Google says" because the live tests
+         have not run. Unit tests cover the constant and list entry, model prices, cached and
+         thought tokens, the 2027-01-01 boundary, Flex and Priority, `contentLayers` JSON and AUTO
+         in a request body. Live tests are added to `Gemini4BehaviorLiveTests` and
+         `ModelComparisonProbeLiveTests`. The demo uses the published package and cannot use the
+         new constant yet. That update is follow-up work.
+
+      Verified: `dotnet build Junaid.GoogleGemini.Net.sln -c Release` has 0 warnings and 0 errors,
+      and package validation passes. The unit suite passes on `net10.0` (680) and `net48` (592).
+      The integration test project compiles. `docfx docs/docfx.json` has 0 warnings and 0 errors.
+      Changed files have 0 em dashes.
+      Not verified: no live Gemini API calls were made, so the new live tests have not run. The
+      demo does not use `GeminiHelium` yet.
 ---
 
 ## Success metrics

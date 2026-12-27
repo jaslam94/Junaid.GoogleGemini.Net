@@ -147,10 +147,11 @@ public sealed class GeminiCostGovernor : ICostGovernor
     /// Built-in USD-per-1,000,000-token pricing, re-verified against
     /// <see href="https://ai.google.dev/gemini-api/docs/pricing">Google's published pricing page</see>
     /// on 2026-10-10 (paid tier, Standard rate), and compared again on 2026-11-15 (no rate changed).
-    /// The three Gemini 4 models were added and checked against the same page on 2026-11-18.
-    /// <c>gemini-4-neon</c> was added and checked on 2026-12-06. The Flex and Priority multipliers,
-    /// the <c>gemini-3.5-flash-lite</c> cached prices and the Flex cached exception for
-    /// <c>gemini-3.1-pro-preview</c> and <c>gemini-3-flash-preview</c> were checked on 2026-12-08.
+    /// The first three Gemini 4 models were added and checked against the same page on 2026-11-18.
+    /// <c>gemini-4-neon</c> was added and checked on 2026-12-06. <c>gemini-helium</c> was added and
+    /// checked on 2026-12-27. The Flex and Priority multipliers, the <c>gemini-3.5-flash-lite</c>
+    /// cached prices and the Flex cached exception for <c>gemini-3.1-pro-preview</c> and
+    /// <c>gemini-3-flash-preview</c> were checked on 2026-12-08.
     /// Entries with an introductory price carry the rate that
     /// starts on 2027-01-01 in <see cref="ModelPricing.NextPricing"/>, and the governor switches to it
     /// on that date. This snapshot WILL still go stale as Google updates prices. Override via
@@ -159,11 +160,19 @@ public sealed class GeminiCostGovernor : ICostGovernor
     public static readonly IReadOnlyDictionary<string, ModelPricing> DefaultPricing =
         new Dictionary<string, ModelPricing>(StringComparer.Ordinal)
         {
-            // Gemini 4. Hydrogen has one rate and no schedule. Carbon and Argon share one rate that
-            // doubles at 00:00 UTC on 2026-12-01 (see Gemini4FrontierPriceRiseUtc). Neon has one flat rate
-            // that does not change on 1 Dec. None of the four has
-            // a high-volume tier: Google prices the full 1M context at one rate. Explicit caching is not
-            // supported, so the cached rate applies to implicit cache hits only.
+            // Gemini 4. Helium and Hydrogen have one rate and no schedule. Carbon and Argon share one
+            // rate that doubles at 00:00 UTC on 2026-12-01 (see Gemini4FrontierPriceRiseUtc). Neon has
+            // one flat rate that does not change on 1 Dec. None of the five has a high-volume tier:
+            // Google prices the full 1M context at one rate. Explicit caching is not supported, so the
+            // cached rate applies to implicit cache hits only. Google lists Flex at 0.5 times Standard
+            // and Priority at 1.8 times Standard for Helium, including cached input (read 2026-12-27).
+            // Those are the default multipliers below.
+            ["gemini-helium"] = new ModelPricing
+            {
+                InputPerMillionTokensUsd = 1.50m,
+                OutputPerMillionTokensUsd = 7.50m,
+                CachedInputPerMillionTokensUsd = 0.075m,
+            },
             ["gemini-4-hydrogen"] = new ModelPricing
             {
                 InputPerMillionTokensUsd = 1.50m,

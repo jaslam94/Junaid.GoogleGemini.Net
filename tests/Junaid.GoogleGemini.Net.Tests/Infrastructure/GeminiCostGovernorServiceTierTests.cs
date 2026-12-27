@@ -52,6 +52,34 @@ public class GeminiCostGovernorServiceTierTests
     }
 
     [Theory]
+    [InlineData(null, 9.00)]
+    [InlineData("standard", 9.00)]
+    [InlineData("STANDARD", 9.00)]
+    [InlineData("unspecified", 9.00)]
+    [InlineData("not-a-tier", 9.00)]
+    [InlineData("flex", 4.50)]
+    [InlineData("FLEX", 4.50)]
+    [InlineData("priority", 16.20)]
+    [InlineData("Priority", 16.20)]
+    public void Helium_IsPricedAtTheServedTier_CaseInsensitively(string? tier, double expected)
+    {
+        Assert.Equal((decimal)expected, Cost(GeminiConstants.Models.GeminiHelium, Usage(tier)));
+    }
+
+    [Theory]
+    [InlineData("standard", 0.075)]
+    [InlineData("flex", 0.0375)]
+    [InlineData("priority", 0.135)]
+    public void Helium_CachedInput_UsesTheDefaultTierMultipliers(string tier, double expected)
+    {
+        // Google lists Flex at 0.5 times Standard and Priority at 1.8 times Standard for Helium,
+        // including cached input (read 2026-12-27). These are the library's default multipliers.
+        var usage = Usage(tier, prompt: 1_000_000, candidates: 0, cached: 1_000_000);
+
+        Assert.Equal((decimal)expected, Cost(GeminiConstants.Models.GeminiHelium, usage));
+    }
+
+    [Theory]
     [InlineData(null, 2.53)] // $0.03 cached + $2.50 output
     [InlineData("standard", 2.53)]
     [InlineData("flex", 1.27)] // $0.02 cached + $1.25 output, not 0.5 x the standard cached rate
