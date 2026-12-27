@@ -1347,6 +1347,45 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
 
       We did not run the live test suite because this release changes no code and this task
       prohibits live API calls.
+- [x] TTS shutdown date and package README (`6.13.5` and Extensions.AI `6.4.2`). Google moved the
+      shutdown date of the three old TTS models from December 18, 2026 to January 30, 2027. The
+      package README also still had relative links that are dead on nuget.org. This release
+      corrects the date and ships the fixed README in both packages. It changes no runtime
+      behavior.
+
+      1. TTS date. Google's deprecations page was read on 2026-12-27. It lists January 30, 2027
+         for `gemini-2.5-flash-preview-tts`, `gemini-2.5-pro-preview-tts` and
+         `gemini-3.1-flash-tts-preview`. The page gave November 17 in October and December 18 in
+         November. The comment in `GeminiConstants.cs`, the three summaries and `[Obsolete]`
+         messages, the `RecommendedTts` summary, `SpeechScript.cs`, `docs/articles/tts.md`,
+         `README.md`, the live-test summary and `ModelLifecycleTests.cs` now say 2027-01-30. The
+         three constants stay `[Obsolete]`. `ModelLifecycleTests` asserts 2027-01-30 and that
+         2026-12-18 and 2026-11-17 are absent. Older release notes, older ROADMAP entries and
+         the PLAN files keep the old dates as history.
+      2. README links. PR #121 changed the README links from relative paths to absolute URLs.
+         The README in packages 6.13.4 and 6.4.1 was packed before that fix, so its links were
+         dead on nuget.org. This release packs the fixed README in both packages. The core
+         version moves from 6.13.4 to 6.13.5. Extensions.AI moves from 6.4.1 to 6.4.2. The
+         package validation baselines stay at 6.13.4 and 6.4.1 until the follow-up PR, and the
+         demo package references stay at 6.13.4 and 6.4.1. No public API or code path changed.
+      3. Drift watch repair. The weekly drift watch failed with exit code 2 on 2026-12-16 and
+         2026-12-22. Google changed the deprecations page from Markdoc tables to HTML tables, and
+         the old parser found 0 rows. PR #123 added an HTML table parser with the Python standard
+         library, unit tests, a new CI job and an issue with the label `drift-watch-broken` for
+         exit code 2. The refreshed snapshots hold discovery revision 20261223 and 107 deprecation
+         rows. The snapshot adds new models (`gemini-helium`, `gemini-live-1`,
+         `gemini-live-duplex-1`, `gemini-decision-2` and `lyria-4`). This release adds no constants
+         for them. This repair does not affect package users and is not in the PackageReleaseNotes.
+
+      Verified: `dotnet build -c Release` has 0 warnings and 0 errors. The unit suite passes on
+      `net10.0` (658) and `net48` (570). Both packages pack at 6.13.5 and 6.4.2. The README inside
+      each nupkg is byte for byte equal to the repository README, and its 47 links have no relative
+      targets. The Extensions.AI nuspec lists `Junaid.GoogleGemini.Net` 6.13.5 in its net8.0 and
+      net10.0 dependency groups. The drift watch unittest suite passes (6 of 6), and the PR #123
+      CI jobs passed. Changed files have 0 em dashes.
+      We did not run the live test suite because this release changes no runtime code and this
+      task prohibits live API calls. We did not check the packages on nuget.org, because this
+      release is not published.
 ---
 
 ## Success metrics
