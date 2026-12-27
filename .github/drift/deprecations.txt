@@ -1,7 +1,7 @@
 # Source: https://aistudio.google.com/docs/deprecations.md
 # One line per table row. Written by google_drift_watch.py --update.
-Audio models / Preview models | `gemini-2.5-flash-preview-tts` | May 20, 2025 | December 18, 2026 | `gemini-3.8-flash-tts` or `gemini-3.8-flash-lite-tts`
-Audio models / Preview models | `gemini-2.5-pro-preview-tts` | May 20, 2025 | December 18, 2026 | `gemini-3.8-flash-tts` or `gemini-3.8-flash-lite-tts`
+Audio models / Preview models | `gemini-2.5-flash-preview-tts` | May 20, 2025 | January 30, 2027 | `gemini-3.8-flash-tts` or `gemini-3.8-flash-lite-tts`
+Audio models / Preview models | `gemini-2.5-pro-preview-tts` | May 20, 2025 | January 30, 2027 | `gemini-3.8-flash-tts` or `gemini-3.8-flash-lite-tts`
 Audio models | `gemini-3.5-transcribe` | August 2026 | No shutdown date announced | `gemini-transcribe-1`
 Audio models | `gemini-transcribe-1` | December 10, 2026 | No shutdown date announced |
 Embedding models / Deprecated models | `embedding-001` | April 9, 2024 | October 30, 2025 | `gemini-embedding-2`
@@ -31,7 +31,7 @@ Gemini 2.5 Pro models / Deprecated models | `gemini-2.5-pro` | June 17, 2025 | D
 Gemini 3 models / Deprecated models | `gemini-3-pro-preview` | November 18, 2025 | March 9, 2026 | `gemini-3.1-pro-preview`
 Gemini 3 models / Deprecated models | `gemini-3.1-flash-lite-preview` | March 3, 2026 | May 25, 2026 | `gemini-3.1-flash-lite`
 Gemini 3 models / Preview models | `gemini-3-flash-preview` | December 17, 2025 | No shutdown date announced | `gemini-3.6-flash`
-Gemini 3 models / Preview models | `gemini-3.1-flash-tts-preview` | February 26, 2026 | December 18, 2026 | `gemini-3.8-flash-tts` or `gemini-3.8-flash-lite-tts`
+Gemini 3 models / Preview models | `gemini-3.1-flash-tts-preview` | February 26, 2026 | January 30, 2027 | `gemini-3.8-flash-tts` or `gemini-3.8-flash-lite-tts`
 Gemini 3 models / Preview models | `gemini-3.1-pro-preview` | February 19, 2026 | No shutdown date announced |
 Gemini 3 models | `gemini-3.1-flash-lite` | May 7, 2026 | May 7, 2027 | `gemini-3.5-flash-lite`
 Gemini 3 models | `gemini-3.5-flash-lite` | July 21, 2026 | No shutdown date announced |
@@ -41,15 +41,17 @@ Gemini 3 models | `gemini-3.7-flash` | August 13, 2026 | N/A | `gemini-3.8-flash
 Gemini 3 models | `gemini-3.8-flash-lite-tts` | September 22, 2026 | No shutdown date announced |
 Gemini 3 models | `gemini-3.8-flash-tts` | September 22, 2026 | No shutdown date announced |
 Gemini 3 models | `gemini-3.8-flash` | September 2, 2026 | No shutdown date announced |
-Gemini 3 models | `gemini-3.8-live-extended-thinking` | September 15, 2026 | No shutdown date announced | `gemini-4-live`
-Gemini 3 models | `gemini-3.8-live` | September 15, 2026 | No shutdown date announced | `gemini-4-live`
-Gemini 4 models | `gemini-4-argon` | October 13, 2026 | December 15, 2026 | `gemini-4-carbon` (`gemini-4-argon` is deprecated. Effective December 15, 2026, API requests will automatically route to `gemini-4-carbon`. Consider `gemini-4-neon` for faster responses.)
+Gemini 3 models | `gemini-3.8-live-extended-thinking` | September 15, 2026 | No shutdown date announced | `gemini-live-1`
+Gemini 3 models | `gemini-3.8-live` | September 15, 2026 | No shutdown date announced | `gemini-live-1`
+Gemini 4 models / Deprecated models | `gemini-4-argon` | October 13, 2026 | December 15, 2026 | `gemini-4-carbon` (`gemini-4-argon` is deprecated and is no longer available in Google AI Studio. Effective December 15, 2026, API requests to `gemini-4-argon` from existing projects automatically route to `gemini-4-carbon`. New projects cannot call `gemini-4-argon`. Use `gemini-4-neon` for faster responses.)
 Gemini 4 models | `gemini-4-carbon` | November 10, 2026 | No shutdown date announced |
 Gemini 4 models | `gemini-4-hydrogen` | November 12, 2026 | No shutdown date announced |
 Gemini 4 models | `gemini-4-live-translate` | December 2, 2026 | No shutdown date announced |
 Gemini 4 models | `gemini-4-live` | December 2, 2026 | No shutdown date announced |
 Gemini 4 models | `gemini-4-neon` | November 18, 2026 | No shutdown date announced |
+Gemini 4 models | `gemini-helium` | December 18, 2026 | No shutdown date announced |
 Gemini Decision models | [`gemini-decision-1`](/docs/models/gemini-decision-1) | November 11, 2026 | No shutdown date announced |
+Gemini Decision models | [`gemini-decision-2`](/docs/models/gemini-decision-2) | December 15, 2026 | No shutdown date announced |
 Gemini Omni Flash models / Deprecated models | `gemini-omni-1.1-flash` | August 27, 2026 | December 10, 2026 | `gemini-omni-1.2-flash` (`gemini-omni-1.1-flash` is no longer available in Google AI Studio. Effective December 10, 2026, API requests to `gemini-omni-1.1-flash` route to `gemini-omni-1.2-flash`.)
 Gemini Omni Flash models / Deprecated models | `gemini-omni-flash-preview` | June 30, 2026 | October 22, 2026 | `gemini-omni-1.2-flash`
 Gemini Omni Flash models | `gemini-omni-1.2-flash` | November 5, 2026 | No shutdown date announced |
@@ -62,18 +64,21 @@ Imagen models / Deprecated models | `imagen-4.0-ultra-generate-001` | June 24, 2
 Imagen models / Deprecated models | `imagen-4.0-ultra-generate-preview-06-06` | June 24, 2025 | February 17, 2026 | `gemini-nano-banana-3`
 Live API models / Deprecated models | `gemini-2.0-flash-live-001` | April 9, 2025 | December 9, 2025 | `gemini-4-live`
 Live API models / Deprecated models | `gemini-live-2.5-flash-preview` | June 17, 2025 | December 9, 2025 | `gemini-4-live`
-Live API models / Preview models | `gemini-2.5-flash-native-audio-preview-12-2025` | December 12, 2025 | March 31, 2027 | `gemini-4-live`
-Live API models / Preview models | `gemini-3.1-flash-live-preview` | March 11, 2026 | No shutdown date announced | `gemini-4-live`
-Live API models / Preview models | `gemini-3.5-live-translate-preview` | June 2026 | No shutdown date announced | `gemini-4-live-translate`
+Live API models / Preview and experimental models | `gemini-2.5-flash-native-audio-preview-12-2025` | December 12, 2025 | March 31, 2027 | `gemini-live-1`
+Live API models / Preview and experimental models | `gemini-3.1-flash-live-preview` | March 11, 2026 | No shutdown date announced | `gemini-live-1`
+Live API models / Preview and experimental models | `gemini-3.5-live-translate-preview` | June 2026 | No shutdown date announced | `gemini-4-live-translate`
 Live API models | `gemini-3.5-transcribe-live` | August 2026 | No shutdown date announced | `gemini-transcribe-live-1`
-Live API models | `gemini-3.8-live-extended-thinking` | September 15, 2026 | No shutdown date announced | `gemini-4-live`
-Live API models | `gemini-3.8-live` | September 15, 2026 | No shutdown date announced | `gemini-4-live`
+Live API models | `gemini-3.8-live-extended-thinking` | September 15, 2026 | No shutdown date announced | `gemini-live-1`
+Live API models | `gemini-3.8-live` | September 15, 2026 | No shutdown date announced | `gemini-live-1`
 Live API models | `gemini-4-live-translate` | December 2, 2026 | No shutdown date announced |
 Live API models | `gemini-4-live` | December 2, 2026 | No shutdown date announced |
+Live API models | `gemini-live-1` | December 16, 2026 | No shutdown date announced |
+Live API models | `gemini-live-duplex-1` (`v1beta`) | December 16, 2026 | No shutdown date announced |
 Live API models | `gemini-transcribe-live-1` | December 10, 2026 | No shutdown date announced |
+Lyria models / Deprecated models | `lyria-realtime-exp` | May 20, 2025 | December 15, 2026 | None (`lyria-realtime-exp` and the [Live Music API](/api-reference/live-music) `BidiGenerateMusic` endpoint were shut down on December 15, 2026, with no automatic rerouting. For non-real-time music generation, see [`lyria-4`](/docs/models/lyria-4), [`lyria-3.5`](/docs/models/lyria-3.5), and [`lyria-3-clip-preview`](/docs/models/lyria-3-clip-preview).)
 Lyria models / Preview models | `lyria-3-clip-preview` | March 25, 2026 | No shutdown date announced |
 Lyria models / Preview models | `lyria-3-pro-preview` | March 25, 2026 | No shutdown date announced | `lyria-3.5`
-Lyria models / Preview models | `lyria-realtime-exp` | May 20, 2025 | December 15, 2026 | None (`lyria-realtime-exp` and the Live Music API `BidiGenerateMusic` endpoint will shut down on December 15, 2026, with no automatic rerouting. For non-real-time music generation, see [`lyria-3.5`](/docs/models/lyria-3.5) and [`lyria-3-clip-preview`](/docs/models/lyria-3-clip-preview).)
+Lyria models | [`lyria-4`](/docs/models/lyria-4) | December 15, 2026 | No shutdown date announced |
 Lyria models | `lyria-3.5` | September 3, 2026 | No shutdown date announced |
 Managed agents / Deprecated agents | `antigravity-preview-05-2026` | May 19, 2026 | October 5, 2026 | `antigravity-preview-09-2026`
 Managed agents / Deprecated agents | `deep-research-pro-preview-12-2025` | December 11, 2025 | October 23, 2026 | `deep-research-preview-04-2026`
