@@ -934,7 +934,7 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
 
       The first publish of tag `v6.10.0` failed on 2026-12-07 (run 47813923757). nuget.org answered
       HTTP 400, because the release notes were longer than 35,000 characters. Nothing was published.
-      At 6.9.0 the notes were only 59 characters under the limit. We now keep the notes for 6.5.0 and
+      At 6.9.0 the notes were only 59 characters under the limit. We then kept the notes for 6.5.0 and
       newer, and a unit test checks the length.
 
       After #72 merged, we moved the tag to the new `master` (7e25d89). Run 47858708127 pushed the
@@ -1423,8 +1423,8 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          body. Live tests are added to `Gemini4BehaviorLiveTests` and
          `ModelComparisonProbeLiveTests`. The Helium tests in `Gemini4BehaviorLiveTests` passed in
          run 52078992752. Extensions.AI moves to 6.4.3 with no code change and requires core 6.14.0.
-         Its adapter was not tested with Helium. The demo uses the published package and cannot use
-         the new constant yet. That update is follow-up work.
+         Its adapter was not tested with Helium. The demo moved to
+         6.14.0 and got Helium in its model list after the release.
 
       Verified: `dotnet build Junaid.GoogleGemini.Net.sln -c Release` has 0 warnings and 0 errors,
       and package validation passes. The unit suite passes on `net10.0` (680) and `net48` (592).
