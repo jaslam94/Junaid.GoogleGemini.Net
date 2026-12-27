@@ -83,9 +83,11 @@ namespace Junaid.GoogleGemini.Net.Models.Requests
         /// <summary>
         /// Reasoning depth for Gemini 3+ (see <c>GeminiConstants.ThinkingLevels</c>): "minimal", "low",
         /// "medium", "high", or "xhigh". Mutually exclusive with <see cref="ThinkingBudget"/>. Not every
-        /// model accepts every level. <c>gemini-3.8-flash</c> and the Gemini 4 models return HTTP 400 for
-        /// "minimal". <c>gemini-4-neon</c> and <c>gemini-4-hydrogen</c> accept "xhigh". <c>gemini-4-carbon</c>
-        /// and <c>gemini-4-argon</c> return HTTP 400 for it.
+        /// model accepts every level. <c>gemini-3.8-flash</c> returns HTTP 400 for "minimal". The four
+        /// older Gemini 4 models also return HTTP 400 for it. Live-verified on 2026-12-27 (run
+        /// 52078992752): <c>gemini-helium</c> accepts "minimal" and "xhigh". Google says it is the only
+        /// Gemini 4 model that accepts "minimal". <c>gemini-4-neon</c> and <c>gemini-4-hydrogen</c>
+        /// also accept "xhigh". <c>gemini-4-carbon</c> and <c>gemini-4-argon</c> return HTTP 400 for it.
         /// </summary>
         public string? ThinkingLevel { get; set; }
 

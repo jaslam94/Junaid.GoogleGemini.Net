@@ -26,6 +26,52 @@ public class SlicingTypesTests
     }
 
     [Fact]
+    public void DocumentMetadata_SerializesContentLayers()
+    {
+        var part = new Part
+        {
+            DocumentMetadata = new DocumentMetadata
+            {
+                ContentLayers =
+                [
+                    GeminiConstants.DocumentContentLayers.PageImage,
+                    GeminiConstants.DocumentContentLayers.PageText,
+                ],
+            },
+        };
+
+        Assert.Equal(
+            """{"documentMetadata":{"contentLayers":["PAGE_IMAGE","PAGE_TEXT"]}}""",
+            Serialize(part));
+    }
+
+    [Fact]
+    public void DocumentMetadata_SerializesContentLayersWithPages()
+    {
+        var part = new Part
+        {
+            DocumentMetadata = new DocumentMetadata
+            {
+                StartPage = 2,
+                EndPage = 3,
+                ContentLayers = [GeminiConstants.DocumentContentLayers.PageImage],
+            },
+        };
+
+        Assert.Equal(
+            """{"documentMetadata":{"startPage":2,"endPage":3,"contentLayers":["PAGE_IMAGE"]}}""",
+            Serialize(part));
+    }
+
+    [Fact]
+    public void DocumentMetadata_WithNullContentLayers_OmitsTheField()
+    {
+        var part = new Part { DocumentMetadata = new DocumentMetadata { ContentLayers = null } };
+
+        Assert.Equal("""{"documentMetadata":{}}""", Serialize(part));
+    }
+
+    [Fact]
     public void AudioMetadata_SerializesTheOffsets()
     {
         var part = new Part

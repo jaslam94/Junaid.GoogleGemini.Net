@@ -17,17 +17,18 @@ using Xunit.Abstractions;
 namespace Junaid.GoogleGemini.Net.IntegrationTests;
 
 /// <summary>
-/// The 6.11.0 default-model probe. It runs the same twelve prompts on <c>gemini-3.8-flash</c> and
-/// on <c>gemini-4-hydrogen</c> at each model's default thinking level, and on Hydrogen at
-/// <c>medium</c>. It prints one Markdown table and asserts nothing about the numbers.
+/// The 6.11.0 default-model probe. It runs the same twelve prompts on <c>gemini-3.8-flash</c>, on
+/// <c>gemini-4-hydrogen</c> at its default thinking level and at <c>medium</c>, and on
+/// <c>gemini-helium</c> at <c>high</c> and at <c>minimal</c>. It prints one Markdown table and
+/// asserts nothing about the numbers.
 ///
 /// It runs on the billed key. The free tier allows only 20 requests a day on <c>gemini-4-hydrogen</c>,
-/// and the probe makes 108 calls, so a free key cannot finish it. Run it on its own:
+/// and the probe makes 180 calls, so a free key cannot finish it. Run it on its own:
 /// <c>gh workflow run integration.yml --ref BRANCH -f paid=true -f filter=FullyQualifiedName~ModelComparisonProbe</c>.
 /// The probe pauses 3 seconds between calls and retries HTTP 429 and 503. It builds its own client
 /// with a 300 second timeout, because a thinking call can be slow.
 ///
-/// Cost: 108 calls on the billed key, with one 1,485 word input. Most calls are short. Check the key's
+/// Cost: 180 calls on the billed key, with one 1,485 word input. Most calls are short. Check the key's
 /// usage page after the first run.
 ///
 /// The text is made up, so the probe sends no real name, city or other personal data.
@@ -44,16 +45,19 @@ public class ModelComparisonProbeLiveTests(ITestOutputHelper output)
         ("gemini-3.8-flash (default)", GeminiConstants.Models.Gemini38Flash, null),
         ("gemini-4-hydrogen (default)", GeminiConstants.Models.Gemini4Hydrogen, null),
         ("gemini-4-hydrogen (medium)", GeminiConstants.Models.Gemini4Hydrogen, GeminiConstants.ThinkingLevels.Medium),
+        ("gemini-helium (high)", GeminiConstants.Models.GeminiHelium, GeminiConstants.ThinkingLevels.High),
+        ("gemini-helium (minimal)", GeminiConstants.Models.GeminiHelium, GeminiConstants.ThinkingLevels.Minimal),
     ];
 
     // Today's prices come from the governor's own table for each model. 3.8 Flash has an
-    // introductory price through 2026-12-31; Hydrogen has a flat price.
+    // introductory price through 2026-12-31; Hydrogen and Helium have flat prices.
     private static readonly GeminiCostGovernor TodayPricing =
         new(new BudgetOptions { Enabled = false }, static (_, _) => { });
 
-    // On 2027-01-01 both models cost $1.50 in and $7.50 out. The cached rates differ: $0.15 for
-    // 3.8 Flash and $0.075 for Hydrogen. The governor's 2027 schedule already carries this, so move
-    // its clock to that date instead of copying the numbers.
+    // On 2027-01-01 3.8 Flash costs $1.50 in and $7.50 out. Hydrogen and Helium already have those
+    // rates. The cached rates differ: $0.15 for 3.8 Flash and $0.075 for Hydrogen and Helium. The
+    // governor's 2027 schedule already carries this, so move its clock to that date instead of
+    // copying the numbers.
     private static readonly GeminiCostGovernor NextYearPricing = new(
         new BudgetOptions { Enabled = false },
         static (_, _) => { },

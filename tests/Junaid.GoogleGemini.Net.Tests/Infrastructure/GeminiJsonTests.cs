@@ -99,6 +99,42 @@ public class GeminiJsonTests
     }
 
     [Fact]
+    public void SourceGeneratedContext_SerializesAutoMediaProcessingAndContentLayers()
+    {
+        var request = new GenerateContentRequest
+        {
+            Contents =
+            [
+                new Content
+                {
+                    Role = "user",
+                    Parts =
+                    [
+                        new Part
+                        {
+                            InlineData = new InlineData { MimeType = "video/mp4", Data = "AA==" },
+                            MediaProcessing = GeminiConstants.MediaProcessing.Auto,
+                            DocumentMetadata = new DocumentMetadata
+                            {
+                                ContentLayers =
+                                [
+                                    GeminiConstants.DocumentContentLayers.PageImage,
+                                    GeminiConstants.DocumentContentLayers.PageText,
+                                ],
+                            },
+                        },
+                    ],
+                },
+            ],
+        };
+
+        var json = JsonSerializer.Serialize(request, GeminiJsonContext.Default.GenerateContentRequest);
+
+        Assert.Contains("\"mediaProcessing\":\"AUTO\"", json);
+        Assert.Contains("\"contentLayers\":[\"PAGE_IMAGE\",\"PAGE_TEXT\"]", json);
+    }
+
+    [Fact]
     public void RequestFactory_BuildsTools_FromFlagsAndFunctions()
     {
         var options = new GeminiRequestOptions
