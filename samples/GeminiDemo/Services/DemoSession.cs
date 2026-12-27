@@ -26,6 +26,7 @@ public sealed class DemoSession
         ("Gemini 3.6 Flash", GeminiConstants.Models.Gemini36Flash),
         ("Gemini 3 Flash Preview", GeminiConstants.Models.Gemini3Flash),
         ("Gemini 3.1 Pro (custom tools)", GeminiConstants.Models.Gemini31ProCustomTools),
+        ("Gemini Helium", GeminiConstants.Models.GeminiHelium),
         ("Gemini 4 Hydrogen (free tier)", GeminiConstants.Models.Gemini4Hydrogen),
         ("Gemini 4 Carbon (paid)", GeminiConstants.Models.Gemini4Carbon),
         ("Gemini 4 Neon (paid)", GeminiConstants.Models.Gemini4Neon)
