@@ -69,6 +69,15 @@ jobs:
       - name: Test on .NET Framework 4.8
         run: dotnet test tests/Junaid.GoogleGemini.Net.Tests/Junaid.GoogleGemini.Net.Tests.csproj -c Release -f net48 --verbosity normal
 
+  drift-watch-tests:
+    name: Test drift watch script
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Run drift watch unit tests
+        run: python3 -m unittest discover -s .github/scripts -p "test_*.py" -v
+
   publish:
     name: Publish to NuGet
     needs: [build-test, build-test-netfx]

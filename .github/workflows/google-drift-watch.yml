@@ -18,8 +18,9 @@ name: Google drift watch
 #
 #   python3 .github/scripts/google_drift_watch.py --update
 #
-# The job fails (red, no issue) if a download fails or a page has a new format. That means the
-# script needs a fix. It does not mean that Google changed something.
+# The job also fails (red) if a download fails or a page has a new format. That means the script
+# needs a fix. It does not mean that Google changed something. For that case the workflow opens an
+# issue with the label `drift-watch-broken`, or comments on the open one. The job stays red.
 on:
   schedule:
     # 07:00 UTC every Tuesday. The live-test run is on Monday, so the two do not overlap.
@@ -105,5 +106,61 @@ jobs:
                 title: 'Google changed its API or its deprecation dates',
                 body,
                 labels: ['google-drift'],
+              });
+            }
+
+      # Only reached when the script exited with code 2. It opens one issue, or adds a comment to
+      # the issue that is already open, so a broken check that nobody has fixed yet does not open a
+      # new issue every week. The job stays red because the drift step failed.
+      - name: File an issue when the check could not run
+        if: failure() && steps.drift.outputs.code == '2'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const owner = context.repo.owner;
+            const repo = context.repo.repo;
+            const runUrl = `https://github.com/${owner}/${repo}/actions/runs/${context.runId}`;
+
+            try {
+              await github.rest.issues.createLabel({
+                owner,
+                repo,
+                name: 'drift-watch-broken',
+                color: 'd73a4a',
+                description: 'The Google drift check could not run',
+              });
+            } catch (e) {
+              if (e.status !== 422) throw e;
+            }
+
+            const { data: existing } = await github.rest.issues.listForRepo({
+              owner,
+              repo,
+              state: 'open',
+              labels: 'drift-watch-broken',
+            });
+
+            const body = [
+              `The Google drift check could not run: ${runUrl}`,
+              '',
+              'The script exited with code 2. A download failed, or a page has a new format.',
+              'Fix the parser or check the source, then run the check again.',
+              'This does not mean that Google changed something.',
+            ].join('\n');
+
+            if (existing.length > 0) {
+              await github.rest.issues.createComment({
+                owner,
+                repo,
+                issue_number: existing[0].number,
+                body: `Still broken: ${runUrl}\n\n${body}`,
+              });
+            } else {
+              await github.rest.issues.create({
+                owner,
+                repo,
+                title: 'Google drift check could not run',
+                body,
+                labels: ['drift-watch-broken'],
               });
             }
