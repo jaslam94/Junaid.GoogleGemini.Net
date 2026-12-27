@@ -23,7 +23,7 @@ namespace Junaid.GoogleGemini.Net.IntegrationTests;
 /// Carbon, Argon and Neon are paid only, so every test that calls them uses
 /// <see cref="RequiresPaidGeminiKeyAttribute"/>. Every test costs a fraction of a cent.
 ///
-/// The Helium tests come from Google's docs read on 2026-12-27. They have not run yet.
+/// The Helium tests passed on 2026-12-27 in run 52078992752 on the billed key: 7 of 7.
 /// </summary>
 [Collection("Live")]
 public class Gemini4BehaviorLiveTests(GeminiFixture fixture, ITestOutputHelper output)

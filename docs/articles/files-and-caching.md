@@ -29,16 +29,19 @@ Set `Part.MediaProcessing` to choose how the model reads a video part. The value
 
 - `AUTO` lets the server pick static or agentic processing. Google says Gemini Helium uses this
   default only for supported Google SDK versions when you omit the field. Direct REST callers and
-  third-party SDKs get `STATIC` when they omit it. An explicit `AUTO` always works. Google returns
-  HTTP 400 when you combine `AUTO` with `VideoMetadata`. Set `STATIC` when you send video metadata.
-  The library does not block that combination.
+  third-party SDKs get `STATIC` when they omit it. Google says an explicit `AUTO` always works.
+  Live-verified on 2026-12-27 (run 52078992752): an explicit `AUTO` on a short video clip was
+  accepted on Gemini Helium. The answer was correct, and the call used 189 prompt tokens. Google
+  says `AUTO` together with `VideoMetadata` returns HTTP 400. Set `STATIC` when you send video
+  metadata. The library does not block that combination.
 - `STATIC` extracts frames at a fixed rate and puts all of them in the context. Leaving the field
-  unset uses `STATIC` on models other than Helium.
+  unset gives `STATIC` in this library. Google says this is also true on Gemini Helium, because the
+  AUTO default applies only to its own SDKs.
 - `AGENTIC` lets the model navigate the video and ask for transcripts, frames, or audio as it needs
   them. Google says it uses up to 88% fewer tokens on long videos.
 
 We tested `STATIC` and `AGENTIC` on 2026-10-10 against `gemini-3.8-flash` with two real clips of
-about 10 seconds. We have not tested `AUTO` live yet:
+about 10 seconds:
 
 - Unset and `STATIC` gave the same result (671 prompt tokens).
 - `AGENTIC` answered correctly. Its response also holds `toolCall` and `toolResponse` parts, which
@@ -91,9 +94,9 @@ The response's `Usage.CachedContentTokenCount` shows how many tokens were served
 > **Note:** the Gemini 4 models (`gemini-helium`, `gemini-4-hydrogen`, `gemini-4-carbon`,
 > `gemini-4-argon` and `gemini-4-neon`) do not support explicit caching. `CreateAsync` returned
 > HTTP 400 ("Explicit caching is not supported") for Hydrogen and Carbon in our live tests on
-> 2026-11-16. On 2026-12-06 we checked Argon and Neon too, and both returned the same error. Google
-> says Helium does not support explicit caching either. We have not tested that live yet. These
-> models use implicit caching instead. It works for prompts of 4,096 tokens or more, and Google
+> 2026-11-16. On 2026-12-06 we checked Argon and Neon too, and both returned the same error.
+> Live-verified on 2026-12-27: `CreateAsync` returned HTTP 400 for Helium too. These models use
+> implicit caching instead. It works for prompts of 4,096 tokens or more, and Google
 > takes 95% off the cached input. You do not create anything. Google advises you to put large, common
 > content at the start of the prompt, and to send requests with a similar prefix close together in
 > time. `Usage.CachedContentTokenCount` shows what Google served from the cache.
@@ -160,12 +163,12 @@ runs 47685171639 and 47689127151.
 
 - **Document content layers.** `DocumentMetadata.ContentLayers` takes
   `GeminiConstants.DocumentContentLayers` values: `PageImage` (`PAGE_IMAGE`) and `PageText`
-  (`PAGE_TEXT`). Google says Gemini Helium sends and bills page images only when `DocumentMetadata`
-  is omitted. In the same case, Hydrogen, Carbon and Neon send and bill page images and extracted
-  text. Set
-  `["PAGE_IMAGE", "PAGE_TEXT"]` on Helium to include extracted text. Passing `PAGE_TEXT` alone
-  omits rendered page images, and explicitly requesting `PAGE_TEXT` bills the extracted text tokens.
-  Live tests for both Helium combinations exist, but have not run yet.
+  (`PAGE_TEXT`). When you omit `DocumentMetadata`, Google says Helium sends and bills page images
+  only. Google says Hydrogen, Carbon and Neon send and bill page images and extracted text. Set
+  `["PAGE_IMAGE", "PAGE_TEXT"]` on Helium to include extracted text. Google says that passing
+  `PAGE_TEXT` alone omits rendered page images, and that explicitly requesting `PAGE_TEXT` bills the
+  extracted text tokens. Live-verified on 2026-12-27: on a three-page PDF, `["PAGE_IMAGE"]` used
+  1,660 prompt tokens and `["PAGE_IMAGE", "PAGE_TEXT"]` used 1,684. Both were accepted.
 - **PDF pages.** `DocumentMetadata` with `StartPage` and `EndPage`. The pages are 1-based and
   inclusive. Live-verified: a 3-page PDF used 1,751 prompt tokens unsliced and 604 for pages 2 to 2.
 - **Audio.** `AudioMetadata` with `StartOffset` and `EndOffset` as duration strings. Live-verified on

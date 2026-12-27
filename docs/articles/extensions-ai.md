@@ -123,10 +123,10 @@ Console.WriteLine(response.Result.Title);
 
 Not every model accepts every level. In our tests on 2026-12-11, `gemini-3.8-flash` rejected
 `minimal` and `xhigh`, and `gemini-4-hydrogen` rejected `minimal`. Google returns HTTP 400 and the
-adapter passes the error on. So `ReasoningEffort.None` fails on those models. Google says
-`gemini-helium` accepts `minimal`, so `ReasoningEffort.None` maps to a level that Helium supports.
-We have not tested Helium live yet. We have not tested Gemini 2.5 models, which use a thinking
-budget instead of a level.
+adapter passes the error on. So `ReasoningEffort.None` fails on those models. Live-verified on
+2026-12-27 (run 52078992752): `gemini-helium` accepts `minimal`. The adapter itself was not tested
+with Helium, so this only shows that the model accepts the level that `ReasoningEffort.None` maps
+to. We have not tested Gemini 2.5 models, which use a thinking budget instead of a level.
 
 Set `Reasoning.Output` to `Summary` or `Full` to get thought summaries. They arrive as
 `TextReasoningContent`, so `response.Text` does not include them.

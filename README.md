@@ -211,20 +211,22 @@ The other presets are `CreateStrictSafetySettings()`, `CreatePermissiveSafetySet
 
 > **Gemini 4.** Version 6.9.0 adds four constants: `GeminiConstants.Models.Gemini4Hydrogen`,
 > `Gemini4Carbon`, `Gemini4Argon` and `Gemini4Neon`. The library also adds
-> `GeminiConstants.Models.GeminiHelium` for `gemini-helium`, the successor to Hydrogen. Hydrogen and
-> Helium have a free tier. Carbon, Argon and Neon are paid only. Google retired `gemini-4-argon` on
-> 15 December 2026 and routes it to `gemini-4-carbon`. The constant now raises compiler warning CS0618.
+> `GeminiConstants.Models.GeminiHelium` for `gemini-helium`, the successor to Hydrogen. Hydrogen has
+> a free tier. Google says Helium has a free tier too. Carbon, Argon and Neon are paid only. Google
+> retired `gemini-4-argon` on 15 December 2026 and routes it to `gemini-4-carbon`. The constant now
+> raises compiler warning CS0618.
 >
 > - **Thinking levels.** Hydrogen and Neon accept `low`, `medium`, `high` and `xhigh`. Carbon and Argon
 >   accept `low`, `medium` and `high`, and return HTTP 400 for `xhigh`. The four older Gemini 4 models
->   returned HTTP 400 for `minimal` in our live tests (2026-12-06). Google says `gemini-helium` accepts
->   all five levels, including `minimal` and `xhigh`. Hydrogen, Neon and Helium think at `high` by
->   default. Carbon and Argon think at `medium`.
+>   returned HTTP 400 for `minimal` in our live tests (2026-12-06). Live-verified on 2026-12-27 (run
+>   52078992752): `gemini-helium` accepts `minimal` and `xhigh`. Google says it accepts all five
+>   levels. Hydrogen, Neon and Helium think at `high` by default. Carbon and Argon think at `medium`.
 > - **No explicit caching.** Google says these models do not support it. `ICachingService.CreateAsync`
->   returned HTTP 400 for Hydrogen, Carbon, Argon and Neon in our live tests (2026-12-06). We have not
->   tested Helium live yet. Gemini 4 uses implicit caching for prompts of 4,096 tokens or more.
-> - **Sampling fields.** Google's Gemini 3 and Helium pages say the API ignores in-range `temperature`,
->   `topP` and `topK` (read 2026-12-15 and 2026-12-27).
+>   returned HTTP 400 for Hydrogen, Carbon, Argon and Neon in our live tests (2026-12-06). On
+>   2026-12-27 we live-verified Helium too: `CreateAsync` returned HTTP 400. Gemini 4 uses implicit
+>   caching for prompts of 4,096 tokens or more.
+> - **Sampling fields.** Google says the API ignores in-range `temperature`, `topP` and `topK` on
+>   Gemini 3 and Helium (read 2026-12-15 and 2026-12-27).
 > - **Price change.** Carbon and Argon have cost twice as much since 1 December 2026. The cost
 >   governor uses the new rates from 00:00 UTC on that day. Neon and Helium have one flat rate and do
 >   not change. Helium costs $1.50 input, $7.50 output and $0.075 cached per million tokens. See

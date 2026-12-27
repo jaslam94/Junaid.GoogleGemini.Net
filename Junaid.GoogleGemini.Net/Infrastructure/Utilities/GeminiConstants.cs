@@ -35,19 +35,22 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             // Gemini 4 family. These names are informational, like the rest of this class.
             /// <summary>
             /// GA (December 18, 2026): Gemini Helium, the successor to <see cref="Gemini4Hydrogen"/>.
-            /// It has a free tier and a paid tier. It thinks at <c>high</c> by default. Google says it
-            /// accepts the thinking levels minimal, low, medium, high and xhigh, and that it is the only
-            /// Gemini 4 model that supports minimal. It takes text, image, video, audio and documents,
-            /// and returns text. Google says it has a 1,048,576-token context window shared by input and
-            /// output, with 65,536 output tokens per request. Google says it ignores in-range
-            /// temperature, topP and topK, and that explicit caching is not supported. Implicit caching
-            /// works for prompts of 4,096 tokens or more. Google says video parts default to AUTO only
-            /// for supported Google SDK versions. Direct REST callers and third-party SDKs get STATIC
-            /// when they omit the field. An explicit AUTO always works, and AUTO together with
-            /// <c>VideoMetadata</c> returns HTTP 400. When <c>DocumentMetadata</c> is omitted, Google
-            /// says Helium sends page images only. The earlier Gemini 4 models send page images and
-            /// extracted text. Google lists $1.50 input, $7.50 output and $0.075 cached per million
-            /// tokens, with no dated change.
+            /// Google says it has a free tier and a paid tier, and that it thinks at <c>high</c> by
+            /// default. Live-verified on 2026-12-27 (run 52078992752): Helium answered with
+            /// <c>ModelVersion</c> <c>gemini-helium</c>, and it accepted <see cref="ThinkingLevels.Minimal"/>
+            /// and <see cref="ThinkingLevels.XHigh"/>. Google says it accepts the thinking levels minimal,
+            /// low, medium, high and xhigh, and that it is the only Gemini 4 model that supports minimal.
+            /// It takes text, image, video, audio and documents, and returns text. Google says it has a
+            /// 1,048,576-token context window shared by input and output, with 65,536 output tokens per
+            /// request. Google says it ignores in-range temperature, topP and topK. Live-verified on
+            /// 2026-12-27: explicit caching returned HTTP 400. Google says implicit caching works for
+            /// prompts of 4,096 tokens or more. Google says video parts default to AUTO only for supported
+            /// Google SDK versions. Direct REST callers and third-party SDKs get STATIC when they omit the
+            /// field. Live-verified on 2026-12-27: an explicit AUTO on a short video clip was accepted.
+            /// Google says AUTO together with <c>VideoMetadata</c> returns HTTP 400. When you omit
+            /// <c>DocumentMetadata</c>, Google says Helium sends and bills page images only. The earlier
+            /// Gemini 4 models send page images and extracted text. Google lists $1.50 input, $7.50 output
+            /// and $0.075 cached per million tokens, with no dated change.
             /// </summary>
             public const string GeminiHelium = "gemini-helium";
             /// <summary>
@@ -619,16 +622,17 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
         /// and usually produced no thought tokens, but one call in eight still thought. Google's docs do not
         /// describe that, so treat it as observed behavior, not a guarantee. Google says
         /// <c>gemini-helium</c> accepts all five levels and is the only Gemini 4 model that supports
-        /// <see cref="Minimal"/>. The other four Gemini 4 models (<c>gemini-4-hydrogen</c>,
-        /// <c>gemini-4-carbon</c>, <c>gemini-4-argon</c> and <c>gemini-4-neon</c>) do not support
-        /// <see cref="Minimal"/>. <c>gemini-4-hydrogen</c> and <c>gemini-4-carbon</c> returned HTTP 400
-        /// for it in live tests on 2026-11-16. Argon and Neon returned HTTP 400 for it on 2026-12-06
-        /// (run 47672969781). Google says <c>gemini-helium</c>, <c>gemini-4-neon</c> and
-        /// <c>gemini-4-hydrogen</c> accept <see cref="XHigh"/>.
+        /// <see cref="Minimal"/>. Live-verified on 2026-12-27: <c>gemini-helium</c> accepts
+        /// <see cref="Minimal"/> and <see cref="XHigh"/>. The other four Gemini 4 models
+        /// (<c>gemini-4-hydrogen</c>, <c>gemini-4-carbon</c>, <c>gemini-4-argon</c> and
+        /// <c>gemini-4-neon</c>) do not support <see cref="Minimal"/>. <c>gemini-4-hydrogen</c> and
+        /// <c>gemini-4-carbon</c> returned HTTP 400 for it in live tests on 2026-11-16. Argon and Neon
+        /// returned HTTP 400 for it on 2026-12-06 (run 47672969781). Google says <c>gemini-4-neon</c>
+        /// and <c>gemini-4-hydrogen</c> accept <see cref="XHigh"/>.
         /// </summary>
         public static class ThinkingLevels
         {
-            /// <summary>Not supported by <c>gemini-3.8-flash</c> or by the four older Gemini 4 models (HTTP 400). Google says <c>gemini-helium</c> is the only Gemini 4 model that accepts it.</summary>
+            /// <summary>Not supported by <c>gemini-3.8-flash</c> or by the four older Gemini 4 models (HTTP 400). Live-verified on 2026-12-27: <c>gemini-helium</c> accepts it. Google says it is the only Gemini 4 model that does.</summary>
             public const string Minimal = "minimal";
             public const string Low = "low";
             public const string Medium = "medium";
@@ -636,7 +640,8 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             /// <summary>
             /// <c>gemini-4-neon</c> and <c>gemini-4-hydrogen</c> accept this level.
             /// <c>gemini-4-carbon</c> and <c>gemini-4-argon</c> return HTTP 400 (live-verified for
-            /// Carbon and Argon on 2026-11-16). Google says <c>gemini-helium</c> accepts it too.
+            /// Carbon and Argon on 2026-11-16). Live-verified on 2026-12-27: <c>gemini-helium</c>
+            /// accepts it too.
             /// </summary>
             public const string XHigh = "xhigh";
         }
@@ -754,8 +759,8 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
         /// <summary>
         /// Values for <c>Part.MediaProcessing</c>, which controls how the model reads a video part.
         /// <see cref="Static"/> and <see cref="Agentic"/> were live-tested on 2026-10-10 against short
-        /// clips. <see cref="Auto"/> comes from Google's docs only and has not been tested live yet.
-        /// See <c>Part.MediaProcessing</c> for what we saw.
+        /// clips. <see cref="Auto"/> was live-verified on 2026-12-27 on Gemini Helium. See
+        /// <c>Part.MediaProcessing</c> for what we saw.
         /// </summary>
         public static class MediaProcessing
         {
@@ -764,9 +769,11 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             /// <summary>
             /// Let the server pick static or agentic processing. Google says Gemini Helium uses this
             /// default only for supported Google SDK versions when the field is omitted. Direct REST
-            /// callers and third-party SDKs get STATIC. An explicit AUTO always works. Google returns
-            /// HTTP 400 when AUTO is combined with <c>VideoMetadata</c>, so set STATIC when you send
-            /// video metadata.
+            /// callers and third-party SDKs get STATIC. Google says an explicit AUTO always works.
+            /// Live-verified on 2026-12-27: Gemini Helium accepted an explicit AUTO on a short video
+            /// clip. The answer was correct, and the call used 189 prompt tokens. Google says AUTO
+            /// together with <c>VideoMetadata</c> returns HTTP 400, so set STATIC when you send video
+            /// metadata.
             /// </summary>
             public const string Auto = "AUTO";
             /// <summary>
@@ -781,10 +788,13 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
 
         /// <summary>
         /// Values for <c>Part.DocumentMetadata.ContentLayers</c> (<c>documentMetadata.contentLayers</c>).
-        /// Google says Gemini Helium sends <see cref="PageImage"/> only when <c>DocumentMetadata</c> is
-        /// omitted. Hydrogen, Carbon and Neon send and bill page images and extracted text. Set both
-        /// values to send both layers. Passing <see cref="PageText"/> alone omits rendered page images,
-        /// and explicitly requesting it bills the extracted text tokens.
+        /// When you omit <c>DocumentMetadata</c>, Google says Gemini Helium sends and bills
+        /// <see cref="PageImage"/> only. Google says Hydrogen, Carbon and Neon send and bill page images
+        /// and extracted text. Set both values to send both layers. Google says passing
+        /// <see cref="PageText"/> alone omits rendered page images, and explicitly requesting it bills
+        /// the extracted text tokens. Live-verified on 2026-12-27: Gemini Helium accepted both
+        /// <c>["PAGE_IMAGE"]</c> and <c>["PAGE_IMAGE", "PAGE_TEXT"]</c> on a three-page PDF. The calls
+        /// used 1,660 and 1,684 prompt tokens.
         /// </summary>
         public static class DocumentContentLayers
         {
