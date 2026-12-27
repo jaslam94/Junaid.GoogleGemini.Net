@@ -119,11 +119,11 @@ options.Budget.ModelPricingOverrides = new Dictionary<string, ModelPricing>
 };
 ```
 
-Watch for time-limited introductory pricing. Google charges a 50%-off introductory rate for
+Watch for time-limited introductory pricing. Google set a 50%-off introductory rate for
 `gemini-3.6-flash`, `gemini-3.8-flash` and the two 3.8 TTS models through December 31, 2026. The
 standard rate (double these numbers) starts on January 1, 2027.
 
-The built-in table already knows both rates. Each entry carries its 2027 rate in
+The built-in table has both rates. Each entry carries its 2027 rate in
 `ModelPricing.NextPricing`, and the governor switches to it on 2027-01-01 at 00:00 UTC. A long-running
 process switches without a restart. Google's pricing page gives no time zone, so the exact hour is our
 assumption.
@@ -153,7 +153,8 @@ side. The `gemini-2.5-pro` route on the same day lowers a price, so it uses 08:0
 Hydrogen, Neon and Helium have one rate on both sides of that date. They do not double on 1 December.
 Hydrogen, Neon and Helium think at `high` by default. A call can therefore use more tokens than the
 same call on `gemini-3.8-flash`. From 2027-01-01 Hydrogen, Helium and 3.8 Flash have the same input
-and output rates. Hydrogen and Helium use a cached rate of $0.075, and 3.8 Flash uses $0.15.
+and output rates. From that date, Hydrogen and Helium use a cached rate of $0.075, and 3.8 Flash
+uses $0.15.
 Google lists Helium Flex input, output and cached input at 0.5 times the Standard rate, and Priority
 at 1.8 times the Standard rate. The library's default multipliers give those prices.
 

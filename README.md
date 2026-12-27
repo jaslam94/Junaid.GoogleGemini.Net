@@ -210,7 +210,7 @@ The other presets are `CreateStrictSafetySettings()`, `CreatePermissiveSafetySet
 > `high`.
 
 > **Gemini 4.** Version 6.9.0 adds four constants: `GeminiConstants.Models.Gemini4Hydrogen`,
-> `Gemini4Carbon`, `Gemini4Argon` and `Gemini4Neon`. The library also adds
+> `Gemini4Carbon`, `Gemini4Argon` and `Gemini4Neon`. Version 6.14.0 adds
 > `GeminiConstants.Models.GeminiHelium` for `gemini-helium`, the successor to Hydrogen. Hydrogen has
 > a free tier. Google says Helium has a free tier too. Carbon, Argon and Neon are paid only. Google
 > retired `gemini-4-argon` on 15 December 2026 and routes it to `gemini-4-carbon`. The constant now
@@ -232,10 +232,10 @@ The other presets are `CreateStrictSafetySettings()`, `CreatePermissiveSafetySet
 >   not change. Helium costs $1.50 input, $7.50 output and $0.075 cached per million tokens. See
 >   [cost governance](https://jaslam94.github.io/Junaid.GoogleGemini.Net/articles/cost-governance.html).
 > - **The default model stays `gemini-3.8-flash`.** Google names Helium as the successor to Hydrogen.
->   Both think at `high` by default, so one call can use more tokens. They also cost twice as much
->   per input and output token until 1 January 2027. The default will change only after someone
->   measures the same prompts on both models. To use Helium, set
->   `Model = GeminiConstants.Models.GeminiHelium`. To use Hydrogen, set
+>   Both think at `high` by default, so one call can use more tokens. Through 31 December 2026 they
+>   cost twice as much per input and output token. From 1 January 2027 the input and output prices
+>   are the same. The default will change only after someone measures the same prompts on both
+>   models. To use Helium, set `Model = GeminiConstants.Models.GeminiHelium`. To use Hydrogen, set
 >   `Model = GeminiConstants.Models.Gemini4Hydrogen`.
 
 > **Storage.** Since 26 October 2026, Google stores `generateContent` requests by default for new paid
