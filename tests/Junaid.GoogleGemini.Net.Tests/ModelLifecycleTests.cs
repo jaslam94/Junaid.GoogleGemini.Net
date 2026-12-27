@@ -6,9 +6,9 @@ namespace Junaid.GoogleGemini.Net.Tests;
 
 /// <summary>
 /// The lifecycle notes on the model constants. These notes carry dates that came from Google's
-/// deprecations page on 2026-11-15, and one of them was wrong for a month: the old TTS models were
-/// recorded as shutting down on 2026-11-17, and Google's page says 2026-12-18. The tests read the
-/// attributes by reflection, so they do not trigger the obsolete warnings that they check.
+/// deprecations page. The old TTS models moved several times: 2026-11-17, then 2026-12-18, then
+/// 2027-01-30 (read 2026-12-27). The tests read the attributes by reflection, so they do not
+/// trigger the obsolete warnings that they check.
 /// </summary>
 public class ModelLifecycleTests
 {
@@ -25,7 +25,8 @@ public class ModelLifecycleTests
         var message = ObsoleteMessage(constant);
 
         Assert.NotNull(message);
-        Assert.Contains("2026-12-18", message);
+        Assert.Contains("2027-01-30", message);
+        Assert.DoesNotContain("2026-12-18", message);
         Assert.DoesNotContain("2026-11-17", message);
     }
 

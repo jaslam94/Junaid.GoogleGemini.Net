@@ -162,12 +162,12 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             public const string Gemini31FlashLiteImage = "gemini-3.1-flash-lite-image";
 
             // Text-to-speech. The two 3.8 models are GA (September 22, 2026) and live-verified, see
-            // PLAN-tts-3-8.md. The three older models shut down on December 18, 2026, according to
-            // Google's deprecations page on 2026-11-15. We first recorded November 17 in October, and
-            // Google has since moved the date. Google calls its dates the earliest possible shutdown,
-            // so do not wait for the last day. This library does not enumerate voice names (e.g.
-            // "Kore") as constants: see PLAN-tts.md for why, and Google's TTS voice list for the
-            // current full set.
+            // PLAN-tts-3-8.md. The three older models shut down on January 30, 2027, according to
+            // Google's deprecations page on 2026-12-27. We first recorded November 17 in October, then
+            // December 18 in November, and Google has moved the date again. Google calls its dates the
+            // earliest possible shutdown, so do not wait for the last day. This library does not
+            // enumerate voice names (e.g. "Kore") as constants: see PLAN-tts.md for why, and Google's
+            // TTS voice list for the current full set.
 
             /// <summary>
             /// GA (September 22, 2026): Google's flagship TTS model, built for studio-grade voice, acting
@@ -183,14 +183,14 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             /// It has a free tier.
             /// </summary>
             public const string Gemini38FlashLiteTts = "gemini-3.8-flash-lite-tts";
-            /// <summary>Shuts down December 18, 2026. Use <see cref="Gemini38FlashLiteTts"/> or <see cref="Gemini38FlashTts"/>.</summary>
-            [Obsolete("Google shuts down gemini-2.5-flash-preview-tts on 2026-12-18. Use Models.Gemini38FlashLiteTts or Models.Gemini38FlashTts.")]
+            /// <summary>Shuts down January 30, 2027. Use <see cref="Gemini38FlashLiteTts"/> or <see cref="Gemini38FlashTts"/>.</summary>
+            [Obsolete("Google shuts down gemini-2.5-flash-preview-tts on 2027-01-30. Use Models.Gemini38FlashLiteTts or Models.Gemini38FlashTts.")]
             public const string Gemini25FlashTts = "gemini-2.5-flash-preview-tts";
-            /// <summary>Shuts down December 18, 2026. Use <see cref="Gemini38FlashTts"/>.</summary>
-            [Obsolete("Google shuts down gemini-2.5-pro-preview-tts on 2026-12-18. Use Models.Gemini38FlashTts or Models.Gemini38FlashLiteTts.")]
+            /// <summary>Shuts down January 30, 2027. Use <see cref="Gemini38FlashTts"/>.</summary>
+            [Obsolete("Google shuts down gemini-2.5-pro-preview-tts on 2027-01-30. Use Models.Gemini38FlashTts or Models.Gemini38FlashLiteTts.")]
             public const string Gemini25ProTts = "gemini-2.5-pro-preview-tts";
-            /// <summary>Shuts down December 18, 2026. Use <see cref="Gemini38FlashLiteTts"/>, Google's named replacement.</summary>
-            [Obsolete("Google shuts down gemini-3.1-flash-tts-preview on 2026-12-18. Use Models.Gemini38FlashLiteTts or Models.Gemini38FlashTts.")]
+            /// <summary>Shuts down January 30, 2027. Use <see cref="Gemini38FlashLiteTts"/>, Google's named replacement.</summary>
+            [Obsolete("Google shuts down gemini-3.1-flash-tts-preview on 2027-01-30. Use Models.Gemini38FlashLiteTts or Models.Gemini38FlashTts.")]
             public const string Gemini31FlashTts = "gemini-3.1-flash-tts-preview";
 
             // Speech-to-text. This is NOT a generateContent model: it is called through the
@@ -302,7 +302,7 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             /// The recommended model for text-to-speech: <see cref="Gemini38FlashLiteTts"/>, the
             /// cheaper of the two 3.8 models. It has a free tier on Google's Standard rate. Pass
             /// <see cref="Gemini38FlashTts"/> explicitly for the highest voice quality. Before 6.8.0
-            /// this was <c>gemini-2.5-flash-preview-tts</c>, which shuts down on December 18, 2026.
+            /// this was <c>gemini-2.5-flash-preview-tts</c>, which shuts down on January 30, 2027.
             /// </summary>
             public static string RecommendedTts => Gemini38FlashLiteTts;
 
