@@ -143,6 +143,7 @@ most.
   snapshots in `.github/drift/`. When they differ, it opens an issue with the label `google-drift`.
   Read the report, change the library if it needs a change, and then run
   `python3 .github/scripts/google_drift_watch.py --update` and commit the new snapshots. Do this
-  before a release, so that an open drift issue does not hide a deadline. If the workflow fails
-  with no issue, the script could not run. A download failed or a page has a new format. See the
-  header of the script. `ROADMAP.md`'s `6.8.1` entry explains why the check exists.
+  before a release, so that an open drift issue does not hide a deadline. If the script could not
+  run, the job fails and opens an issue with the label `drift-watch-broken`, or comments on the
+  open one. A download failed or a page has a new format. See the header of the script.
+  `ROADMAP.md`'s `6.8.1` entry explains why the check exists.

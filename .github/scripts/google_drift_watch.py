@@ -30,6 +30,7 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from html.parser import HTMLParser
 from pathlib import Path
 
 DISCOVERY_URL = "https://generativelanguage.googleapis.com/$discovery/rest?version=v1beta"
@@ -105,64 +106,175 @@ def discovery_lines(document):
 # Deprecations page
 # ---------------------------------------------------------------------------------------------
 
-HEADING = re.compile(r"^(#{2,3})\s+(.*?)\s*(\{%.*%\})?\s*$")
+HEADING = re.compile(r"^(#{2,3})\s+(.*?)\s*(?:\{%.*?%\}|\{#[^}]*\})?\s*$")
+
+
+class HtmlTableParser(HTMLParser):
+    """Collect the rows of one HTML table body. Rows inside <thead> are skipped."""
+
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.rows = []
+        self._in_thead = False
+        self._row = None
+        self._cell = None
+        self._stack = []
+
+    def _append(self, text):
+        if self._cell is None:
+            return
+        if self._stack:
+            self._stack[-1][2].append(text)
+        else:
+            self._cell.append(text)
+
+    def handle_starttag(self, tag, attrs):
+        tag = tag.lower()
+        if tag == "thead":
+            self._in_thead = True
+        elif tag == "tr":
+            if not self._in_thead:
+                self._row = []
+        elif tag in ("th", "td"):
+            if not self._in_thead and self._row is not None:
+                self._cell = []
+                self._stack = []
+        elif tag == "br":
+            self._append(" ")
+        elif tag in ("a", "code") and self._cell is not None:
+            self._stack.append([tag, dict(attrs), []])
+
+    def handle_endtag(self, tag):
+        tag = tag.lower()
+        if tag == "thead":
+            self._in_thead = False
+        elif tag in ("th", "td"):
+            if self._cell is not None:
+                self._row.append("".join(self._cell))
+                self._cell = None
+                self._stack = []
+        elif tag == "tr":
+            if self._row is not None:
+                if self._row:
+                    self.rows.append(self._row)
+                self._row = None
+        elif tag in ("a", "code") and self._stack:
+            for index in range(len(self._stack) - 1, -1, -1):
+                if self._stack[index][0] != tag:
+                    continue
+                entry = self._stack.pop(index)
+                text = "".join(entry[2])
+                if tag == "a" and entry[1].get("href"):
+                    text = f"[{text}]({entry[1]['href']})"
+                elif tag == "code":
+                    text = f"`{text}`"
+                self._append(text)
+                break
+
+    def handle_data(self, data):
+        self._append(data)
+
+
+def html_table_rows(text):
+    """Return the body rows of the HTML table in text."""
+    parser = HtmlTableParser()
+    parser.feed(text)
+    parser.close()
+    return parser.rows
 
 
 def deprecation_lines(text):
     """Turn the deprecations page into a sorted list of rows, one per model or agent.
 
-    The page uses Markdoc tables. A table starts with {% table %} and ends with {% /table %}.
-    Rows are separated by a line that holds only '---'. Each cell is a line that starts with '*'.
-    The first row of each table is the header.
+    The page can contain Markdoc tables and HTML tables. Both kinds can appear on one page.
+
+    A Markdoc table starts with {% table %} and ends with {% /table %}. Rows are separated by a
+    line that holds only '---'. Each cell is a line that starts with '*'. The first row is the
+    header.
+
+    An HTML table is a <table> block. Rows inside <thead> are the header, and the parser skips
+    them by tag, not by cell type. The first body row of a table can use <th> cells. Cell text
+    can sit on its own lines with blank lines around it. The parser keeps backticks and links,
+    decodes HTML entities, and collapses whitespace to one space.
+
+    Headings can end with a Markdoc attribute ({% ... %}) or an HTML id ({#...}). The parser
+    strips both suffixes before it uses a heading as the section name.
     """
     rows = []
     section_h2 = ""
     section_h3 = ""
-    in_table = False
+    mode = None
+    html_lines = []
     table_rows = []
     current = []
 
-    def finish_table():
-        nonlocal current, table_rows
-        if current:
-            table_rows.append(current)
-        section = f"{section_h2} / {section_h3}" if section_h3 else section_h2
-        for row in table_rows[1:]:  # skip the header row
+    def section_name():
+        return f"{section_h2} / {section_h3}" if section_h3 else section_h2
+
+    def add_rows(raw_rows):
+        section = section_name()
+        for row in raw_rows:
             cells = [re.sub(r"\s+", " ", cell).strip() for cell in row]
             # rstrip matters. A row with no replacement ends in an empty cell, and a snapshot file
             # reader strips trailing spaces. Without this, those rows never match their snapshot.
             rows.append(" | ".join([section] + cells).rstrip())
+
+    def finish_markdoc_table():
+        nonlocal current, table_rows
+        if current:
+            table_rows.append(current)
+        add_rows(table_rows[1:])  # skip the header row
         table_rows = []
         current = []
+
+    def finish_html_table(block):
+        add_rows(html_table_rows(block))
 
     for raw in text.splitlines():
         stripped = raw.strip()
 
-        if not in_table:
-            match = HEADING.match(raw)
-            if match:
-                if len(match.group(1)) == 2:
-                    section_h2 = match.group(2)
-                    section_h3 = ""
-                else:
-                    section_h3 = match.group(2)
-                continue
-            if stripped.startswith("{% table"):
-                in_table = True
-                table_rows = []
+        if mode == "markdoc":
+            if stripped.startswith("{% /table"):
+                finish_markdoc_table()
+                mode = None
+            elif stripped == "---":
+                table_rows.append(current)
                 current = []
+            elif stripped.startswith("*"):
+                current.append(stripped[1:].strip())
+            elif stripped and current:
+                current[-1] += " " + stripped  # a cell that continues on the next line
             continue
 
-        if stripped.startswith("{% /table"):
-            finish_table()
-            in_table = False
-        elif stripped == "---":
-            table_rows.append(current)
+        if mode == "html":
+            html_lines.append(raw)
+            if re.search(r"</table\s*>", raw, re.IGNORECASE):
+                finish_html_table("\n".join(html_lines))
+                html_lines = []
+                mode = None
+            continue
+
+        match = HEADING.match(raw)
+        if match:
+            heading = match.group(2)
+            if len(match.group(1)) == 2:
+                section_h2 = heading
+                section_h3 = ""
+            else:
+                section_h3 = heading
+            continue
+
+        if stripped.startswith("{% table"):
+            mode = "markdoc"
+            table_rows = []
             current = []
-        elif stripped.startswith("*"):
-            current.append(stripped[1:].strip())
-        elif stripped and current:
-            current[-1] += " " + stripped  # a cell that continues on the next line
+        elif re.match(r"<table\b", stripped, re.IGNORECASE):
+            html_lines = [raw]
+            if re.search(r"</table\s*>", raw, re.IGNORECASE):
+                finish_html_table(raw)
+                html_lines = []
+            else:
+                mode = "html"
 
     return sorted(rows)
 
