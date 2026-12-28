@@ -131,13 +131,61 @@ to. We have not tested Gemini 2.5 models, which use a thinking budget instead of
 Set `Reasoning.Output` to `Summary` or `Full` to get thought summaries. They arrive as
 `TextReasoningContent`, so `response.Text` does not include them.
 
+## Gemini-specific options
+
+Set `ChatOptions.RawRepresentationFactory` to return a `GeminiRequestOptions` instance. Use this
+hook for fields that `ChatOptions` does not have, such as `CacheControlMode`, `ServiceTier`,
+`Labels`, `Store` and `SafetySettings`. The adapter ignores a null result and any other type.
+
+```csharp
+var options = new ChatOptions
+{
+    RawRepresentationFactory = _ => new GeminiRequestOptions
+    {
+        CacheControlMode = GeminiConstants.CacheControlModes.Off,
+        ServiceTier = GeminiConstants.ServiceTiers.Flex,
+    },
+};
+
+var response = await chat.GetResponseAsync(messages, options);
+```
+
+The factory runs once for each request. It receives the `GeminiChatClient` instance. Return a new
+`GeminiRequestOptions` object for each call, or return an object that you do not change later. The
+adapter copies lists and tool entries before it changes them.
+
+Raw options win when both objects set the same field. `ChatOptions` fills a field only when the raw
+value is null. The adapter combines some fields:
+
+- `SystemInstruction` joins with system messages and `ChatOptions.Instructions`. The order is the
+  raw value, then system messages, then `ChatOptions.Instructions`. A newline separates each part.
+- `StopSequences` is the union of the raw list and `ChatOptions.StopSequences`. Raw values come
+  first and the adapter removes duplicates.
+- A raw `ThinkingLevel` or `ThinkingBudget` stops the `ReasoningOptions.Effort` mapping. A raw
+  `IncludeThoughts` value wins, including `false`.
+- A raw `ResponseMimeType`, `ResponseSchema` or `ResponseJsonSchema` stops the
+  `ChatOptions.ResponseFormat` mapping.
+
+`ChatOptions.Tools` is added to the raw tools. The adapter mirrors the core
+`RequestFactory.BuildTools` rule:
+
+- When `ChatOptions.Tools` is empty, the raw tool fields and `ToolConfig` pass through unchanged.
+- When `ChatOptions.Tools` has items, the adapter starts with raw `Tools` if that list has items.
+  Otherwise it starts with raw `Functions` and the `EnableGoogleSearch`, `EnableUrlContext` and
+  `EnableCodeExecution` flags. Then it adds the mapped `ChatOptions` tools.
+- When `GeminiRequestOptions.Tools` has items, the raw `Functions` and `Enable*` flags are ignored,
+  as in the core.
+- Raw functions come before `ChatOptions` functions in the merged function tool. The adapter does
+  not add a second Google Search entry if a raw entry has one.
+- A raw `ToolConfig.FunctionCallingConfig` and `IncludeServerSideToolInvocations` win over the
+  mapped values.
+
 ## What else is mapped
 
 - System messages become the system instruction. `ChatOptions.Instructions` is appended to it.
 - Request options: model, temperature, topP, topK, max output tokens, stop sequences and seed. Seed
-  is cut to 32 bits. A value outside the `int` range keeps only its low 32 bits. The adapter cannot
-  set `GeminiRequestOptions.CacheControlMode` (`cacheControl.mode`), so an `IChatClient` caller
-  cannot opt out of cache writes on a request.
+  is cut to 32 bits. A value outside the `int` range keeps only its low 32 bits. For Gemini-specific
+  fields, see [Gemini-specific options](#gemini-specific-options).
 - Responses: finish reason, usage, ModelId and ResponseId. The finish reason is `ToolCalls` when the
   response holds a function call. Usage reports input tokens, output tokens (candidates plus
   thoughts), reasoning tokens and cached input tokens. ModelId comes from the response's
@@ -162,7 +210,8 @@ not sent.
 ## What is ignored
 
 The adapter ignores `FrequencyPenalty`, `PresencePenalty`, `AllowMultipleToolCalls`,
-`AllowBackgroundResponses`, `AdditionalProperties` and `RawRepresentationFactory`. It does not send
-reasoning content from another provider.
+`AllowBackgroundResponses` and `AdditionalProperties`. It does not send reasoning content from
+another provider.
 
-It does not map code execution or file search yet.
+The adapter does not map `HostedCodeInterpreterTool` or file search from `ChatOptions` yet. Use the
+raw `EnableCodeExecution` flag for server-side code execution.

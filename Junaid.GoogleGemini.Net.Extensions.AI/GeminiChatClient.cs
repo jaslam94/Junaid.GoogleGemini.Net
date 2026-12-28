@@ -11,6 +11,8 @@ namespace Junaid.GoogleGemini.Net.Extensions.AI;
 /// <summary>
 /// Adapts <see cref="IGeminiService"/> to <see cref="IChatClient"/> so Gemini can be used anywhere the
 /// Microsoft.Extensions.AI abstractions are consumed (Semantic Kernel, agent frameworks, middleware).
+/// Set <see cref="ChatOptions.RawRepresentationFactory"/> to return a <see cref="GeminiRequestOptions"/>
+/// instance to set Gemini-specific options. Other factory result types are ignored.
 /// </summary>
 public sealed class GeminiChatClient : IChatClient
 {
@@ -41,7 +43,7 @@ public sealed class GeminiChatClient : IChatClient
         var assistant = new ChatMessage(ChatRole.Assistant, mapped);
         return new ChatResponse(assistant)
         {
-            ModelId = response.ModelVersion ?? options?.ModelId ?? _defaultModel,
+            ModelId = response.ModelVersion ?? requestOptions.Model,
             ResponseId = response.ResponseId,
             FinishReason = MapFinishReason(response.FinishReason, mapped.OfType<FunctionCallContent>().Any()),
             Usage = MapUsage(response.Usage),
@@ -66,7 +68,7 @@ public sealed class GeminiChatClient : IChatClient
 
         await foreach (var chunk in _service.StreamChatAsync(history, requestOptions, cancellationToken))
         {
-            var modelId = chunk.ModelVersion ?? options?.ModelId ?? _defaultModel;
+            var modelId = chunk.ModelVersion ?? requestOptions.Model;
             lastModelId = modelId;
             lastResponseId = chunk.ResponseId ?? lastResponseId;
             lastUsage = chunk.Usage ?? lastUsage;
@@ -115,38 +117,32 @@ public sealed class GeminiChatClient : IChatClient
 
     private GeminiRequestOptions MapOptions(ChatOptions? options, string? systemInstruction)
     {
-        var system = systemInstruction;
-        if (!string.IsNullOrWhiteSpace(options?.Instructions))
-        {
-            system = string.IsNullOrWhiteSpace(system)
-                ? options.Instructions
-                : system + "\n" + options.Instructions;
-        }
+        var raw = options?.RawRepresentationFactory?.Invoke(this) as GeminiRequestOptions;
+        var result = raw?.Clone() ?? new GeminiRequestOptions();
 
-        var result = new GeminiRequestOptions
-        {
-            Model = options?.ModelId ?? _defaultModel,
-            SystemInstruction = system,
-        };
+        result.Model ??= options?.ModelId ?? _defaultModel;
+        result.SystemInstruction = JoinSystemInstruction(
+            result.SystemInstruction,
+            systemInstruction,
+            options?.Instructions);
 
         if (options is null)
         {
             return result;
         }
 
-        result.Temperature = options.Temperature;
-        result.TopP = options.TopP;
-        result.TopK = options.TopK;
-        result.MaxTokens = options.MaxOutputTokens;
-        if (options.StopSequences is { Count: > 0 })
-        {
-            result.StopSequences = new List<string>(options.StopSequences);
-        }
-        if (options.Seed is { } seed)
+        result.Temperature ??= options.Temperature;
+        result.TopP ??= options.TopP;
+        result.TopK ??= options.TopK;
+        result.MaxTokens ??= options.MaxOutputTokens;
+        if (result.Seed is null && options.Seed is { } seed)
         {
             result.Seed = unchecked((int)seed);
         }
-        if (options.ResponseFormat is ChatResponseFormatJson json)
+        if (result.ResponseMimeType is null
+            && result.ResponseSchema is null
+            && result.ResponseJsonSchema is null
+            && options.ResponseFormat is ChatResponseFormatJson json)
         {
             result.ResponseMimeType = "application/json";
             if (json.Schema is { } schema)
@@ -161,10 +157,66 @@ public sealed class GeminiChatClient : IChatClient
                 "The Gemini adapter keeps no server-side conversation. Send the full history instead.");
         }
 
+        result.StopSequences = MergeStopSequences(result.StopSequences, options.StopSequences);
         MapTools(options, result);
         MapReasoning(options.Reasoning, result);
 
         return result;
+    }
+
+    private static string? JoinSystemInstruction(string? raw, string? fromMessages, string? instructions)
+    {
+        var parts = new List<string>(3);
+        if (!string.IsNullOrWhiteSpace(raw))
+        {
+            parts.Add(raw);
+        }
+        if (!string.IsNullOrWhiteSpace(fromMessages))
+        {
+            parts.Add(fromMessages);
+        }
+        if (!string.IsNullOrWhiteSpace(instructions))
+        {
+            parts.Add(instructions);
+        }
+
+        return parts.Count switch
+        {
+            0 => raw ?? fromMessages ?? instructions,
+            1 => parts[0],
+            _ => string.Join("\n", parts),
+        };
+    }
+
+    private static List<string>? MergeStopSequences(List<string>? raw, IList<string>? chat)
+    {
+        if (raw is not { Count: > 0 } && chat is not { Count: > 0 })
+        {
+            return raw;
+        }
+
+        var merged = new List<string>();
+        if (raw is not null)
+        {
+            foreach (var value in raw)
+            {
+                if (!merged.Contains(value))
+                {
+                    merged.Add(value);
+                }
+            }
+        }
+        if (chat is not null)
+        {
+            foreach (var value in chat)
+            {
+                if (!merged.Contains(value))
+                {
+                    merged.Add(value);
+                }
+            }
+        }
+        return merged;
     }
 
     private static void MapTools(ChatOptions options, GeminiRequestOptions result)
@@ -172,6 +224,32 @@ public sealed class GeminiChatClient : IChatClient
         if (options.Tools is not { Count: > 0 })
         {
             return;
+        }
+
+        // Mirrors RequestFactory.BuildTools. A new Enable* flag in the core must be added here too.
+        var tools = new List<Tool>();
+        if (result.Tools is { Count: > 0 })
+        {
+            tools.AddRange(result.Tools);
+        }
+        else
+        {
+            if (result.Functions is { Count: > 0 })
+            {
+                tools.Add(new Tool { FunctionDeclarations = new List<FunctionDeclaration>(result.Functions) });
+            }
+            if (result.EnableGoogleSearch)
+            {
+                tools.Add(new Tool { GoogleSearch = new GoogleSearchTool() });
+            }
+            if (result.EnableUrlContext)
+            {
+                tools.Add(new Tool { UrlContext = new UrlContextTool() });
+            }
+            if (result.EnableCodeExecution)
+            {
+                tools.Add(new Tool { CodeExecution = new CodeExecutionTool() });
+            }
         }
 
         var functions = new List<FunctionDeclaration>();
@@ -198,46 +276,65 @@ public sealed class GeminiChatClient : IChatClient
             }
         }
 
-        var tools = new List<Tool>();
         if (functions.Count > 0)
         {
-            tools.Add(new Tool { FunctionDeclarations = functions });
+            var firstFunctionEntry = tools.FindIndex(tool => tool.FunctionDeclarations is not null);
+            if (firstFunctionEntry >= 0)
+            {
+                var existing = tools[firstFunctionEntry];
+                var mergedDeclarations = new List<FunctionDeclaration>(existing.FunctionDeclarations!);
+                mergedDeclarations.AddRange(functions);
+                tools[firstFunctionEntry] = new Tool
+                {
+                    FunctionDeclarations = mergedDeclarations,
+                    GoogleSearch = existing.GoogleSearch,
+                    UrlContext = existing.UrlContext,
+                    CodeExecution = existing.CodeExecution,
+                };
+            }
+            else
+            {
+                tools.Add(new Tool { FunctionDeclarations = functions });
+            }
         }
 
-        if (webSearch)
+        if (webSearch && !tools.Any(tool => tool.GoogleSearch is not null))
         {
             tools.Add(new Tool { GoogleSearch = new GoogleSearchTool() });
         }
 
         result.Tools = tools;
 
-        var calling = options.ToolMode switch
+        var hasFunctions = tools.Any(tool => tool.FunctionDeclarations is { Count: > 0 });
+        var hasBuiltInTool = tools.Any(tool =>
+            tool.GoogleSearch is not null || tool.UrlContext is not null || tool.CodeExecution is not null);
+        var rawConfig = result.ToolConfig;
+        var calling = rawConfig?.FunctionCallingConfig;
+        if (calling is null && hasFunctions)
         {
-            AutoChatToolMode => new FunctionCallingConfig { Mode = "AUTO" },
-            NoneChatToolMode => new FunctionCallingConfig { Mode = "NONE" },
-            RequiredChatToolMode required => new FunctionCallingConfig
+            calling = options.ToolMode switch
             {
-                Mode = "ANY",
-                AllowedFunctionNames = required.RequiredFunctionName is { } name ? [name] : null,
-            },
-            _ => null,
-        };
-
-        // Google needs this flag to use a built-in tool together with functions.
-        var serverSide = webSearch && functions.Count > 0;
-        if (functions.Count == 0)
-        {
-            calling = null;
-        }
-
-        if (calling is not null || serverSide)
-        {
-            result.ToolConfig = new ToolConfig
-            {
-                FunctionCallingConfig = calling,
-                IncludeServerSideToolInvocations = serverSide ? true : null,
+                AutoChatToolMode => new FunctionCallingConfig { Mode = "AUTO" },
+                NoneChatToolMode => new FunctionCallingConfig { Mode = "NONE" },
+                RequiredChatToolMode required => new FunctionCallingConfig
+                {
+                    Mode = "ANY",
+                    AllowedFunctionNames = required.RequiredFunctionName is { } name ? [name] : null,
+                },
+                _ => null,
             };
         }
+
+        var includeServerSide = rawConfig?.IncludeServerSideToolInvocations
+            ?? (hasFunctions && hasBuiltInTool ? true : null);
+
+        result.ToolConfig = calling is not null || includeServerSide is not null
+            ? new ToolConfig
+            {
+                FunctionCallingConfig = calling,
+                IncludeServerSideToolInvocations = includeServerSide,
+            }
+            : null;
     }
 
     // The library does not check which level a model accepts. Google returns a clear HTTP 400.
@@ -248,17 +345,20 @@ public sealed class GeminiChatClient : IChatClient
             return;
         }
 
-        result.ThinkingLevel = reasoning.Effort switch
+        if (result.ThinkingLevel is null && result.ThinkingBudget is null)
         {
-            ReasoningEffort.None => "minimal",
-            ReasoningEffort.Low => "low",
-            ReasoningEffort.Medium => "medium",
-            ReasoningEffort.High => "high",
-            ReasoningEffort.ExtraHigh => "xhigh",
-            _ => null,
-        };
+            result.ThinkingLevel = reasoning.Effort switch
+            {
+                ReasoningEffort.None => "minimal",
+                ReasoningEffort.Low => "low",
+                ReasoningEffort.Medium => "medium",
+                ReasoningEffort.High => "high",
+                ReasoningEffort.ExtraHigh => "xhigh",
+                _ => null,
+            };
+        }
 
-        if (reasoning.Output is ReasoningOutput.Summary or ReasoningOutput.Full)
+        if (result.IncludeThoughts is null && reasoning.Output is ReasoningOutput.Summary or ReasoningOutput.Full)
         {
             result.IncludeThoughts = true;
         }

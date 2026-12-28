@@ -1460,9 +1460,10 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          `GeminiConstants.CacheControlModes` has only `Off` (`OFF`), with no
          `MODE_UNSPECIFIED`. `RequestFactory` sets `CacheControl` in all four request builders.
          `GeminiJsonContext` covers `GenerateContentRequest`, so the nested type uses
-         source-generated JSON. Extensions.AI has no route for this option: `GeminiChatClient`
-         ignores `AdditionalProperties` and has no hook for `CacheControlMode`. We did not invent a
-         route. `docs/articles/extensions-ai.md` says the adapter cannot set it.
+         source-generated JSON. Extensions.AI now has a route for this option: `GeminiChatClient`
+         reads `ChatOptions.RawRepresentationFactory` and accepts a `GeminiRequestOptions` with
+         `CacheControlMode`. See the next entry. `docs/articles/extensions-ai.md` describes the
+         route.
       3. Cost governor. `ModelPricing.CacheWriteMultiplier` defaults to 1.0 and
          `CacheWriteMinimumTokens` defaults to 0, so an entry that does not set the multiplier
          prices as before. `DefaultPricing` chains the Gemini 4 cache-write step on 2027-01-12 at 00:00 UTC:
@@ -1490,8 +1491,10 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          Carbon's three price steps, overrides with only `CacheWriteMultiplier`, only
          `CacheWriteMinimumTokens`, both and neither, the public method, the estimate path,
          `GeminiService`'s four callers, and the mode reaching the governor on both paths. A live
-         test for Hydrogen with `OFF` is written and not run. README, cost governance, files and
-         caching, and extensions AI docs are updated.
+         test for Hydrogen with `OFF` passed on 2026-12-28 (run 52296786309, billed key, commit
+         8166589, 1 of 1): `gemini-4-hydrogen` accepted `cacheControl` `OFF` and answered. This
+         does not prove what Google bills. README, cost governance, files and caching, and
+         extensions AI docs are updated.
       5. Broken-code checks. Each new governor rule was broken once and a focused test failed: the
          2027-01-12 date, the 1.25 multiplier, the 4,096 threshold comparison, the `OFF` opt-out,
          the non-cached prompt scope, the tool-use exclusion, audio input, the tier multiplier, the
@@ -1502,10 +1505,54 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       Verified: `dotnet build Junaid.GoogleGemini.Net.sln -c Release` has 0 warnings and 0 errors,
       and package validation passes. The unit suite passes on `net10.0` (725) and `net48` (637).
       The integration test project compiles. `docfx docs/docfx.json` has 0 warnings and 0 errors.
-      Changed files have 0 em dashes.
-      Not verified: the new live test was not run, and no live Gemini API calls were made. No bill
-      or cache-write meter was checked, so the 1.25 rule is from Google's docs and the governor
-      uses an upper-bound estimate.
+      Changed files have 0 em dashes. The live test passed on 2026-12-28 (run 52296786309, billed
+      key, commit 8166589, 1 of 1): `gemini-4-hydrogen` accepted `cacheControl` `OFF` and answered.
+      Not verified: no bill or cache-write meter was checked, so the 1.25 rule is from Google's
+      docs and the governor uses an upper-bound estimate, and the live test does not prove what
+      Google bills.
+- [x] Gemini-specific options in the Extensions.AI adapter (no version number yet).
+      `ChatOptions.RawRepresentationFactory` now gives `IChatClient` callers access to the full
+      `GeminiRequestOptions`, including `CacheControlMode`. No core code or public API changed.
+
+      1. Mapping. `GeminiChatClient` calls the factory once for each request with itself and accepts
+         a `GeminiRequestOptions` result. It ignores a null result or another type and clones the
+         result. Raw options win over `ChatOptions` when both set a field. `ChatOptions` fills a
+         field only when the raw value is null. `SystemInstruction` joins the raw value, system
+         messages and `ChatOptions.Instructions` with newlines. `StopSequences` is the union with
+         raw values first and no duplicates. A raw `ThinkingLevel` or `ThinkingBudget` stops the
+         reasoning effort mapping. A raw `IncludeThoughts` wins, including `false`. A raw
+         `ResponseMimeType`, `ResponseSchema` or `ResponseJsonSchema` stops the response format
+         mapping. The response `ModelId` fallback uses the effective request model, so it uses raw
+         `Model` when Google omits `modelVersion`.
+      2. Tools. The adapter mirrors `RequestFactory.BuildTools` before it adds mapped
+         `ChatOptions.Tools`. A non-empty raw `Tools` list wins over raw `Functions` and the
+         `Enable*` flags. The adapter copies the raw `Tool` that holds functions, its function list
+         and the raw `ToolConfig` before it merges. Raw functions come before ChatOptions functions.
+         It does not add a second Google Search entry. A raw `FunctionCallingConfig` and
+         `IncludeServerSideToolInvocations` win over the mapped values. An empty `ChatOptions.Tools`
+         leaves the raw tool fields and `ToolConfig` unchanged. A comment in the adapter tells
+         future maintainers to add new `Enable*` flags there too.
+      3. Tests and docs. Added 31 Extensions.AI tests. They cover `cacheControl` `OFF` on unary and
+         streaming requests, `ServiceTier`, `Labels`, `Store`, `SafetySettings`, one factory call
+         with the client, ignored null and other types, list stability over two calls, raw wins and
+         fallbacks, combined instructions, stop sequences and tools, all tool merge rules and
+         `ToolConfig` rules, a reflection guard for the `Enable*` list, a body equality check with
+         the core request builder when `ChatOptions.Tools` is empty, and a fixed-clock governor
+         test at 2027-01-12 with 10,000 tokens. `docs/articles/extensions-ai.md` has a new
+         "Gemini-specific options" section. `docs/articles/files-and-caching.md` links to it.
+         `ROADMAP.md` records the live cache-control result. XML docs on `GeminiChatClient` name
+         the factory and the required type.
+      4. Broken-code checks. Skipping the raw `Enable*` flags in the adapter tool baseline made
+         three tests fail. Appending ChatOptions functions to the raw function list in place made
+         the two-call stability test fail. The original code was restored after each check.
+
+      Verified: `dotnet build Junaid.GoogleGemini.Net.sln -c Release` has 0 warnings and 0 errors,
+      and package validation passes. The unit suite passes on `net10.0` (756) and `net48` (637).
+      The integration test project compiles. `docfx docs/docfx.json` has 0 warnings and 0 errors.
+      Changed files have 0 em dashes. The live cache-control test passed on 2026-12-28 (run
+      52296786309, billed key, commit 8166589, 1 of 1): `gemini-4-hydrogen` accepted `cacheControl`
+      `OFF` and answered. It does not prove what Google bills. No live call was made for this
+      adapter change.
 ---
 
 ## Success metrics
