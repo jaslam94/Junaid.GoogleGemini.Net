@@ -225,7 +225,7 @@ public class GeminiCostGovernorScheduleTests
         Assert.Equal(12.00m, CostOfOneMillionInOneMillionOut(model, new DateTime(2026, 11, 18, 0, 0, 0, DateTimeKind.Utc)));
         Assert.Equal(12.00m, CostOfOneMillionInOneMillionOut(model, LastSecondBeforeGemini4Rise));
         Assert.Equal(24.00m, CostOfOneMillionInOneMillionOut(model, FirstSecondOfGemini4Rise));
-        Assert.Equal(24.00m, CostOfOneMillionInOneMillionOut(model, new DateTime(2027, 6, 1, 0, 0, 0, DateTimeKind.Utc)));
+        Assert.Equal(24.00m, CostOfOneMillionInOneMillionOut(model, new DateTime(2027, 1, 1, 0, 0, 0, DateTimeKind.Utc)));
     }
 
     [Theory]
@@ -255,16 +255,17 @@ public class GeminiCostGovernorScheduleTests
     }
 
     [Theory]
-    [InlineData("2026-11-18T00:00:00Z")]
-    [InlineData("2026-11-30T23:59:59Z")]
-    [InlineData("2026-12-01T00:00:00Z")]
-    [InlineData("2027-06-01T00:00:00Z")]
-    public void Gemini4Hydrogen_HasOneRate_OnEveryDate(string instant)
+    [InlineData("2026-11-18T00:00:00Z", 9.00)]
+    [InlineData("2026-11-30T23:59:59Z", 9.00)]
+    [InlineData("2026-12-01T00:00:00Z", 9.00)]
+    [InlineData("2027-01-11T23:59:59Z", 9.00)]
+    [InlineData("2027-06-01T00:00:00Z", 9.375)]
+    public void Gemini4Hydrogen_HasOneBaseRate_WithCacheWriteStepOn2027_01_12(string instant, double expected)
     {
-        // $1.50 in and $7.50 out, with no schedule.
+        // $1.50 in and $7.50 out. The cache-write step applies 1.25x to input from 2027-01-12.
         var now = DateTime.Parse(instant, null, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal);
 
-        Assert.Equal(9.00m, CostOfOneMillionInOneMillionOut("gemini-4-hydrogen", now));
+        Assert.Equal((decimal)expected, CostOfOneMillionInOneMillionOut("gemini-4-hydrogen", now));
     }
 
     [Fact]
@@ -293,20 +294,20 @@ public class GeminiCostGovernorScheduleTests
         Assert.Equal(2.70m, Cost("gemini-4-neon", FirstSecondOfGemini4Rise));        // 0.9 x 3.00
     }
 
-    // Gemini Helium was GA on 2026-12-18. It has one rate and no dated change, so the 1 Dec
-    // rise for Carbon and Argon and the 2027 standard price switch do not touch it. Rates from
-    // Google's pricing page, 2026-12-27.
+    // Gemini Helium was GA on 2026-12-18. Its base rate does not change, and the Gemini 4 cache-write
+    // step applies from 2027-01-12. Rates from Google's pricing page, 2026-12-27.
     [Theory]
-    [InlineData("2026-12-18T00:00:00Z")]
-    [InlineData("2026-12-31T23:59:59Z")]
-    [InlineData("2027-01-01T00:00:00Z")]
-    [InlineData("2027-06-01T00:00:00Z")]
-    public void GeminiHelium_HasOneRate_OnBothSidesOf2027(string instant)
+    [InlineData("2026-12-18T00:00:00Z", 9.00)]
+    [InlineData("2026-12-31T23:59:59Z", 9.00)]
+    [InlineData("2027-01-01T00:00:00Z", 9.00)]
+    [InlineData("2027-01-11T23:59:59Z", 9.00)]
+    [InlineData("2027-06-01T00:00:00Z", 9.375)]
+    public void GeminiHelium_HasOneRate_OnBothSidesOf2027(string instant, double expected)
     {
-        // $1.50 in and $7.50 out, with no schedule.
+        // $1.50 in and $7.50 out. The cache-write step applies 1.25x to input from 2027-01-12.
         var now = DateTime.Parse(instant, null, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal);
 
-        Assert.Equal(9.00m, CostOfOneMillionInOneMillionOut("gemini-helium", now));
+        Assert.Equal((decimal)expected, CostOfOneMillionInOneMillionOut("gemini-helium", now));
     }
 
     [Fact]
@@ -329,19 +330,20 @@ public class GeminiCostGovernorScheduleTests
         Assert.Equal(3.7875m, Cost(FirstStandardSecond));
     }
 
-    // gemini-4-neon was released on 2026-11-18. It has one flat rate and no dated change, so the 1 Dec
-    // rise for Carbon and Argon does not touch it. Rates from Google's pricing page, 2026-12-06.
+    // gemini-4-neon was released on 2026-11-18. Its base rate does not change, and the Gemini 4
+    // cache-write step applies from 2027-01-12. Rates from Google's pricing page, 2026-12-06.
     [Theory]
-    [InlineData("2026-11-18T00:00:00Z")]
-    [InlineData("2026-11-30T23:59:59Z")]
-    [InlineData("2026-12-01T00:00:00Z")]
-    [InlineData("2027-06-01T00:00:00Z")]
-    public void Gemini4Neon_HasOneRate_OnEveryDate(string instant)
+    [InlineData("2026-11-18T00:00:00Z", 18.00)]
+    [InlineData("2026-11-30T23:59:59Z", 18.00)]
+    [InlineData("2026-12-01T00:00:00Z", 18.00)]
+    [InlineData("2027-01-11T23:59:59Z", 18.00)]
+    [InlineData("2027-06-01T00:00:00Z", 18.75)]
+    public void Gemini4Neon_HasOneRate_OnEveryDate(string instant, double expected)
     {
-        // $3.00 in and $15.00 out, with no schedule.
+        // $3.00 in and $15.00 out. The cache-write step applies 1.25x to input from 2027-01-12.
         var now = DateTime.Parse(instant, null, System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal);
 
-        Assert.Equal(18.00m, CostOfOneMillionInOneMillionOut("gemini-4-neon", now));
+        Assert.Equal((decimal)expected, CostOfOneMillionInOneMillionOut("gemini-4-neon", now));
     }
 
     [Fact]

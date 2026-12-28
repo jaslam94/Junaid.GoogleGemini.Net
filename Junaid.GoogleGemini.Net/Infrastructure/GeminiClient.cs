@@ -126,6 +126,7 @@ public class GeminiClient : IGeminiClient
             _costGovernor.CheckBudget();
 
             var json = JsonSerializer.Serialize(data, typeof(TRequest), _jsonOptions);
+            var cacheControlMode = (data as GenerateContentRequest)?.CacheControl?.Mode;
 
             // The content is buffered (ByteArrayContent), so the resilience handler can re-send it on retry.
             using var request = new HttpRequestMessage(HttpMethod.Post, endpoint)
@@ -145,7 +146,7 @@ public class GeminiClient : IGeminiClient
 
             if (result is GenerateContentResponse { Usage: not null } usageResponse)
             {
-                _costGovernor.RecordSpend(model, usageResponse.Usage!);
+                RecordSpend(model, usageResponse.Usage!, cacheControlMode);
             }
 
             if (result is GenerateContentResponse statusResponse)
@@ -406,6 +407,7 @@ public class GeminiClient : IGeminiClient
         _costGovernor.CheckBudget();
 
         var json = JsonSerializer.Serialize(data, typeof(TRequest), _jsonOptions);
+        var cacheControlMode = (data as GenerateContentRequest)?.CacheControl?.Mode;
 
         using var request = new HttpRequestMessage(HttpMethod.Post, endpoint)
         {
@@ -521,7 +523,7 @@ public class GeminiClient : IGeminiClient
             // stream's actual cost won't be reflected in the tracked total.)
             if (finalUsage is not null)
             {
-                _costGovernor.RecordSpend(model, finalUsage);
+                RecordSpend(model, finalUsage, cacheControlMode);
             }
         }
         finally
@@ -534,6 +536,20 @@ public class GeminiClient : IGeminiClient
 #endif
             _logger.LogDebug("Stream completed with {ChunkCount} chunks [ID: {CorrelationId}]", chunkCount, correlationId);
         }
+    }
+
+    // The public ICostGovernor.RecordSpend method cannot take a cache mode without breaking custom
+    // implementations. Use the built-in governor's internal overload when it is registered so an
+    // opt-out reaches the cache-write estimate. A custom governor keeps the old public call.
+    private void RecordSpend(string? model, UsageMetadata usage, string? cacheControlMode)
+    {
+        if (_costGovernor is GeminiCostGovernor governor)
+        {
+            governor.RecordSpend(model, usage, cacheControlMode);
+            return;
+        }
+
+        _costGovernor.RecordSpend(model, usage);
     }
 
     /// <summary>Parses one SSE event's accumulated data into a response chunk; returns null to skip.</summary>

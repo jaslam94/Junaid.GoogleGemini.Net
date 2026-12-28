@@ -135,7 +135,9 @@ Set `Reasoning.Output` to `Summary` or `Full` to get thought summaries. They arr
 
 - System messages become the system instruction. `ChatOptions.Instructions` is appended to it.
 - Request options: model, temperature, topP, topK, max output tokens, stop sequences and seed. Seed
-  is cut to 32 bits. A value outside the `int` range keeps only its low 32 bits.
+  is cut to 32 bits. A value outside the `int` range keeps only its low 32 bits. The adapter cannot
+  set `GeminiRequestOptions.CacheControlMode` (`cacheControl.mode`), so an `IChatClient` caller
+  cannot opt out of cache writes on a request.
 - Responses: finish reason, usage, ModelId and ResponseId. The finish reason is `ToolCalls` when the
   response holds a function call. Usage reports input tokens, output tokens (candidates plus
   thoughts), reasoning tokens and cached input tokens. ModelId comes from the response's

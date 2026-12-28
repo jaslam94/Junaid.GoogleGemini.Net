@@ -481,7 +481,7 @@ namespace Junaid.GoogleGemini.Net.Services
             }
 
             var counted = await CountTokensAsync(prompt, options, cancellationToken);
-            CheckEstimatedRequestCost(options?.Model ?? Options?.DefaultModel, counted.TotalTokens, ResolveMaxOutputTokens(options), options?.ServiceTier);
+            CheckEstimatedRequestCost(options?.Model ?? Options?.DefaultModel, counted.TotalTokens, ResolveMaxOutputTokens(options), options?.ServiceTier, options?.CacheControlMode);
         }
 
         private async Task CheckPerRequestBudgetForImageAsync(string prompt, FileObject image, GeminiRequestOptions? options, CancellationToken cancellationToken)
@@ -492,7 +492,7 @@ namespace Junaid.GoogleGemini.Net.Services
             }
 
             var counted = await CountTokensWithImageAsync(prompt, image, options, cancellationToken);
-            CheckEstimatedRequestCost(options?.Model ?? Options?.DefaultModel, counted.TotalTokens, ResolveMaxOutputTokens(options), options?.ServiceTier);
+            CheckEstimatedRequestCost(options?.Model ?? Options?.DefaultModel, counted.TotalTokens, ResolveMaxOutputTokens(options), options?.ServiceTier, options?.CacheControlMode);
         }
 
         private async Task CheckPerRequestBudgetForChatAsync(MessageObject[] messages, GeminiRequestOptions? options, CancellationToken cancellationToken)
@@ -503,7 +503,7 @@ namespace Junaid.GoogleGemini.Net.Services
             }
 
             var counted = await CountTokensChatAsync(messages, options, cancellationToken);
-            CheckEstimatedRequestCost(options?.Model ?? Options?.DefaultModel, counted.TotalTokens, ResolveMaxOutputTokens(options), options?.ServiceTier);
+            CheckEstimatedRequestCost(options?.Model ?? Options?.DefaultModel, counted.TotalTokens, ResolveMaxOutputTokens(options), options?.ServiceTier, options?.CacheControlMode);
         }
 
         // Closes the gap called out in the ChatAsync(IList<Content>) doc history: there IS now a
@@ -519,21 +519,22 @@ namespace Junaid.GoogleGemini.Net.Services
             }
 
             var counted = await CountTokensChatAsync(contents, options, cancellationToken);
-            CheckEstimatedRequestCost(options?.Model ?? Options?.DefaultModel, counted.TotalTokens, ResolveMaxOutputTokens(options), options?.ServiceTier);
+            CheckEstimatedRequestCost(options?.Model ?? Options?.DefaultModel, counted.TotalTokens, ResolveMaxOutputTokens(options), options?.ServiceTier, options?.CacheControlMode);
         }
 
-        // The public ICostGovernor method cannot take a service tier without breaking custom
-        // implementations. Use the built-in governor's internal overload when it is registered;
-        // a custom governor keeps the old estimate.
+        // The public ICostGovernor method cannot take a service tier or cache mode without breaking
+        // custom implementations. Use the built-in governor's internal overload when it is
+        // registered; a custom governor keeps the old estimate.
         private void CheckEstimatedRequestCost(
             string? model,
             int inputTokens,
             int? maxOutputTokens,
-            string? serviceTier)
+            string? serviceTier,
+            string? cacheControlMode)
         {
             if (costGovernor is GeminiCostGovernor governor)
             {
-                governor.CheckEstimatedRequestCost(model, inputTokens, maxOutputTokens, serviceTier);
+                governor.CheckEstimatedRequestCost(model, inputTokens, maxOutputTokens, serviceTier, cacheControlMode);
                 return;
             }
 

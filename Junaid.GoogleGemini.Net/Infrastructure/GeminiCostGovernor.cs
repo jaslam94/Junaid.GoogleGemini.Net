@@ -89,6 +89,40 @@ public sealed class GeminiCostGovernor : ICostGovernor
     // error is on the safe side.
     private static readonly DateTime Gemini4FrontierPriceRiseUtc = new(2026, 12, 1, 0, 0, 0, DateTimeKind.Utc);
 
+    // Google says that starting January 12, 2027, cache writes on all Gemini 4 models cost 1.25
+    // times the service tier's base input rate. It gives no time zone. This change RAISES the price,
+    // so a late switch would undercount a budget. For that reason we use the earliest plausible
+    // instant, 00:00 UTC. This is the same safe direction as Gemini4FrontierPriceRiseUtc above. If
+    // Google starts later than 00:00 UTC, the budget counts a few hours of calls at the higher rate.
+    private static readonly DateTime Gemini4CacheWritePricingStartsUtc = new(2027, 1, 12, 0, 0, 0, DateTimeKind.Utc);
+
+    private const decimal Gemini4CacheWriteMultiplier = 1.25m;
+    private const int Gemini4CacheWriteMinimumTokens = 4_096;
+
+    // The Gemini 4 cache-write step. It keeps the same base rates and adds the cache-write
+    // multiplier and minimum. Usage metadata has no cache-write token count, so ComputeCost treats
+    // this as an upper-bound estimate on non-cached prompt tokens.
+    private static ModelPricing Gemini4CacheWriteStep(decimal input, decimal output, decimal cached) =>
+        new()
+        {
+            InputPerMillionTokensUsd = input,
+            OutputPerMillionTokensUsd = output,
+            CachedInputPerMillionTokensUsd = cached,
+            CacheWriteMultiplier = Gemini4CacheWriteMultiplier,
+            CacheWriteMinimumTokens = Gemini4CacheWriteMinimumTokens,
+        };
+
+    // A flat Gemini 4 rate card with the cache-write step chained on 2027-01-12.
+    private static ModelPricing Gemini4FlatPricing(decimal input, decimal output, decimal cached) =>
+        new()
+        {
+            InputPerMillionTokensUsd = input,
+            OutputPerMillionTokensUsd = output,
+            CachedInputPerMillionTokensUsd = cached,
+            NextPricingEffectiveFromUtc = Gemini4CacheWritePricingStartsUtc,
+            NextPricing = Gemini4CacheWriteStep(input, output, cached),
+        };
+
     // One rate card now, and one that takes over on StandardPricingStartsUtc.
     private static ModelPricing Introductory(
         decimal input, decimal output, decimal cached,
@@ -108,7 +142,8 @@ public sealed class GeminiCostGovernor : ICostGovernor
         };
 
     // The rate card that Carbon and Argon share: $2.00 in, $10.00 out and $0.10 cached until
-    // 2026-11-30, then $4.00, $20.00 and $0.20.
+    // 2026-11-30, then $4.00, $20.00 and $0.20. The cache-write step is chained after that rise on
+    // 2027-01-12 and keeps the same base rates.
     private static ModelPricing Gemini4FrontierPricing() =>
         new()
         {
@@ -121,6 +156,8 @@ public sealed class GeminiCostGovernor : ICostGovernor
                 InputPerMillionTokensUsd = 4.00m,
                 OutputPerMillionTokensUsd = 20.00m,
                 CachedInputPerMillionTokensUsd = 0.20m,
+                NextPricingEffectiveFromUtc = Gemini4CacheWritePricingStartsUtc,
+                NextPricing = Gemini4CacheWriteStep(4.00m, 20.00m, 0.20m),
             },
         };
 
@@ -151,44 +188,33 @@ public sealed class GeminiCostGovernor : ICostGovernor
     /// <c>gemini-4-neon</c> was added and checked on 2026-12-06. <c>gemini-helium</c> was added and
     /// checked on 2026-12-27. The Flex and Priority multipliers, the <c>gemini-3.5-flash-lite</c>
     /// cached prices and the Flex cached exception for <c>gemini-3.1-pro-preview</c> and
-    /// <c>gemini-3-flash-preview</c> were checked on 2026-12-08.
-    /// Entries with an introductory price carry the rate that
-    /// starts on 2027-01-01 in <see cref="ModelPricing.NextPricing"/>, and the governor switches to it
-    /// on that date. This snapshot WILL still go stale as Google updates prices. Override via
+    /// <c>gemini-3-flash-preview</c> were checked on 2026-12-08. The Gemini 4 cache-write step that
+    /// starts on 2027-01-12 comes from Google's caching and pricing pages, read on 2026-12-28.
+    /// Entries with an introductory price or a dated change carry the next rate in
+    /// <see cref="ModelPricing.NextPricing"/>, and the governor switches to it on that date. A
+    /// schedule can chain, as the Carbon and Argon cache-write step does. This snapshot WILL still
+    /// go stale as Google updates prices. Override via
     /// <see cref="BudgetOptions.ModelPricingOverrides"/> for accuracy, especially in production.
     /// </summary>
     public static readonly IReadOnlyDictionary<string, ModelPricing> DefaultPricing =
         new Dictionary<string, ModelPricing>(StringComparer.Ordinal)
         {
-            // Gemini 4. Helium and Hydrogen have one rate and no schedule. Carbon and Argon share one
-            // rate that doubles at 00:00 UTC on 2026-12-01 (see Gemini4FrontierPriceRiseUtc). Neon has
-            // one flat rate that does not change on 1 Dec. None of the five has a high-volume tier:
-            // Google prices the full 1M context at one rate. Explicit caching is not supported, so the
-            // cached rate applies to implicit cache hits only. Google lists Flex at 0.5 times Standard
-            // and Priority at 1.8 times Standard for Helium, including cached input (read 2026-12-27).
-            // Those are the default multipliers below.
-            ["gemini-helium"] = new ModelPricing
-            {
-                InputPerMillionTokensUsd = 1.50m,
-                OutputPerMillionTokensUsd = 7.50m,
-                CachedInputPerMillionTokensUsd = 0.075m,
-            },
-            ["gemini-4-hydrogen"] = new ModelPricing
-            {
-                InputPerMillionTokensUsd = 1.50m,
-                OutputPerMillionTokensUsd = 7.50m,
-                CachedInputPerMillionTokensUsd = 0.075m,
-            },
+            // Gemini 4. Helium and Hydrogen have one base rate. Carbon and Argon share one rate that
+            // doubles at 00:00 UTC on 2026-12-01 (see Gemini4FrontierPriceRiseUtc). Neon has one flat
+            // rate that does not change on 1 Dec. All five get the cache-write step on 2027-01-12:
+            // 1.25 times the input rate when the prompt has at least 4,096 tokens and the request
+            // does not opt out. None of the five has a high-volume tier: Google prices the full 1M
+            // context at one rate. Explicit caching is not supported, so the cached rate applies to
+            // implicit cache hits only. Google lists Flex at 0.5 times Standard and Priority at 1.8
+            // times Standard for Helium, including cached input (read 2026-12-27). Those are the
+            // default multipliers below.
+            ["gemini-helium"] = Gemini4FlatPricing(1.50m, 7.50m, 0.075m),
+            ["gemini-4-hydrogen"] = Gemini4FlatPricing(1.50m, 7.50m, 0.075m),
             ["gemini-4-carbon"] = Gemini4FrontierPricing(),
             ["gemini-4-argon"] = Gemini4FrontierPricing(),
-            // Checked on Google's pricing page on 2026-12-06: no tier and no dated change. The 1 Dec rise
-            // for Carbon and Argon does not apply here.
-            ["gemini-4-neon"] = new ModelPricing
-            {
-                InputPerMillionTokensUsd = 3.00m,
-                OutputPerMillionTokensUsd = 15.00m,
-                CachedInputPerMillionTokensUsd = 0.15m,
-            },
+            // Checked on Google's pricing page on 2026-12-06: no tier on the base rate and no 1 Dec
+            // change. The 2027-01-12 cache-write step applies to Neon like the other Gemini 4 models.
+            ["gemini-4-neon"] = Gemini4FlatPricing(3.00m, 15.00m, 0.15m),
 
             // gemini-3.6-flash and gemini-3.8-flash share one introductory rate through December 31,
             // 2026: $0.75 in, $3.75 out, $0.075 cached. The standard rate ($1.50, $7.50, $0.15) starts
@@ -462,7 +488,16 @@ public sealed class GeminiCostGovernor : ICostGovernor
     }
 
     /// <inheritdoc/>
-    public decimal RecordSpend(string? model, UsageMetadata usage)
+    public decimal RecordSpend(string? model, UsageMetadata usage) =>
+        RecordSpend(model, usage, cacheControlMode: null);
+
+    /// <summary>
+    /// Records spend with the request's cache-control mode. The public
+    /// <see cref="ICostGovernor"/> method cannot take a mode without breaking custom
+    /// implementations, so <c>GeminiClient</c> calls this overload when the registered governor is
+    /// this type. A call through the public method has no mode and uses the higher estimate.
+    /// </summary>
+    internal decimal RecordSpend(string? model, UsageMetadata usage, string? cacheControlMode)
     {
         if (usage is null)
         {
@@ -477,7 +512,7 @@ public sealed class GeminiCostGovernor : ICostGovernor
             return 0m;
         }
 
-        var cost = ComputeCost(model, usage);
+        var cost = ComputeCost(model, usage, cacheControlMode);
         if (cost is null)
         {
             WarnUnpricedModelOnce(model);
@@ -509,18 +544,20 @@ public sealed class GeminiCostGovernor : ICostGovernor
 
     /// <inheritdoc/>
     public decimal CheckEstimatedRequestCost(string? model, int inputTokens, int? maxOutputTokens) =>
-        CheckEstimatedRequestCost(model, inputTokens, maxOutputTokens, requestedServiceTier: null);
+        CheckEstimatedRequestCost(model, inputTokens, maxOutputTokens, requestedServiceTier: null, cacheControlMode: null);
 
     /// <summary>
-    /// The same estimate, with the multiplier for the tier the caller requested. The public
-    /// <see cref="ICostGovernor"/> method cannot take a tier without breaking custom implementations,
-    /// so <c>GeminiService</c> calls this overload when the registered governor is this type.
+    /// The same estimate, with the multiplier for the tier the caller requested and the cache mode
+    /// sent on the request. The public <see cref="ICostGovernor"/> method cannot take a tier or mode
+    /// without breaking custom implementations, so <c>GeminiService</c> calls this overload when the
+    /// registered governor is this type.
     /// </summary>
     internal decimal CheckEstimatedRequestCost(
         string? model,
         int inputTokens,
         int? maxOutputTokens,
-        string? requestedServiceTier)
+        string? requestedServiceTier,
+        string? cacheControlMode = null)
     {
         if (_options is not { Enabled: true, MaxCostPerRequestUsd: { } limit })
         {
@@ -541,13 +578,20 @@ public sealed class GeminiCostGovernor : ICostGovernor
         // Pre-flight estimate limitations vs. the exact post-call cost in ComputeCost:
         //  - No context-caching discount: we don't know ahead of time how much of the input Gemini
         //    will actually serve from cache, so the FULL input token count is priced at the standard
-        //    (non-cached) rate. This makes the estimate conservative (>= actual) for calls that use
-        //    CachedContent, never an under-estimate on that axis.
+        //    (non-cached) rate. When the counted tokens meet the model's cache-write minimum and the
+        //    request does not opt out, the input side is also multiplied by CacheWriteMultiplier
+        //    (1.25 for Gemini 4). Google may write fewer tokens than that, so this is an upper bound
+        //    on the cache-write charge for the counted tokens, not an exact bill. The counted tokens
+        //    leave out SystemInstruction, Tools and CachedContent. If that omitted part pushes the
+        //    full prompt to the minimum while the count stays below it, the estimate misses the
+        //    cache-write rule. The cost recorded after the call uses Google's full PromptTokenCount,
+        //    so it does not have this gap.
         //  - Output is only bounded when the caller set MaxTokens (optionally widened by a positive
         //    ThinkingBudget, since thinking tokens bill as output too (see ComputeCost). If MaxTokens
         //    is unset, maxOutputTokens is null and only the input side is bounded; the real call could
         //    cost more than this estimate once output tokens are billed.
-        var inputCost = Math.Max(0, inputTokens) / 1_000_000m * rates.Input;
+        var cacheWriteMultiplier = CacheWriteMultiplier(pricing, inputTokens, cacheControlMode);
+        var inputCost = Math.Max(0, inputTokens) / 1_000_000m * rates.Input * cacheWriteMultiplier;
         var outputCost = maxOutputTokens is { } bound ? Math.Max(0, bound) / 1_000_000m * rates.Output : 0m;
         var estimate = (inputCost + outputCost) * TierMultiplier(pricing, requestedServiceTier);
 
@@ -575,6 +619,11 @@ public sealed class GeminiCostGovernor : ICostGovernor
     //   inputCost  = text tokens / 1e6 * tier.InputPerMillionTokensUsd * tierMultiplier
     //              + audio tokens / 1e6 * (tier.AudioInputPerMillionTokensUsd ?? Input)
     //                * tierMultiplier
+    //              + cache-write premium on non-cached prompt text and audio, when the prompt meets
+    //                CacheWriteMinimumTokens and the request did not opt out. Tool-use tokens and
+    //                cached reads do not get the premium. This is an upper bound on the write charge:
+    //                Google may write fewer tokens than the prompt contains, and usage metadata has no
+    //                cache-write token count.
     //   cachedCost = text cached tokens / 1e6 * tier.CachedInputPerMillionTokensUsd
     //              + audio cached tokens / 1e6
     //                * (tier.CachedAudioInputPerMillionTokensUsd ?? CachedInput)
@@ -585,7 +634,7 @@ public sealed class GeminiCostGovernor : ICostGovernor
     // PromptTokensDetails. Cached input has no modality split, so only a fully audio prompt can use
     // the cached audio rate. All math is `decimal`; only the final OTel Counter<double>.Record call
     // (in GeminiTelemetry.RecordCost) casts to double.
-    private decimal? ComputeCost(string? model, UsageMetadata usage)
+    private decimal? ComputeCost(string? model, UsageMetadata usage, string? cacheControlMode)
     {
         var pricing = ResolvePricing(model);
         if (pricing is null)
@@ -602,14 +651,15 @@ public sealed class GeminiCostGovernor : ICostGovernor
         // Leaving them out priced a whole agentic video call as if the video were free.
         var rates = SelectRates(pricing, usage.PromptTokenCount + usage.ToolUsePromptTokenCount);
         var multiplier = TierMultiplier(pricing, usage.ServiceTier);
+        var cacheWriteMultiplier = CacheWriteMultiplier(pricing, usage.PromptTokenCount, cacheControlMode);
         var cachedRate = CachedInputRate(pricing, rates.Cached, usage.ServiceTier);
 
         var cachedTokens = Math.Max(0, usage.CachedContentTokenCount);
         var nonCachedPromptTokens = Math.Max(0, usage.PromptTokenCount - cachedTokens);
         var audioPromptTokens = AudioPromptTokens(usage);
         var billableAudioTokens = Math.Min(audioPromptTokens, nonCachedPromptTokens);
-        var billableTextTokens = nonCachedPromptTokens - billableAudioTokens
-            + Math.Max(0, usage.ToolUsePromptTokenCount);
+        var billableTextPromptTokens = nonCachedPromptTokens - billableAudioTokens;
+        var billableTextTokens = billableTextPromptTokens + Math.Max(0, usage.ToolUsePromptTokenCount);
 
         var audioInputRate = (rates.AudioInput ?? rates.Input) * multiplier;
         var cachedAudioRate = rates.CachedAudio is { } cachedAudio
@@ -624,11 +674,43 @@ public sealed class GeminiCostGovernor : ICostGovernor
 
         var inputCost = billableTextTokens / 1_000_000m * rates.Input * multiplier
             + billableAudioTokens / 1_000_000m * audioInputRate;
+        if (cacheWriteMultiplier != 1.0m)
+        {
+            // Only non-cached prompt tokens pay the cache-write premium. Tool-use prompt tokens,
+            // cached reads and output keep their normal price. The premium includes the tier
+            // multiplier because the cache-write rate is based on the tier's input rate.
+            var promptCost = billableTextPromptTokens / 1_000_000m * rates.Input * multiplier
+                + billableAudioTokens / 1_000_000m * audioInputRate;
+            inputCost += promptCost * (cacheWriteMultiplier - 1.0m);
+        }
+
         var cachedCost = cachedTextTokens / 1_000_000m * cachedRate
             + cachedAudioTokens / 1_000_000m * cachedAudioRate;
         var outputCost = (usage.CandidatesTokenCount + usage.ThoughtsTokenCount) / 1_000_000m * rates.Output * multiplier;
 
         return inputCost + cachedCost + outputCost;
+    }
+
+    // Cache-write premium applies when the prompt meets CacheWriteMinimumTokens and the request did
+    // not opt out with cacheControl.mode = "OFF". A minimum of 0 means no minimum, so the multiplier
+    // applies to every prompt size. The default multiplier of 1.0 keeps an old entry unchanged. A
+    // null mode (including the public RecordSpend method) keeps the higher estimate.
+    private static decimal CacheWriteMultiplier(
+        ModelPricing pricing,
+        int promptTokenCount,
+        string? cacheControlMode)
+    {
+        if (promptTokenCount < pricing.CacheWriteMinimumTokens)
+        {
+            return 1.0m;
+        }
+
+        if (string.Equals(cacheControlMode, GeminiConstants.CacheControlModes.Off, StringComparison.OrdinalIgnoreCase))
+        {
+            return 1.0m;
+        }
+
+        return pricing.CacheWriteMultiplier;
     }
 
     // Sums the AUDIO entries in PromptTokensDetails, capped at PromptTokenCount. Returns 0 when the

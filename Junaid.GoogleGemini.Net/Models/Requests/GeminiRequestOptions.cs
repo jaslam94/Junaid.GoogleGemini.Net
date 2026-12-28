@@ -152,6 +152,16 @@ namespace Junaid.GoogleGemini.Net.Models.Requests
         public string? ServiceTier { get; set; }
 
         /// <summary>
+        /// The prefix-caching mode to request: one of the
+        /// <c>GeminiConstants.CacheControlModes</c> values. <c>OFF</c> stops new cache writes for
+        /// this request while cached reads still work. <c>null</c> sends nothing, so the project or
+        /// platform default applies. Google says <c>OFF</c> starts on 2027-01-12. Google rejects
+        /// <c>cacheControl</c> together with <see cref="CachedContent"/> unless the mode is
+        /// <c>OFF</c>. Copied by <see cref="Clone"/>.
+        /// </summary>
+        public string? CacheControlMode { get; set; }
+
+        /// <summary>
         /// Output modalities to request (see <c>GeminiConstants.ResponseModalities</c>). Set by
         /// <c>GenerateImageAsync</c> automatically when unset; set it yourself for full control.
         /// </summary>
@@ -352,6 +362,7 @@ namespace Junaid.GoogleGemini.Net.Models.Requests
             Store = Store,
             Labels = Labels,
             ServiceTier = ServiceTier,
+            CacheControlMode = CacheControlMode,
             ResponseModalities = ResponseModalities,
             ImageAspectRatio = ImageAspectRatio,
             ImageSize = ImageSize,

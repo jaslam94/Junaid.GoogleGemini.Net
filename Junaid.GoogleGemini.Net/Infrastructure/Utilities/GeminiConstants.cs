@@ -612,6 +612,16 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             public const string Priority = "priority";
         }
 
+        /// <summary>Values for <c>RequestCacheControl.Mode</c> (<c>cacheControl.mode</c>).</summary>
+        public static class CacheControlModes
+        {
+            /// <summary>
+            /// Stops new cache writes for this request while cached-read lookups still work. Google
+            /// says this takes effect on 2027-01-12.
+            /// </summary>
+            public const string Off = "OFF";
+        }
+
         /// <summary>
         /// Thinking levels for Gemini 3+ (<c>thinkingConfig.thinkingLevel</c>). Controls reasoning depth.
         /// Not every model accepts every level. Live-verified on 2026-10-10: <c>gemini-3.8-flash</c>

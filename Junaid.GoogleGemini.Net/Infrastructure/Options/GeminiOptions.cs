@@ -133,8 +133,16 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Options
         /// first), except it does not include <c>SystemInstruction</c>/<c>Tools</c>/<c>CachedContent</c>
         /// tokens, since the token-counting endpoint's request shape omits them, so it can undercount input
         /// for calls that use those. It also always prices the full input at the standard (non-cached)
-        /// rate, since it can't know ahead of time how much Gemini will actually serve from cache, which
-        /// makes it conservative (an over-estimate, never an under-estimate) on that axis.
+        /// rate, since it can't know ahead of time how much Gemini will actually serve from cache. From
+        /// 2027-01-12, when the model has a cache-write minimum and the request does not opt out, it
+        /// also multiplies the input side by <c>CacheWriteMultiplier</c> when the counted tokens meet
+        /// the minimum. That is an upper bound on the cache-write charge for the counted tokens,
+        /// because Google may write fewer tokens than the prompt contains. The estimate is
+        /// conservative when the counted tokens meet the minimum, but not always: the count omits
+        /// <c>SystemInstruction</c>, <c>Tools</c> and <c>CachedContent</c>. If that omitted part
+        /// pushes the full prompt to the minimum while the count stays below it, the estimate misses
+        /// the cache-write rule. The cost recorded after the call uses Google's full
+        /// <c>PromptTokenCount</c>, so it does not have this gap.
         /// </description></item>
         /// <item><description>
         /// <b>Output cost is only bounded when the request sets
@@ -161,7 +169,10 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Options
         /// <see cref="Junaid.GoogleGemini.Net.Infrastructure.GeminiCostGovernor.DefaultPricing"/>
         /// (built-in, a snapshot of Google's published rates at the time this library version shipped,
         /// so it will go stale; override here for accuracy) for any model not present in this dictionary. Keyed
-        /// by the exact model string (e.g. <c>"gemini-3.6-flash"</c>).
+        /// by the exact model string (e.g. <c>"gemini-3.6-flash"</c>). An override replaces the whole
+        /// entry, including the cache-write properties. Set <c>CacheWriteMultiplier</c> above 1.0 on
+        /// an override to turn on the cache-write charge. <c>CacheWriteMinimumTokens</c> defaults to 0,
+        /// so the multiplier applies to every prompt size unless the override sets a minimum.
         /// </summary>
         public IDictionary<string, ModelPricing>? ModelPricingOverrides { get; set; }
     }
@@ -177,6 +188,26 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Options
 
         /// <summary>Price for tokens served from context caching. Typically well below the standard input rate.</summary>
         public decimal CachedInputPerMillionTokensUsd { get; set; }
+
+        /// <summary>
+        /// Multiplier for the input cost of non-cached prompt tokens written to the implicit cache.
+        /// It applies when the prompt token count meets <see cref="CacheWriteMinimumTokens"/> and the
+        /// request does not opt out with <c>cacheControl.mode = "OFF"</c>. The default is 1.0, so an
+        /// entry that does not set this property prices as before. Set it above 1.0 to turn on the
+        /// cache-write charge. Google charges 1.25 times the service tier's base input rate for
+        /// Gemini 4 cache writes from 2027-01-12. Usage metadata has no cache-write token count, so
+        /// the governor treats this as an upper bound on the charge.
+        /// </summary>
+        public decimal CacheWriteMultiplier { get; set; } = 1.0m;
+
+        /// <summary>
+        /// Minimum prompt token count for <see cref="CacheWriteMultiplier"/> to apply. The default
+        /// 0 means no minimum, so the multiplier applies to every prompt size. Google uses a
+        /// 4,096-token minimum for the Gemini 4 models. <see cref="BudgetOptions.ModelPricingOverrides"/>
+        /// replaces the whole entry. Set <see cref="CacheWriteMultiplier"/> above 1.0 to turn the
+        /// charge on, and set this property only to limit it to larger prompts.
+        /// </summary>
+        public int CacheWriteMinimumTokens { get; set; }
 
         /// <summary>
         /// Optional USD per 1,000,000 audio input tokens. Null means audio input uses

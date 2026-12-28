@@ -104,6 +104,31 @@ The response's `Usage.CachedContentTokenCount` shows how many tokens were served
 > Google retired `gemini-4-argon` on 2026-12-15 and routes it to `gemini-4-carbon` at Carbon's rates.
 > The table keeps the Argon entry for the routing period.
 
+### Cache writes and opt-out
+
+Google says that from 12 January 2027, tokens written to the implicit cache on Gemini 4 models cost
+1.25 times the base input rate of the service tier. The minimum is 4,096 tokens. Cached reads stay
+at 0.05 times the input rate, and written content stays cached for at least 5 minutes by default.
+Batch jobs and Gemini 3 and earlier models do not change.
+
+Opt out for a long prompt that will not repeat. The request pays the base input rate instead of
+1.25x. Do not opt out for chats or agent loops that repeat a shared prefix. The 95% discount on
+cached reads in later turns is usually worth more than the cache-write charge. Opt-out stops new
+writes for that request only. Cached-read lookups still work.
+
+```csharp
+var response = await gemini.GenerateAsync(prompt, new GeminiRequestOptions
+{
+    Model = GeminiConstants.Models.Gemini4Hydrogen,
+    CacheControlMode = GeminiConstants.CacheControlModes.Off,
+});
+```
+
+The library sends `"cacheControl": { "mode": "OFF" }` at the top level of the request body. Google
+accepts the field now, and it takes effect from 12 January 2027. Google rejects `cacheControl`
+together with `CachedContent` unless the mode is `OFF`. The cost governor applies the 1.25x
+upper-bound estimate unless the request sets `OFF`.
+
 ## Office and OpenDocument files
 
 Google now accepts Word, PowerPoint, Excel and OpenDocument files as input. Its document page says

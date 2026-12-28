@@ -33,6 +33,7 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Factories
                 Store = options?.Store,
                 Labels = options?.Labels,
                 ServiceTier = options?.ServiceTier,
+                CacheControl = BuildCacheControl(options),
                 SafetySettings = options?.SafetySettings ?? GetDefaultSafetySettings()
             };
         }
@@ -76,6 +77,7 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Factories
                 Store = options?.Store,
                 Labels = options?.Labels,
                 ServiceTier = options?.ServiceTier,
+                CacheControl = BuildCacheControl(options),
                 SafetySettings = options?.SafetySettings ?? ConfigurationUtilities.CreateSafetySettings(ConfigurationUtilities.GetDefaultSafetyThresholds())
             };
         }
@@ -104,6 +106,7 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Factories
                 Store = options?.Store,
                 Labels = options?.Labels,
                 ServiceTier = options?.ServiceTier,
+                CacheControl = BuildCacheControl(options),
                 SafetySettings = options?.SafetySettings ?? GetDefaultSafetySettings()
             };
         }
@@ -126,9 +129,16 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Factories
                 Store = options?.Store,
                 Labels = options?.Labels,
                 ServiceTier = options?.ServiceTier,
+                CacheControl = BuildCacheControl(options),
                 SafetySettings = options?.SafetySettings ?? GetDefaultSafetySettings()
             };
         }
+
+        /// <summary>Builds cacheControl from options, or null when no mode is set.</summary>
+        private static RequestCacheControl? BuildCacheControl(GeminiRequestOptions? options) =>
+            options?.CacheControlMode is { } mode
+                ? new RequestCacheControl { Mode = mode }
+                : null;
 
         /// <summary>
         /// Creates generation config from options

@@ -147,7 +147,8 @@ public class GeminiCostGovernorServiceTierTests
     {
         var governor = new GeminiCostGovernor(
             new BudgetOptions { Enabled = true, MaxCostPerRequestUsd = 2.00m },
-            static (_, _) => { });
+            static (_, _) => { },
+            utcNowProvider: () => ProbeDay);
 
         Assert.Equal(1.50m, governor.CheckEstimatedRequestCost(GeminiConstants.Models.Gemini4Hydrogen, 1_000_000, null));
         Assert.Equal(
