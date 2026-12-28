@@ -159,8 +159,9 @@ value is null. The adapter combines some fields:
 
 - `SystemInstruction` joins with system messages and `ChatOptions.Instructions`. The order is the
   raw value, then system messages, then `ChatOptions.Instructions`. A newline separates each part.
-- `StopSequences` is the union of the raw list and `ChatOptions.StopSequences`. Raw values come
-  first and the adapter removes duplicates.
+- `StopSequences` is copied from `ChatOptions.StopSequences` when the raw list is null or empty,
+  so duplicates stay. When the raw list has items, the adapter returns the union with raw values
+  first and removes duplicates.
 - A raw `ThinkingLevel` or `ThinkingBudget` stops the `ReasoningOptions.Effort` mapping. A raw
   `IncludeThoughts` value wins, including `false`.
 - A raw `ResponseMimeType`, `ResponseSchema` or `ResponseJsonSchema` stops the
@@ -179,6 +180,12 @@ value is null. The adapter combines some fields:
   not add a second Google Search entry if a raw entry has one.
 - A raw `ToolConfig.FunctionCallingConfig` and `IncludeServerSideToolInvocations` win over the
   mapped values.
+- A raw `FunctionCallingConfig` applies to every call, including the follow-up calls that
+  `UseFunctionInvocation()` makes. With raw mode `ANY`, the model must call a function on each
+  round. The loop can run until its iteration limit, and each round costs money. Use
+  `ChatOptions.ToolMode` to require a function call. In Microsoft.Extensions.AI 10.6.0,
+  `FunctionInvokingChatClient` resets a required `ToolMode` to `null` after the first round.
+  Automatic invocation can only run functions from `ChatOptions.Tools`, not raw functions.
 
 ## What else is mapped
 

@@ -501,6 +501,17 @@ public class AdapterRawOptionsTests
         Assert.True(body["toolConfig"]!["includeServerSideToolInvocations"]!.GetValue<bool>());
     }
 
+    [Fact]
+    public async Task ChatStopSequences_KeepDuplicatesWhenRawIsAbsent()
+    {
+        var (_, body, _) = await Ask(Ok, new ChatOptions { StopSequences = ["A", "A"] });
+
+        Assert.Equal(
+            ["A", "A"],
+            body["generationConfig"]!["stopSequences"]!.AsArray()
+                .Select(n => n!.GetValue<string>()).ToArray());
+    }
+
     // ---- tools ----
 
     [Fact]
@@ -588,6 +599,8 @@ public class AdapterRawOptionsTests
                 {
                     FunctionDeclarations = [RawFunction("raw_first")],
                     GoogleSearch = new GoogleSearchTool(),
+                    UrlContext = new UrlContextTool(),
+                    CodeExecution = new CodeExecutionTool(),
                 },
                 new Tool { FunctionDeclarations = [RawFunction("raw_second")] },
             ],
@@ -605,6 +618,8 @@ public class AdapterRawOptionsTests
             tools[0]!["functionDeclarations"]!.AsArray()
                 .Select(d => d!["name"]!.GetValue<string>()).ToArray());
         Assert.NotNull(tools[0]!["googleSearch"]);
+        Assert.NotNull(tools[0]!["urlContext"]);
+        Assert.NotNull(tools[0]!["codeExecution"]);
         Assert.Equal(
             ["raw_second"],
             tools[1]!["functionDeclarations"]!.AsArray()

@@ -1518,9 +1518,11 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          a `GeminiRequestOptions` result. It ignores a null result or another type and clones the
          result. Raw options win over `ChatOptions` when both set a field. `ChatOptions` fills a
          field only when the raw value is null. `SystemInstruction` joins the raw value, system
-         messages and `ChatOptions.Instructions` with newlines. `StopSequences` is the union with
-         raw values first and no duplicates. A raw `ThinkingLevel` or `ThinkingBudget` stops the
-         reasoning effort mapping. A raw `IncludeThoughts` wins, including `false`. A raw
+         messages and `ChatOptions.Instructions` with newlines. `StopSequences` is copied from
+         `ChatOptions.StopSequences` when raw has no items, so duplicates stay. When raw has items,
+         the adapter returns the union with raw values first and no duplicates. A raw
+         `ThinkingLevel` or `ThinkingBudget` stops the reasoning effort mapping. A raw
+         `IncludeThoughts` wins, including `false`. A raw
          `ResponseMimeType`, `ResponseSchema` or `ResponseJsonSchema` stops the response format
          mapping. The response `ModelId` fallback uses the effective request model, so it uses raw
          `Model` when Google omits `modelVersion`.
@@ -1532,22 +1534,41 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          `IncludeServerSideToolInvocations` win over the mapped values. An empty `ChatOptions.Tools`
          leaves the raw tool fields and `ToolConfig` unchanged. A comment in the adapter tells
          future maintainers to add new `Enable*` flags there too.
-      3. Tests and docs. Added 31 Extensions.AI tests. They cover `cacheControl` `OFF` on unary and
+      3. Tests and docs. Added 32 Extensions.AI tests. They cover `cacheControl` `OFF` on unary and
          streaming requests, `ServiceTier`, `Labels`, `Store`, `SafetySettings`, one factory call
          with the client, ignored null and other types, list stability over two calls, raw wins and
          fallbacks, combined instructions, stop sequences and tools, all tool merge rules and
          `ToolConfig` rules, a reflection guard for the `Enable*` list, a body equality check with
          the core request builder when `ChatOptions.Tools` is empty, and a fixed-clock governor
-         test at 2027-01-12 with 10,000 tokens. `docs/articles/extensions-ai.md` has a new
-         "Gemini-specific options" section. `docs/articles/files-and-caching.md` links to it.
-         `ROADMAP.md` records the live cache-control result. XML docs on `GeminiChatClient` name
-         the factory and the required type.
-      4. Broken-code checks. Skipping the raw `Enable*` flags in the adapter tool baseline made
-         three tests fail. Appending ChatOptions functions to the raw function list in place made
-         the two-call stability test fail. The original code was restored after each check.
+         test at 2027-01-12 with 10,000 tokens. The stop-sequence test keeps duplicate
+         `ChatOptions` values when raw has no items. The raw tool merge test checks that the first
+         raw tool keeps `GoogleSearch`, `UrlContext` and `CodeExecution`. The
+         "Gemini-specific options" section in `docs/articles/extensions-ai.md` warns that a raw
+         `FunctionCallingConfig` applies to every call, including `UseFunctionInvocation` follow-up
+         calls. It says a raw `ANY` mode can run the loop until its iteration limit and cost money
+         per round. It tells the reader to use `ChatOptions.ToolMode` to require a function call
+         and says automatic invocation only runs `ChatOptions.Tools`, not raw functions. We checked
+         Microsoft.Extensions.AI 10.6.0 with a small local program: `FunctionInvokingChatClient`
+         passed `RequiredChatToolMode` to the first inner call and `null` to the second. A raw
+         `FunctionCallingConfig` still applies to the second call.
+         `docs/articles/files-and-caching.md` links to the section. `ROADMAP.md` records the live
+         cache-control result. XML docs on `GeminiChatClient` name the factory and the required
+         type.
+      4. Broken-code checks. On b6cc790, the reviewer broke each rule once and a focused test
+         failed: `ChatOptions` over raw scalar fields, a missing `Clone`, a raw system instruction
+         dropped or in the wrong order, raw `Tools` dropped, and the merged function list changed
+         in place. In the first change, skipping the raw `Enable*` flags in the adapter tool
+         baseline made three tests fail. Appending ChatOptions functions to the raw function list
+         in place made the two-call stability test fail. In the follow-up, removing the
+         `UrlContext` copy made
+         `RawTools_AndChatFunctions_MergeIntoFirstFunctionEntry_AndKeepOtherFields` fail with a
+         null value. Removing the `CodeExecution` copy made the same test fail with a null value.
+         Reverting the stop-sequence change made `ChatStopSequences_KeepDuplicatesWhenRawIsAbsent`
+         fail with expected `["A", "A"]` and actual `["A"]`. The original code was restored after
+         each check.
 
       Verified: `dotnet build Junaid.GoogleGemini.Net.sln -c Release` has 0 warnings and 0 errors,
-      and package validation passes. The unit suite passes on `net10.0` (756) and `net48` (637).
+      and package validation passes. The unit suite passes on `net10.0` (757) and `net48` (637).
       The integration test project compiles. `docfx docs/docfx.json` has 0 warnings and 0 errors.
       Changed files have 0 em dashes. The live cache-control test passed on 2026-12-28 (run
       52296786309, billed key, commit 8166589, 1 of 1): `gemini-4-hydrogen` accepted `cacheControl`

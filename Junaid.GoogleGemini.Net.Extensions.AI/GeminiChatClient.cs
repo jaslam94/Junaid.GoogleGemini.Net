@@ -190,20 +190,17 @@ public sealed class GeminiChatClient : IChatClient
 
     private static List<string>? MergeStopSequences(List<string>? raw, IList<string>? chat)
     {
-        if (raw is not { Count: > 0 } && chat is not { Count: > 0 })
+        if (raw is not { Count: > 0 })
         {
-            return raw;
+            return chat is { Count: > 0 } ? new List<string>(chat) : raw;
         }
 
         var merged = new List<string>();
-        if (raw is not null)
+        foreach (var value in raw)
         {
-            foreach (var value in raw)
+            if (!merged.Contains(value))
             {
-                if (!merged.Contains(value))
-                {
-                    merged.Add(value);
-                }
+                merged.Add(value);
             }
         }
         if (chat is not null)
