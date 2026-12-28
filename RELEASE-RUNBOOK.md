@@ -139,11 +139,16 @@ most.
   `6.4.3` entry for why this check has to live inside `ci.yml` itself, not a separate workflow file.
   NuGet's Trusted Publishing policy is scoped to the exact workflow filename.
 - Catching a change on Google's side between releases. `google-drift-watch.yml` runs every Tuesday
-  and needs no API key. It compares Google's discovery document and deprecations page with the
-  snapshots in `.github/drift/`. When they differ, it opens an issue with the label `google-drift`.
-  Read the report, change the library if it needs a change, and then run
+  and needs no API key. It compares four public sources with snapshots in `.github/drift/`: the
+  deprecations page, the pricing page, the release notes changelog from 2026-10-01 onward, and the
+  discovery document. It does not read the model pages or the guides, such as the caching page.
+  When they differ, it opens an issue with the label `google-drift`. Read the report, change the
+  library if it needs a change, and then run
   `python3 .github/scripts/google_drift_watch.py --update` and commit the new snapshots. Do this
-  before a release, so that an open drift issue does not hide a deadline. If the script could not
-  run, the job fails and opens an issue with the label `drift-watch-broken`, or comments on the
-  open one. A download failed or a page has a new format. See the header of the script.
-  `ROADMAP.md`'s `6.8.1` entry explains why the check exists.
+  before a release, so that an open drift issue does not hide a deadline. When a source is broken,
+  the script exits 2 or 3. The job stays red and opens or updates an issue with the label
+  `drift-watch-broken`. The report names each broken source and the reason. The other sources are
+  still checked. A broken source is a download error, a new page format or a missing snapshot. Exit
+  code 3 also opens or updates the `google-drift` issue for the changed source. The script writes no
+  snapshot on `--update` when any source is broken. See the header of the script. `ROADMAP.md`'s
+  `6.8.1` entry explains why the check exists.

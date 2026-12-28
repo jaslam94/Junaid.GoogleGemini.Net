@@ -1,24 +1,39 @@
 #!/usr/bin/env python3
 """Google drift watch.
 
-Compares two public Google sources with snapshots that are stored in this repository:
+Compares four public Google sources with snapshots that are stored in this repository:
 
-1. The Gemini API discovery document (v1beta). It lists every method, every field and every enum
-   value. A new field or a new method means Google changed the API.
-2. The deprecations page. It lists every model, its shutdown date and its replacement. A changed
+1. The deprecations page. It lists every model, its shutdown date and its replacement. A changed
    date or a new row means Google changed a deadline.
+2. The pricing page. It lists model prices, tier labels, blockquote notices and the Notes section.
+   A changed price or notice can need a change in the cost table.
+3. The release notes changelog. It lists dated changes, including model releases and API changes.
+   Only sections dated 2026-10-01 or later are kept.
+4. The Gemini API discovery document (v1beta). It lists every method, every field and every enum
+   value. A new field or a new method means Google changed the API.
 
-Neither source needs an API key.
+None of these sources needs an API key.
+
+The watch does not read the model pages or the guides, such as the caching page. A pricing or
+caching change can appear only on those pages first.
 
 Why this exists. In 2026 Google shipped Gemini 4, moved a shutdown date and rerouted two models, and
-this library found out by hand. This check turns "someone notices" into "a GitHub issue opens".
+this library found out by hand. On 11 December 2026 Google also announced a Gemini 4 cache-write
+charge on the pricing page and in the changelog. This check turns "someone notices" into "a GitHub
+issue opens".
 
 Exit codes:
   0  Nothing changed.
-  1  Something changed. The report file says what.
-  2  The check could not run. A download failed, or a page has a new format.
+  1  At least one source changed. The report file says what.
+  2  At least one source is broken, and the other sources have no change. The report names each
+     broken source and the reason.
+  3  At least one source is broken, and at least one other source changed. The report covers both.
 
-Use --update after you review a change. It rewrites the snapshots and exits 0.
+A broken source is a download error, a new page format or a missing snapshot. The watch does not
+check a broken source.
+
+Use --update after you review a change. It rewrites all four snapshots and exits 0. If any source
+is broken, it writes no snapshot and exits 2.
 
 The script uses only the Python standard library.
 """
@@ -30,26 +45,70 @@ import sys
 import time
 import urllib.error
 import urllib.request
+from datetime import date, datetime
 from html.parser import HTMLParser
 from pathlib import Path
 
 DISCOVERY_URL = "https://generativelanguage.googleapis.com/$discovery/rest?version=v1beta"
 DEPRECATIONS_URL = "https://aistudio.google.com/docs/deprecations.md"
+PRICING_URL = "https://aistudio.google.com/docs/pricing.md"
+CHANGELOG_URL = "https://aistudio.google.com/docs/changelog.md"
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 SNAPSHOT_DIR = REPO_ROOT / ".github" / "drift"
 DISCOVERY_SNAPSHOT = SNAPSHOT_DIR / "discovery-v1beta.txt"
 DEPRECATIONS_SNAPSHOT = SNAPSHOT_DIR / "deprecations.txt"
+PRICING_SNAPSHOT = SNAPSHOT_DIR / "pricing.txt"
+CHANGELOG_SNAPSHOT = SNAPSHOT_DIR / "changelog.txt"
 
 # A page that parses to fewer lines than this has probably changed its format. The check stops
-# and exits with 2. It does not report "everything was removed".
+# and reports that source as broken. It does not report "everything was removed".
 MIN_DISCOVERY_LINES = 1000
 MIN_DEPRECATION_ROWS = 40
+MIN_PRICING_ROWS = 300
+MIN_CHANGELOG_LINES = 30
+
+CHANGELOG_SINCE = date(2026, 10, 1)
+
+PRICING_TIERS = ("Standard", "Batch", "Flex", "Priority")
 
 # GitHub rejects an issue body above 65,536 characters. Stay well below that.
 MAX_REPORT_CHARS = 55000
 
+# Keep each source section inside its own limit, so a rewrite of one page cannot crowd out the
+# other sections. The total of these limits leaves room for the report header.
+SECTION_LIMITS = {
+    "deprecations": 9000,
+    "pricing": 15000,
+    "changelog": 15000,
+    "discovery": 11000,
+}
+
 USER_AGENT = "junaid-googlegemini-net-drift-watch"
+
+
+class SourceError(Exception):
+    """A source could not be read or parsed, so the watch must report it as broken."""
+
+
+def collapse_whitespace(text):
+    """Collapse all whitespace runs to one space and trim the ends."""
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def without_ai_agent_context(text):
+    """Remove the leading "AI Agent Context" blockquote that both docs pages start with."""
+    lines = text.splitlines()
+    index = 0
+    while index < len(lines) and not lines[index].strip():
+        index += 1
+    if index < len(lines) and lines[index].strip().startswith(">"):
+        end = index
+        while end < len(lines) and lines[end].lstrip().startswith(">"):
+            end += 1
+        if "## AI Agent Context" in "\n".join(lines[index:end]):
+            lines = lines[:index] + lines[end:]
+    return "\n".join(lines)
 
 
 def fetch(url):
@@ -280,6 +339,245 @@ def deprecation_lines(text):
 
 
 # ---------------------------------------------------------------------------------------------
+# Pricing page
+# ---------------------------------------------------------------------------------------------
+
+def notes_items(lines):
+    """Return one collapsed text item for each paragraph or list item in the Notes section."""
+    items = []
+    current = []
+
+    def flush():
+        if current:
+            text = collapse_whitespace(" ".join(current))
+            if text:
+                items.append(text)
+            current.clear()
+
+    for raw in lines:
+        stripped = raw.strip()
+        if not stripped:
+            flush()
+            continue
+        match = re.match(r"^\*\s+(.*)$", stripped)
+        if match:
+            flush()
+            current.append(match.group(1).strip())
+        else:
+            current.append(stripped)
+    flush()
+    return items
+
+
+def pricing_snapshot(text):
+    """Turn the pricing page into sorted snapshot lines and the count of table body rows.
+
+    A table row reads: section | tier | cells. The tier is the last non-empty line before the
+    table when that line is exactly Standard, Batch, Flex or Priority. Otherwise the tier is
+    empty. Headings reset the tier.
+
+    A blockquote reads: section | notice | text. The warning above the first model section uses
+    Page as its section. The Notes section adds one line per paragraph or list item, in the form
+    Notes | note | text.
+
+    Other prose is ignored, because marketing edits would make noise.
+    """
+    lines = without_ai_agent_context(text).splitlines()
+    out = []
+    table_row_count = 0
+    section_h2 = ""
+    section_h3 = ""
+    last_non_empty = ""
+    mode = None
+    html_lines = []
+    table_tier = ""
+    blockquote_lines = []
+    in_notes = False
+    notes_lines = []
+
+    def section_name():
+        return f"{section_h2} / {section_h3}" if section_h3 else section_h2
+
+    def add_table_rows(raw_rows, tier):
+        nonlocal table_row_count
+        section = section_name()
+        for row in raw_rows:
+            cells = [collapse_whitespace(cell) for cell in row]
+            out.append(" | ".join([section, tier] + cells).rstrip())
+            table_row_count += 1
+
+    def flush_blockquote():
+        nonlocal blockquote_lines, last_non_empty
+        if not blockquote_lines:
+            return
+        parts = []
+        for raw in blockquote_lines:
+            stripped = raw.strip()
+            if stripped.startswith(">"):
+                stripped = stripped[1:]
+            parts.append(stripped.strip())
+        content = collapse_whitespace(" ".join(part for part in parts if part))
+        if content:
+            section = section_name() or "Page"
+            out.append(f"{section} | notice | {content}")
+        last_non_empty = blockquote_lines[-1].strip()
+        blockquote_lines = []
+
+    def flush_notes():
+        nonlocal notes_lines
+        for item in notes_items(notes_lines):
+            out.append(f"Notes | note | {item}")
+        notes_lines = []
+
+    for raw in lines:
+        stripped = raw.strip()
+
+        if mode == "html":
+            html_lines.append(raw)
+            if re.search(r"</table\s*>", raw, re.IGNORECASE):
+                add_table_rows(html_table_rows("\n".join(html_lines)), table_tier)
+                html_lines = []
+                mode = None
+            continue
+
+        if blockquote_lines and not stripped.startswith(">"):
+            flush_blockquote()
+
+        match = HEADING.match(raw)
+        if match:
+            if in_notes:
+                flush_notes()
+                in_notes = False
+            heading = match.group(2)
+            if len(match.group(1)) == 2:
+                section_h2 = heading
+                section_h3 = ""
+            else:
+                section_h3 = heading
+            last_non_empty = ""
+            if heading == "Notes":
+                in_notes = True
+            continue
+
+        if in_notes:
+            notes_lines.append(raw)
+            last_non_empty = stripped
+            continue
+
+        if stripped.startswith(">"):
+            blockquote_lines.append(raw)
+            last_non_empty = stripped
+            continue
+
+        if re.match(r"<table\b", stripped, re.IGNORECASE):
+            table_tier = last_non_empty if last_non_empty in PRICING_TIERS else ""
+            html_lines = [raw]
+            if re.search(r"</table\s*>", raw, re.IGNORECASE):
+                add_table_rows(html_table_rows(raw), table_tier)
+                html_lines = []
+            else:
+                mode = "html"
+            last_non_empty = ""
+            continue
+
+        if stripped:
+            last_non_empty = stripped
+
+    flush_blockquote()
+    if in_notes:
+        flush_notes()
+
+    return sorted(out), table_row_count
+
+
+def pricing_lines(text):
+    """Return the sorted pricing snapshot lines for the page."""
+    return pricing_snapshot(text)[0]
+
+
+# ---------------------------------------------------------------------------------------------
+# Changelog
+# ---------------------------------------------------------------------------------------------
+
+def changelog_date(heading):
+    """Parse the visible date of a level-2 changelog heading."""
+    match = re.match(r"^([A-Za-z]+)\s+(\d{1,2}),?\s+(\d{4})$", heading.strip())
+    if not match:
+        raise SourceError(f"Changelog heading is not a date: {heading}")
+    visible = f"{match.group(1)} {match.group(2)} {match.group(3)}"
+    try:
+        return datetime.strptime(visible, "%B %d %Y").date()
+    except ValueError as error:
+        raise SourceError(f"Changelog heading is not a date: {heading}") from error
+
+
+def changelog_lines(text):
+    """Turn the release notes changelog into sorted lines, one per top-level list item.
+
+    Each line reads: YYYY-MM-DD | text. Continuation lines, nested list items and later
+    paragraphs of the same item belong to that item. Text outside a list item becomes its own
+    line. Only sections dated CHANGELOG_SINCE or later are kept. A level-2 heading that is not a
+    date makes the source broken.
+    """
+    lines = without_ai_agent_context(text).splitlines()
+    out = []
+    current_date = None
+    include = False
+    item = []
+    outside = []
+
+    def flush_item():
+        nonlocal item
+        if item and include:
+            out.append(f"{current_date.isoformat()} | {collapse_whitespace(' '.join(item))}")
+        item = []
+
+    def flush_outside():
+        nonlocal outside
+        if outside and include:
+            out.append(f"{current_date.isoformat()} | {collapse_whitespace(' '.join(outside))}")
+        outside = []
+
+    for raw in lines:
+        match = HEADING.match(raw)
+        if match and len(match.group(1)) == 2:
+            flush_item()
+            flush_outside()
+            current_date = changelog_date(match.group(2))
+            include = current_date >= CHANGELOG_SINCE
+            continue
+
+        if current_date is None or not include:
+            continue
+
+        if not raw.strip():
+            flush_outside()
+            continue
+
+        if raw.startswith("*"):
+            flush_outside()
+            flush_item()
+            item = [raw[1:].strip()]
+            continue
+
+        if raw[0] in " \t":
+            content = raw.strip()
+            if item:
+                content = re.sub(r"^\*\s+", "", content)
+                item.append(content)
+            else:
+                outside.append(content)
+            continue
+
+        flush_item()
+        outside.append(raw.strip())
+
+    flush_item()
+    flush_outside()
+    return sorted(out)
+
+
+# ---------------------------------------------------------------------------------------------
 # Snapshots and comparison
 # ---------------------------------------------------------------------------------------------
 
@@ -310,68 +608,138 @@ def compare(old, new):
 # Report
 # ---------------------------------------------------------------------------------------------
 
-def group_discovery(lines):
-    """Group discovery lines by kind, so the report is easy to read."""
-    methods = [line[len("method "):] for line in lines if line.startswith("method ")]
-    enums = [line[len("enum "):] for line in lines if line.startswith("enum ")]
-    props = {}
-    for line in lines:
-        if line.startswith("prop "):
-            schema, _, name = line[len("prop "):].partition(".")
-            props.setdefault(schema, []).append(name)
-    return methods, props, enums
+def neutralize_mentions(text):
+    """Break GitHub mention tokens with a zero-width space after each @."""
+    return text.replace("@", "@\u200b")
 
 
-def discovery_section(added, removed, old_revision, new_revision):
-    out = ["## Gemini API discovery document (v1beta)", ""]
-    out.append(f"Revision: `{old_revision}` in the snapshot, `{new_revision}` now.")
-    out.append("")
-    for title, lines in (("Added", added), ("Removed", removed)):
-        if not lines:
-            continue
-        methods, props, enums = group_discovery(lines)
-        out.append(f"### {title}")
-        out.append("")
-        if methods:
-            out.append("Methods:")
-            out.extend(f"- `{m}`" for m in methods)
-            out.append("")
-        if props:
-            out.append("Fields:")
-            for schema in sorted(props):
-                names = ", ".join(f"`{n}`" for n in sorted(props[schema]))
-                out.append(f"- `{schema}`: {names}")
-            out.append("")
-        if enums:
-            out.append("Enum values:")
-            out.extend(f"- `{e}`" for e in enums)
-            out.append("")
-    return out
+def format_report_row(row):
+    """Wrap a row in a code span with enough backticks, and break mention tokens."""
+    text = neutralize_mentions(collapse_whitespace(row))
+    runs = [len(match) for match in re.findall(r"`+", text)]
+    fence = "`" * (max(runs, default=0) + 1)
+    return f"{fence} {text} {fence}"
+
+
+def build_section(title, intro, blocks, limit):
+    """Build one report section and cut its rows to fit the section character limit."""
+    blocks = [(heading, rows) for heading, rows in blocks if rows]
+    total_rows = sum(len(rows) for _, rows in blocks)
+    lines = [f"## {title}", ""]
+    if intro:
+        lines.extend(intro)
+        lines.append("")
+
+    accepted = 0
+    stopped = False
+    reserve = 160
+    for heading, rows in blocks:
+        if stopped:
+            break
+        block_lines = []
+        if heading:
+            block_lines.extend([f"### {heading}", ""])
+        accepted_here = 0
+        for row in rows:
+            row_line = f"- {format_report_row(row)}"
+            candidate = lines + block_lines + [row_line]
+            if len("\n".join(candidate)) + 1 + reserve > limit:
+                stopped = True
+                break
+            block_lines.append(row_line)
+            accepted += 1
+            accepted_here += 1
+        if accepted_here:
+            lines.extend(block_lines)
+            lines.append("")
+
+    missing = total_rows - accepted
+    if missing:
+        noun = "row was" if missing == 1 else "rows were"
+        lines.append(f"{missing} {noun} cut from this section. Run the script locally for the rest.")
+        lines.append("")
+
+    return "\n".join(lines).rstrip() + "\n"
 
 
 def deprecation_section(added, removed):
-    out = ["## Deprecations page", ""]
-    out.append("Each row reads: section, model, release date, shutdown date, replacement.")
-    out.append("A changed row shows as one removed row and one added row.")
-    out.append("")
+    blocks = []
     if added:
-        out.append("### Added or changed rows")
-        out.append("")
-        out.extend(f"- {row}" for row in added)
-        out.append("")
+        blocks.append(("Added or changed rows", added))
     if removed:
-        out.append("### Removed or replaced rows")
-        out.append("")
-        out.extend(f"- {row}" for row in removed)
-        out.append("")
-    return out
+        blocks.append(("Removed or replaced rows", removed))
+    intro = [
+        "Each row reads: section, model, release date, shutdown date, replacement.",
+        "A changed row shows as one removed row and one added row.",
+    ]
+    return build_section("Deprecations page", intro, blocks, SECTION_LIMITS["deprecations"])
+
+
+def pricing_section(added, removed):
+    blocks = []
+    if added:
+        blocks.append(("Added or changed rows", added))
+    if removed:
+        blocks.append(("Removed or replaced rows", removed))
+    intro = [
+        "Each table row reads: section, tier, then the row cells.",
+        "A blockquote row reads: section, notice, text.",
+        "A Notes row reads: Notes, note, text.",
+        "A changed row shows as one removed row and one added row.",
+        "A pricing change can need a change in GeminiCostGovernor.DefaultPricing.",
+    ]
+    return build_section("Pricing page", intro, blocks, SECTION_LIMITS["pricing"])
+
+
+def changelog_section(added, removed):
+    blocks = []
+    if added:
+        blocks.append(("Added or changed rows", added))
+    if removed:
+        blocks.append(("Removed or replaced rows", removed))
+    intro = [
+        "Each row reads: date, text.",
+        f"Only sections dated {CHANGELOG_SINCE.isoformat()} or later are tracked.",
+        "A changed row shows as one removed row and one added row.",
+    ]
+    return build_section("Changelog", intro, blocks, SECTION_LIMITS["changelog"])
+
+
+def discovery_section(added, removed, old_revision, new_revision):
+    blocks = []
+    if added:
+        blocks.append(("Added", added))
+    if removed:
+        blocks.append(("Removed", removed))
+    intro = [
+        f"Revision: `{old_revision}` in the snapshot, `{new_revision}` now.",
+        "Each row is one method, field or enum value.",
+    ]
+    return build_section(
+        "Gemini API discovery document (v1beta)",
+        intro,
+        blocks,
+        SECTION_LIMITS["discovery"],
+    )
+
+
+def broken_section(source_name, reason, limit):
+    reason = collapse_whitespace(reason)
+    if len(reason) > 600:
+        reason = reason[:597] + "..."
+    intro = [
+        "This source was not checked.",
+        f"Reason: {format_report_row(reason)}",
+    ]
+    return build_section(f"{source_name} (broken)", intro, [], limit)
 
 
 def write_report(path, sections):
     header = [
         "# Google drift report",
         "",
-        "Google changed something that this library depends on. The sections below say what.",
+        "Google changed something that this library depends on, or a source could not be checked.",
+        "The sections below say what. A broken source was not checked.",
         "Read each change, decide if the library needs a code change, and then update the snapshots:",
         "",
         "```",
@@ -379,7 +747,9 @@ def write_report(path, sections):
         "```",
         "",
     ]
-    text = "\n".join(header + sections)
+    parts = ["\n".join(header)]
+    parts.extend(section.rstrip("\n") for section in sections)
+    text = "\n".join(parts) + "\n"
     if len(text) > MAX_REPORT_CHARS:
         text = text[:MAX_REPORT_CHARS] + "\n\n(The report was cut. Run the script locally for the rest.)\n"
     Path(path).write_text(text, encoding="utf-8", newline="\n")
@@ -389,83 +759,244 @@ def write_report(path, sections):
 # Main
 # ---------------------------------------------------------------------------------------------
 
+def source_definitions():
+    """Return the four sources in report order, using the current module paths."""
+    return [
+        {
+            "key": "deprecations",
+            "name": "Deprecations page",
+            "url": DEPRECATIONS_URL,
+            "snapshot": DEPRECATIONS_SNAPSHOT,
+            "arg": "deprecations_file",
+        },
+        {
+            "key": "pricing",
+            "name": "Pricing page",
+            "url": PRICING_URL,
+            "snapshot": PRICING_SNAPSHOT,
+            "arg": "pricing_file",
+        },
+        {
+            "key": "changelog",
+            "name": "Changelog",
+            "url": CHANGELOG_URL,
+            "snapshot": CHANGELOG_SNAPSHOT,
+            "arg": "changelog_file",
+        },
+        {
+            "key": "discovery",
+            "name": "Gemini API discovery document (v1beta)",
+            "url": DISCOVERY_URL,
+            "snapshot": DISCOVERY_SNAPSHOT,
+            "arg": "discovery_file",
+        },
+    ]
+
+
+def read_source_text(file_path, url):
+    """Read a source from a test file or download it."""
+    if file_path:
+        return Path(file_path).read_text(encoding="utf-8")
+    return fetch(url)
+
+
+def parse_source(key, text):
+    """Parse one source and check its minimum size. Raises SourceError when it is broken."""
+    if key == "deprecations":
+        lines = deprecation_lines(text)
+        if len(lines) < MIN_DEPRECATION_ROWS:
+            raise SourceError(
+                f"Format changed. Found {len(lines)} deprecation rows (need {MIN_DEPRECATION_ROWS})."
+            )
+        return {"lines": lines}
+    if key == "pricing":
+        lines, table_row_count = pricing_snapshot(text)
+        if table_row_count < MIN_PRICING_ROWS:
+            raise SourceError(
+                f"Format changed. Found {table_row_count} pricing table rows (need {MIN_PRICING_ROWS})."
+            )
+        return {"lines": lines}
+    if key == "changelog":
+        lines = changelog_lines(text)
+        if len(lines) < MIN_CHANGELOG_LINES:
+            raise SourceError(
+                f"Format changed. Found {len(lines)} changelog lines (need {MIN_CHANGELOG_LINES})."
+            )
+        return {"lines": lines}
+    if key == "discovery":
+        try:
+            document = json.loads(text)
+        except ValueError as error:
+            raise SourceError(f"Invalid JSON: {error}") from error
+        if not isinstance(document, dict):
+            raise SourceError("Discovery document is not a JSON object.")
+        lines = discovery_lines(document)
+        if len(lines) < MIN_DISCOVERY_LINES:
+            raise SourceError(
+                f"Format changed. Found {len(lines)} discovery lines (need {MIN_DISCOVERY_LINES})."
+            )
+        return {"lines": lines, "revision": document.get("revision", "unknown")}
+    raise ValueError(f"Unknown source key: {key}")
+
+
+def snapshot_revision(path):
+    """Read the revision comment from the discovery snapshot."""
+    for raw in path.read_text(encoding="utf-8").splitlines():
+        if raw.startswith("# Revision:"):
+            return raw.split(":", 1)[1].strip()
+    return "unknown"
+
+
 def main(argv):
-    parser = argparse.ArgumentParser(description="Compare Google's API and deprecation pages with the snapshots.")
-    parser.add_argument("--update", action="store_true", help="Rewrite the snapshots and exit 0.")
+    parser = argparse.ArgumentParser(
+        description="Compare Google's API, deprecation, pricing and changelog pages with the snapshots."
+    )
+    parser.add_argument(
+        "--update",
+        action="store_true",
+        help="Rewrite all four snapshots and exit 0. Writes nothing if a source is broken.",
+    )
     parser.add_argument("--report", default="drift-report.md", help="Where to write the Markdown report.")
     parser.add_argument("--discovery-file", help="Read the discovery document from this file. For tests.")
     parser.add_argument("--deprecations-file", help="Read the deprecations page from this file. For tests.")
+    parser.add_argument("--pricing-file", help="Read the pricing page from this file. For tests.")
+    parser.add_argument("--changelog-file", help="Read the changelog from this file. For tests.")
     args = parser.parse_args(argv)
 
-    try:
-        discovery_text = (Path(args.discovery_file).read_text(encoding="utf-8")
-                          if args.discovery_file else fetch(DISCOVERY_URL))
-        deprecations_text = (Path(args.deprecations_file).read_text(encoding="utf-8")
-                             if args.deprecations_file else fetch(DEPRECATIONS_URL))
-        document = json.loads(discovery_text)
-    except (RuntimeError, OSError, ValueError) as error:
-        print(f"Could not read a source: {error}", file=sys.stderr)
-        return 2
-
-    new_discovery = discovery_lines(document)
-    new_deprecations = deprecation_lines(deprecations_text)
-    new_revision = document.get("revision", "unknown")
-
-    if len(new_discovery) < MIN_DISCOVERY_LINES or len(new_deprecations) < MIN_DEPRECATION_ROWS:
-        print(
-            f"A source has a new format. Found {len(new_discovery)} discovery lines "
-            f"(need {MIN_DISCOVERY_LINES}) and {len(new_deprecations)} deprecation rows "
-            f"(need {MIN_DEPRECATION_ROWS}). Fix the parser before you trust this check.",
-            file=sys.stderr,
-        )
-        return 2
+    sources = source_definitions()
+    loaded = {}
+    broken = {}
+    for source in sources:
+        key = source["key"]
+        try:
+            text = read_source_text(getattr(args, source["arg"]), source["url"])
+            loaded[key] = parse_source(key, text)
+        except (RuntimeError, OSError, ValueError, SourceError) as error:
+            broken[key] = str(error)
 
     if args.update:
+        if broken:
+            for source in sources:
+                key = source["key"]
+                if key in broken:
+                    print(f"{source['name']}: {broken[key]}", file=sys.stderr)
+            print("No snapshots were written because a source is broken.", file=sys.stderr)
+            return 2
+        discovery = loaded["discovery"]
+        deprecations = loaded["deprecations"]
+        pricing = loaded["pricing"]
+        changelog = loaded["changelog"]
         write_snapshot(
             DISCOVERY_SNAPSHOT,
-            [f"Source: {DISCOVERY_URL}", f"Revision: {new_revision}",
-             "One line per method, field or enum value. Written by google_drift_watch.py --update."],
-            new_discovery,
+            [
+                f"Source: {DISCOVERY_URL}",
+                f"Revision: {discovery['revision']}",
+                "One line per method, field or enum value. Written by google_drift_watch.py --update.",
+            ],
+            discovery["lines"],
         )
         write_snapshot(
             DEPRECATIONS_SNAPSHOT,
-            [f"Source: {DEPRECATIONS_URL}",
-             "One line per table row. Written by google_drift_watch.py --update."],
-            new_deprecations,
+            [
+                f"Source: {DEPRECATIONS_URL}",
+                "One line per table row. Written by google_drift_watch.py --update.",
+            ],
+            deprecations["lines"],
         )
-        print(f"Snapshots updated: {len(new_discovery)} discovery lines, {len(new_deprecations)} deprecation rows.")
+        write_snapshot(
+            PRICING_SNAPSHOT,
+            [
+                f"Source: {PRICING_URL}",
+                "Table rows: section | tier | cells. Blockquotes: section | notice | text. Notes: Notes | note | text.",
+                "Written by google_drift_watch.py --update.",
+            ],
+            pricing["lines"],
+        )
+        write_snapshot(
+            CHANGELOG_SNAPSHOT,
+            [
+                f"Source: {CHANGELOG_URL}",
+                f"One line per list item or outside paragraph for sections dated {CHANGELOG_SINCE.isoformat()} or later.",
+                "Written by google_drift_watch.py --update.",
+            ],
+            changelog["lines"],
+        )
+        print(
+            "Snapshots updated: "
+            f"{len(deprecations['lines'])} deprecation rows, "
+            f"{len(pricing['lines'])} pricing lines, "
+            f"{len(changelog['lines'])} changelog lines, "
+            f"{len(discovery['lines'])} discovery lines."
+        )
         return 0
 
-    old_discovery = read_snapshot(DISCOVERY_SNAPSHOT)
-    old_deprecations = read_snapshot(DEPRECATIONS_SNAPSHOT)
-    if old_discovery is None or old_deprecations is None:
-        print("A snapshot file is missing. Run with --update once and commit the result.", file=sys.stderr)
-        return 2
+    results = {}
+    for source in sources:
+        key = source["key"]
+        if key in broken:
+            continue
+        snapshot_path = source["snapshot"]
+        old = read_snapshot(snapshot_path)
+        if old is None:
+            broken[key] = f"Snapshot file is missing: {snapshot_path.name}"
+            continue
+        added, removed = compare(old, loaded[key]["lines"])
+        results[key] = (added, removed)
 
-    old_revision = "unknown"
-    for raw in DISCOVERY_SNAPSHOT.read_text(encoding="utf-8").splitlines():
-        if raw.startswith("# Revision:"):
-            old_revision = raw.split(":", 1)[1].strip()
-            break
+    changed = any(added or removed for added, removed in results.values())
+    has_broken = bool(broken)
+    if has_broken and changed:
+        code = 3
+    elif has_broken:
+        code = 2
+    elif changed:
+        code = 1
+    else:
+        code = 0
 
-    d_added, d_removed = compare(old_discovery, new_discovery)
-    p_added, p_removed = compare(old_deprecations, new_deprecations)
+    for source in sources:
+        key = source["key"]
+        if key in broken:
+            print(f"{source['name']}: {broken[key]}", file=sys.stderr)
+        else:
+            added, removed = results[key]
+            print(
+                f"{source['name']}: {len(added)} added or changed, "
+                f"{len(removed)} removed or replaced."
+            )
 
-    print(f"Discovery revision {old_revision} -> {new_revision}: {len(d_added)} added, {len(d_removed)} removed.")
-    print(f"Deprecations: {len(p_added)} rows added or changed, {len(p_removed)} removed or replaced.")
-
-    if not (d_added or d_removed or p_added or p_removed):
+    if code == 0:
         print("No drift.")
         return 0
 
     sections = []
-    if d_added or d_removed:
-        sections += discovery_section(d_added, d_removed, old_revision, new_revision)
-    if p_added or p_removed:
-        sections += deprecation_section(p_added, p_removed)
+    for source in sources:
+        key = source["key"]
+        if key in broken:
+            sections.append(broken_section(source["name"], broken[key], SECTION_LIMITS[key]))
+            continue
+        added, removed = results[key]
+        if not (added or removed):
+            continue
+        if key == "deprecations":
+            sections.append(deprecation_section(added, removed))
+        elif key == "pricing":
+            sections.append(pricing_section(added, removed))
+        elif key == "changelog":
+            sections.append(changelog_section(added, removed))
+        elif key == "discovery":
+            old_revision = snapshot_revision(source["snapshot"])
+            new_revision = loaded["discovery"].get("revision", "unknown")
+            sections.append(discovery_section(added, removed, old_revision, new_revision))
+
     write_report(args.report, sections)
-    print(f"Drift found. Report written to {args.report}.")
-    return 1
+    if code == 3:
+        print(f"Drift found and a source is broken. Report written to {args.report}.")
+    elif code == 2:
+        print(f"A source is broken. Report written to {args.report}.")
+    else:
+        print(f"Drift found. Report written to {args.report}.")
+    return code
 
 
 if __name__ == "__main__":

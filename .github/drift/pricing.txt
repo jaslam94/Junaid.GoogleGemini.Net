@@ -1,0 +1,463 @@
+# Source: https://aistudio.google.com/docs/pricing.md
+# Table rows: section | tier | cells. Blockquotes: section | notice | text. Notes: Notes | note | text.
+# Written by google_drift_watch.py --update.
+Gemini 2.5 Flash Image (Nano Banana) 🍌 | Batch | Input price | Not available | $0.15 (text / image)
+Gemini 2.5 Flash Image (Nano Banana) 🍌 | Batch | Output price | Not available | $0.0195 per image*
+Gemini 2.5 Flash Image (Nano Banana) 🍌 | Batch | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 2.5 Flash Image (Nano Banana) 🍌 | Flex | Input price | Not available | $0.15 (text / image)
+Gemini 2.5 Flash Image (Nano Banana) 🍌 | Flex | Output price | Not available | $0.0195 per image*
+Gemini 2.5 Flash Image (Nano Banana) 🍌 | Flex | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 2.5 Flash Image (Nano Banana) 🍌 | Priority | Input price | Not available | $0.54 (text / image)
+Gemini 2.5 Flash Image (Nano Banana) 🍌 | Priority | Output price | Not available | $0.0702 per image*
+Gemini 2.5 Flash Image (Nano Banana) 🍌 | Priority | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 2.5 Flash Image (Nano Banana) 🍌 | Standard | Input price | Not available | $0.30 (text / image)
+Gemini 2.5 Flash Image (Nano Banana) 🍌 | Standard | Output price | Not available | $0.039 per image*
+Gemini 2.5 Flash Image (Nano Banana) 🍌 | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 2.5 Flash Image (Nano Banana) 🍌 | notice | **Warning:** Gemini 2.5 Flash Image (`gemini-2.5-flash-image`) is [deprecated](/docs/deprecations) and will be shut down on March 15, 2027; migrate to [Gemini 3.1 Flash Lite Image](/docs/models/gemini-3.1-flash-lite-image) to avoid service disruption.
+Gemini 2.5 Flash Native Audio (Live API) |  | Input price | Free of charge | $0.50 (text) $3.00 (audio / video)
+Gemini 2.5 Flash Native Audio (Live API) |  | Output price (including thinking tokens) | Free of charge | $2.00 (text) $12.00 (audio)
+Gemini 2.5 Flash Native Audio (Live API) |  | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 2.5 Flash Preview TTS | Batch | Input price | Not available | $0.25 (text)
+Gemini 2.5 Flash Preview TTS | Batch | Output price | Not available | $5.00 (audio)
+Gemini 2.5 Flash Preview TTS | Batch | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 2.5 Flash Preview TTS | Standard | Input price | Free of charge | $0.50 (text)
+Gemini 2.5 Flash Preview TTS | Standard | Output price | Free of charge | $10.00 (audio)
+Gemini 2.5 Flash Preview TTS | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 2.5 Flash-Lite | Batch | Context caching price | Not available | $0.01 (text / image / video) $0.03 (audio) $1.00 / 1,000,000 tokens per hour (storage price)
+Gemini 2.5 Flash-Lite | Batch | Grounding with Google Maps | Not available | Not available
+Gemini 2.5 Flash-Lite | Batch | Grounding with Google Search | Not available | 1,500 RPD (free, limit shared with Flash RPD), then $35 / 1,000 grounded prompts
+Gemini 2.5 Flash-Lite | Batch | Input price (text, image, video) | Not available | $0.05 (text / image / video) $0.15 (audio)
+Gemini 2.5 Flash-Lite | Batch | Output price (including thinking tokens) | Not available | $0.20
+Gemini 2.5 Flash-Lite | Batch | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 2.5 Flash-Lite | Flex | Context caching price | Not available | $0.01 (text / image / video) $0.03 (audio) $1.00 / 1,000,000 tokens per hour (storage price)
+Gemini 2.5 Flash-Lite | Flex | Grounding with Google Maps | Not available | Not available
+Gemini 2.5 Flash-Lite | Flex | Grounding with Google Search | Not available | 1,500 RPD (free, limit shared with Flash RPD), then $35 / 1,000 grounded prompts
+Gemini 2.5 Flash-Lite | Flex | Input price (text, image, video) | Not available | $0.05 (text / image / video) $0.15 (audio)
+Gemini 2.5 Flash-Lite | Flex | Output price (including thinking tokens) | Not available | $0.20
+Gemini 2.5 Flash-Lite | Flex | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 2.5 Flash-Lite | Priority | Context caching price | Not available | $0.018 (text / image / video) $0.054 (audio) $1.80 / 1,000,000 tokens per hour (storage price)
+Gemini 2.5 Flash-Lite | Priority | Grounding with Google Maps | 500 RPD | 1,500 RPD (free), then $25 / 1,000 grounded prompts
+Gemini 2.5 Flash-Lite | Priority | Grounding with Google Search | Free of charge, up to 500 RPD (limit shared with Flash RPD) | 1,500 RPD (free, limit shared with Flash RPD), then $35 / 1,000 grounded prompts
+Gemini 2.5 Flash-Lite | Priority | Input price (text, image, video) | Free of charge | $0.18 (text / image / video) $0.54 (audio)
+Gemini 2.5 Flash-Lite | Priority | Output price (including thinking tokens) | Free of charge | $0.72
+Gemini 2.5 Flash-Lite | Priority | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 2.5 Flash-Lite | Standard | Context caching price | Not available | $0.01 (text / image / video) $0.03 (audio) $1.00 / 1,000,000 tokens per hour (storage price)
+Gemini 2.5 Flash-Lite | Standard | Grounding with Google Maps | 500 RPD | 1,500 RPD (free), then $25 / 1,000 grounded prompts
+Gemini 2.5 Flash-Lite | Standard | Grounding with Google Search | Free of charge, up to 500 RPD (limit shared with Flash RPD) | 1,500 RPD (free, limit shared with Flash RPD), then $35 / 1,000 grounded prompts
+Gemini 2.5 Flash-Lite | Standard | Input price (text, image, video) | Free of charge | $0.10 (text / image / video) $0.30 (audio)
+Gemini 2.5 Flash-Lite | Standard | Output price (including thinking tokens) | Free of charge | $0.40
+Gemini 2.5 Flash-Lite | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 2.5 Pro Preview TTS | Batch | Input price | Not available | $0.50 (text)
+Gemini 2.5 Pro Preview TTS | Batch | Output price | Not available | $10.00 (audio)
+Gemini 2.5 Pro Preview TTS | Batch | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 2.5 Pro Preview TTS | Standard | Input price | Not available | $1.00 (text)
+Gemini 2.5 Pro Preview TTS | Standard | Output price | Not available | $20.00 (audio)
+Gemini 2.5 Pro Preview TTS | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3 Flash Preview | Batch | Context caching price | Not available | *Same as Standard* $0.05 (text / image / video) $0.10 (audio) $1.00 / 1,000,000 tokens per hour (storage price)
+Gemini 3 Flash Preview | Batch | Grounding with Google Maps | Not available** | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini 3 Flash Preview | Batch | Grounding with Google Search* | Not available** | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini 3 Flash Preview | Batch | Input price | Not available | $0.25 (text / image / video) $0.50 (audio)
+Gemini 3 Flash Preview | Batch | Output price (including thinking tokens) | Not available | $1.50
+Gemini 3 Flash Preview | Batch | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3 Flash Preview | Flex | Context caching price | Not available | *Same as Standard* $0.05 (text / image / video) $0.10 (audio) $1.00 / 1,000,000 tokens per hour (storage price)
+Gemini 3 Flash Preview | Flex | Grounding with Google Maps | Not available** | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini 3 Flash Preview | Flex | Grounding with Google Search* | Not available** | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini 3 Flash Preview | Flex | Input price | Not available | $0.25 (text / image / video) $0.50 (audio)
+Gemini 3 Flash Preview | Flex | Output price (including thinking tokens) | Not available | $1.50
+Gemini 3 Flash Preview | Flex | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3 Flash Preview | Priority | Context caching price | Free of charge | $0.09 (text / image / video) $0.18 (audio) $1.80 / 1,000,000 tokens per hour (storage price)
+Gemini 3 Flash Preview | Priority | Grounding with Google Maps | Not available** | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini 3 Flash Preview | Priority | Grounding with Google Search* | Not available** | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini 3 Flash Preview | Priority | Input price | Free of charge | $0.90 (text / image / video) $1.80 (audio)
+Gemini 3 Flash Preview | Priority | Output price (including thinking tokens) | Free of charge | $5.40
+Gemini 3 Flash Preview | Priority | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3 Flash Preview | Standard | Context caching price | Free of charge | $0.05 (text / image / video) $0.10 (audio) $1.00 / 1,000,000 tokens per hour (storage price)
+Gemini 3 Flash Preview | Standard | Grounding with Google Maps | Not available** | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini 3 Flash Preview | Standard | Grounding with Google Search* | Not available** | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini 3 Flash Preview | Standard | Input price | Free of charge | $0.50 (text / image / video) $1.00 (audio)
+Gemini 3 Flash Preview | Standard | Output price (including thinking tokens) | Free of charge | $3.00
+Gemini 3 Flash Preview | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3 Pro Image (Nano Banana Pro) 🍌 | Standard | Grounding with Google Search*** | Not available**** | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini 3 Pro Image (Nano Banana Pro) 🍌 | Standard | Input price | Not available | $2.00 (text/image), equivalent to $0.0011 per image*
+Gemini 3 Pro Image (Nano Banana Pro) 🍌 | Standard | Output price | Not available | $12.00 (text and thinking) $120.00 (images) Equivalent to $0.134 per 1K/2K image and $0.24 per 4K image
+Gemini 3 Pro Image (Nano Banana Pro) 🍌 | Standard | Used to improve our products | N/A | [No](/docs/terms)
+Gemini 3.1 Flash Image (Nano Banana 2) 🍌 | Standard | Grounding with Google Web and Image Search** | Not available*** | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests for text and image-based grounding (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini 3.1 Flash Image (Nano Banana 2) 🍌 | Standard | Input price | Not available | $0.50 (text/image)
+Gemini 3.1 Flash Image (Nano Banana 2) 🍌 | Standard | Output price | Not available | $3 (text and thinking) $60.00 (images) Equivalent to $0.045 per 0.5K image $0.067 per 1K image, $0.101 per 2K image, and $0.151 per 4K image.
+Gemini 3.1 Flash Image (Nano Banana 2) 🍌 | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.1 Flash Lite Image (Nano Banana 2 Lite) 🍌 | Batch | Input price | Not available | $0.125 (text/image/video)
+Gemini 3.1 Flash Lite Image (Nano Banana 2 Lite) 🍌 | Batch | Output price | Not available | $0.75 (text and thinking) $15.00 (images) Equivalent to $0.0168 per 1K resolution image*
+Gemini 3.1 Flash Lite Image (Nano Banana 2 Lite) 🍌 | Batch | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.1 Flash Lite Image (Nano Banana 2 Lite) 🍌 | Standard | Input price | Not available | $0.25 (text/image/video)
+Gemini 3.1 Flash Lite Image (Nano Banana 2 Lite) 🍌 | Standard | Output price | Not available | $1.50 (text and thinking) $30.00 (images) Equivalent to $0.0336 per 1K resolution image*
+Gemini 3.1 Flash Lite Image (Nano Banana 2 Lite) 🍌 | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.1 Flash TTS Preview | Batch | Input price | Not available | $0.50 (text)
+Gemini 3.1 Flash TTS Preview | Batch | Output price | Not available | $10.00 (audio)
+Gemini 3.1 Flash TTS Preview | Batch | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.1 Flash TTS Preview | Standard | Input price | Free of charge | $1.00 (text)
+Gemini 3.1 Flash TTS Preview | Standard | Output price | Free of charge | $20.00 (audio)
+Gemini 3.1 Flash TTS Preview | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.1 Flash-Lite | Batch | Context caching price | Not available | $0.0125 (text / image / video) $0.025 (audio) $0.50 / 1,000,000 tokens per hour (storage price)
+Gemini 3.1 Flash-Lite | Batch | Grounding with Google Maps | Not available** | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini 3.1 Flash-Lite | Batch | Grounding with Google Search* | Not available** | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini 3.1 Flash-Lite | Batch | Input price | Free of charge | $0.125 (text / image / video) $0.25 (audio)
+Gemini 3.1 Flash-Lite | Batch | Output price (including thinking tokens) | Free of charge | $0.75
+Gemini 3.1 Flash-Lite | Batch | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.1 Flash-Lite | Flex | Context caching price | Not available | $0.0125 (text / image / video) $0.025 (audio) $0.50 / 1,000,000 tokens per hour (storage price)
+Gemini 3.1 Flash-Lite | Flex | Grounding with Google Maps | Not available** | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini 3.1 Flash-Lite | Flex | Grounding with Google Search* | Not available** | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini 3.1 Flash-Lite | Flex | Input price | Free of charge | $0.125 (text / image / video) $0.25 (audio)
+Gemini 3.1 Flash-Lite | Flex | Output price (including thinking tokens) | Free of charge | $0.75
+Gemini 3.1 Flash-Lite | Flex | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.1 Flash-Lite | Priority | Context caching price | Not available | $0.045 (text / image / video) $0.09 (audio) $1.80 / 1,000,000 tokens per hour (storage price)
+Gemini 3.1 Flash-Lite | Priority | Grounding with Google Maps | Not available** | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini 3.1 Flash-Lite | Priority | Grounding with Google Search* | Not available** | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini 3.1 Flash-Lite | Priority | Input price | Free of charge | $0.45 (text / image / video) $0.90 (audio)
+Gemini 3.1 Flash-Lite | Priority | Output price (including thinking tokens) | Free of charge | $2.70
+Gemini 3.1 Flash-Lite | Priority | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.1 Flash-Lite | Standard | Context caching price | Not available | $0.025 (text / image / video) $0.05 (audio) $1.00 / 1,000,000 tokens per hour (storage price)
+Gemini 3.1 Flash-Lite | Standard | Grounding with Google Maps | Not available** | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini 3.1 Flash-Lite | Standard | Grounding with Google Search* | Not available** | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini 3.1 Flash-Lite | Standard | Input price | Free of charge | $0.25 (text / image / video) $0.50 (audio)
+Gemini 3.1 Flash-Lite | Standard | Output price (including thinking tokens) | Free of charge | $1.50
+Gemini 3.1 Flash-Lite | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.1 Pro Preview | Batch | Context caching price | Not available | *Same as Standard* $0.20, prompts <= 200k tokens $0.40, prompts > 200k $4.50 / 1,000,000 tokens per hour (storage price)
+Gemini 3.1 Pro Preview | Batch | Grounding with Google Maps | Not available** | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini 3.1 Pro Preview | Batch | Grounding with Google Search* | Not available** | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini 3.1 Pro Preview | Batch | Input price | Not available | $1.00, prompts <= 200k tokens $2.00, prompts > 200k tokens
+Gemini 3.1 Pro Preview | Batch | Output price (including thinking tokens) | Not available | $6.00, prompts <= 200k tokens $9.00, prompts > 200k
+Gemini 3.1 Pro Preview | Batch | Used to improve our products | Not available | [No](/docs/terms)
+Gemini 3.1 Pro Preview | Flex | Context caching price | Not available | *Same as Standard* $0.20, prompts <= 200k tokens $0.40, prompts > 200k $4.50 / 1,000,000 tokens per hour (storage price)
+Gemini 3.1 Pro Preview | Flex | Grounding with Google Maps | Not available** | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini 3.1 Pro Preview | Flex | Grounding with Google Search* | Not available** | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini 3.1 Pro Preview | Flex | Input price | Not available | $1.00, prompts <= 200k tokens $2.00, prompts > 200k tokens
+Gemini 3.1 Pro Preview | Flex | Output price (including thinking tokens) | Not available | $6.00, prompts <= 200k tokens $9.00, prompts > 200k
+Gemini 3.1 Pro Preview | Flex | Used to improve our products | Not available | [No](/docs/terms)
+Gemini 3.1 Pro Preview | Priority | Context caching price | Not available | $0.36, prompts <= 200k tokens $0.72, prompts > 200k $8.10 / 1,000,000 tokens per hour (storage price)
+Gemini 3.1 Pro Preview | Priority | Grounding with Google Maps | Not available** | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini 3.1 Pro Preview | Priority | Grounding with Google Search* | Not available** | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini 3.1 Pro Preview | Priority | Input price | Not available | $3.60, prompts <= 200k tokens $7.20, prompts > 200k tokens
+Gemini 3.1 Pro Preview | Priority | Output price (including thinking tokens) | Not available | $21.60, prompts <= 200k tokens $32.40, prompts > 200k
+Gemini 3.1 Pro Preview | Priority | Used to improve our products | Not available | [No](/docs/terms)
+Gemini 3.1 Pro Preview | Standard | Context caching price | Not available | $0.20, prompts <= 200k tokens $0.40, prompts > 200k $4.50 / 1,000,000 tokens per hour (storage price)
+Gemini 3.1 Pro Preview | Standard | Grounding with Google Maps | Not available** | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini 3.1 Pro Preview | Standard | Grounding with Google Search* | Not available** | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini 3.1 Pro Preview | Standard | Input price | Not available | $2.00, prompts <= 200k tokens $4.00, prompts > 200k tokens
+Gemini 3.1 Pro Preview | Standard | Output price (including thinking tokens) | Not available | $12.00, prompts <= 200k tokens $18.00, prompts > 200k
+Gemini 3.1 Pro Preview | Standard | Used to improve our products | Not available | [No](/docs/terms)
+Gemini 3.5 Flash-Lite | Batch | Context caching price | Not available | $0.015 $1.00 / 1,000,000 tokens per hour (storage price)
+Gemini 3.5 Flash-Lite | Batch | Grounding with Google Maps | Not available** | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini 3.5 Flash-Lite | Batch | Grounding with Google Search* | Not available** | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini 3.5 Flash-Lite | Batch | Input price | Free of charge | $0.15 (text / image / video / audio)
+Gemini 3.5 Flash-Lite | Batch | Output price (including thinking tokens) | Free of charge | $1.25
+Gemini 3.5 Flash-Lite | Batch | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.5 Flash-Lite | Flex | Context caching price | Not available | $0.02 $1.00 / 1,000,000 tokens per hour (storage price)
+Gemini 3.5 Flash-Lite | Flex | Grounding with Google Maps | Not available** | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini 3.5 Flash-Lite | Flex | Grounding with Google Search* | Not available** | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini 3.5 Flash-Lite | Flex | Input price | Not available | $0.15 (text / image / video / audio)
+Gemini 3.5 Flash-Lite | Flex | Output price (including thinking tokens) | Not available | $1.25
+Gemini 3.5 Flash-Lite | Flex | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.5 Flash-Lite | Priority | Context caching price | Not available | $0.05 $1.00 / 1,000,000 tokens per hour (storage price)
+Gemini 3.5 Flash-Lite | Priority | Grounding with Google Maps | Not available** | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini 3.5 Flash-Lite | Priority | Grounding with Google Search* | Not available** | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini 3.5 Flash-Lite | Priority | Input price | Free of charge | $0.54 (text / image / video / audio)
+Gemini 3.5 Flash-Lite | Priority | Output price (including thinking tokens) | Free of charge | $4.50
+Gemini 3.5 Flash-Lite | Priority | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.5 Flash-Lite | Standard | Context caching price | Not available | $0.03 $1.00 / 1,000,000 tokens per hour (storage price)
+Gemini 3.5 Flash-Lite | Standard | Grounding with Google Maps | Not available** | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini 3.5 Flash-Lite | Standard | Grounding with Google Search* | Not available** | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini 3.5 Flash-Lite | Standard | Input price | Free of charge | $0.30 (text / image / video / audio)
+Gemini 3.5 Flash-Lite | Standard | Output price (including thinking tokens) | Free of charge | $2.50
+Gemini 3.5 Flash-Lite | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.5 Live Translate | Standard | Input price | Free of charge | $3.50 or $0.0053/min* (audio)
+Gemini 3.5 Live Translate | Standard | Output price (including thinking tokens) | Free of charge | $21.00 or $0.0315/min* (audio)
+Gemini 3.5 Live Translate | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.5 Transcribe Live | Standard | Grounding with Google Search | Not Supported |
+Gemini 3.5 Transcribe Live | Standard | Input price | Free of charge | $3.50 or $0.005/min* (audio)
+Gemini 3.5 Transcribe Live | Standard | Output price (including thinking tokens) | Free of charge | $21.00 or $0.004/min* (text)
+Gemini 3.5 Transcribe Live | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.5 Transcribe | Standard | Grounding with Google Search | Not Supported |
+Gemini 3.5 Transcribe | Standard | Input price | Free of charge | $2.00 or $0.003/min* (audio)
+Gemini 3.5 Transcribe | Standard | Output price (including thinking tokens) | Free of charge | $12.00 or $0.002/min* (text)
+Gemini 3.5 Transcribe | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.6 Flash | Batch | Context caching price | Not available | $0.0375 through December 31, 2026. $0.075 starting January 1, 2027. $0.50 / 1,000,000 tokens per hour (storage price) through December 31, 2026. $1.00 / 1,000,000 tokens per hour (storage price) starting January 1, 2027.
+Gemini 3.6 Flash | Batch | Grounding with Google Maps | Not available** | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini 3.6 Flash | Batch | Grounding with Google Search* | Not available** | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini 3.6 Flash | Batch | Input price | Not available | $0.375 through December 31, 2026. $0.75 starting January 1, 2027.
+Gemini 3.6 Flash | Batch | Output price (including thinking tokens) | Not available | $1.875 through December 31, 2026. $3.75 starting January 1, 2027.
+Gemini 3.6 Flash | Batch | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.6 Flash | Flex | Context caching price | Not available | $0.0375 through December 31, 2026. $0.075 starting January 1, 2027. $0.50 / 1,000,000 tokens per hour (storage price) through December 31, 2026. $1.00 / 1,000,000 tokens per hour (storage price) starting January 1, 2027.
+Gemini 3.6 Flash | Flex | Grounding with Google Maps | Not available** | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini 3.6 Flash | Flex | Grounding with Google Search* | Not available** | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini 3.6 Flash | Flex | Input price | Not available | $0.375 through December 31, 2026. $0.75 starting January 1, 2027.
+Gemini 3.6 Flash | Flex | Output price (including thinking tokens) | Not available | $1.875 through December 31, 2026. $3.75 starting January 1, 2027.
+Gemini 3.6 Flash | Flex | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.6 Flash | Priority | Context caching price | Free of charge | $0.135 through December 31, 2026. $0.27 starting January 1, 2027. $0.50 / 1,000,000 tokens per hour (storage price) through December 31, 2026. $1.00 / 1,000,000 tokens per hour (storage price) starting January 1, 2027.
+Gemini 3.6 Flash | Priority | Grounding with Google Maps | Not available** | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini 3.6 Flash | Priority | Grounding with Google Search* | Not available** | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini 3.6 Flash | Priority | Input price | Free of charge | $1.35 through December 31, 2026. $2.70 starting January 1, 2027.
+Gemini 3.6 Flash | Priority | Output price (including thinking tokens) | Free of charge | $6.75 through December 31, 2026. $13.50 starting January 1, 2027.
+Gemini 3.6 Flash | Priority | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.6 Flash | Standard | Context caching price | Free of charge | $0.075 through December 31, 2026. $0.15 starting January 1, 2027. $0.50 / 1,000,000 tokens per hour (storage price) through December 31, 2026. $1.00 / 1,000,000 tokens per hour (storage price) starting January 1, 2027.
+Gemini 3.6 Flash | Standard | Grounding with Google Maps | Not available** | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini 3.6 Flash | Standard | Grounding with Google Search* | Not available** | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini 3.6 Flash | Standard | Input price | Free of charge | $0.75 through December 31, 2026. $1.50 starting January 1, 2027.
+Gemini 3.6 Flash | Standard | Output price (including thinking tokens) | Free of charge | $3.75 through December 31, 2026. $7.50 starting January 1, 2027.
+Gemini 3.6 Flash | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.8 Flash TTS | Batch | Input price | Not available | $0.25 (text) through December 31, 2026. $0.50 (text) starting January 1, 2027.
+Gemini 3.8 Flash TTS | Batch | Output price | Not available | $4.50 (audio) through December 31, 2026. $9.00 (audio) starting January 1, 2027. Equivalent to $0.001125 per 10s audio through December 31, 2026. Equivalent to $0.00225 per 10s audio starting January 1, 2027.
+Gemini 3.8 Flash TTS | Batch | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.8 Flash TTS | Flex | Input price | Not available | $0.25 (text) through December 31, 2026. $0.50 (text) starting January 1, 2027.
+Gemini 3.8 Flash TTS | Flex | Output price | Not available | $4.50 (audio) through December 31, 2026. $9.00 (audio) starting January 1, 2027. Equivalent to $0.001125 per 10s audio through December 31, 2026. Equivalent to $0.00225 per 10s audio starting January 1, 2027.
+Gemini 3.8 Flash TTS | Flex | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.8 Flash TTS | Priority | Input price | Free of charge | $0.90 (text) through December 31, 2026. $1.80 (text) starting January 1, 2027.
+Gemini 3.8 Flash TTS | Priority | Output price | Free of charge | $16.20 (audio) through December 31, 2026. $32.40 (audio) starting January 1, 2027. Equivalent to $0.00405 per 10s audio through December 31, 2026. Equivalent to $0.0081 per 10s audio starting January 1, 2027.
+Gemini 3.8 Flash TTS | Priority | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.8 Flash TTS | Standard | Input price | Free of charge | $0.50 (text) through December 31, 2026. $1.00 (text) starting January 1, 2027.
+Gemini 3.8 Flash TTS | Standard | Output price | Free of charge | $9.00 (audio) through December 31, 2026. $18.00 (audio) starting January 1, 2027. Equivalent to $0.00225 per 10s audio through December 31, 2026. Equivalent to $0.0045 per 10s audio starting January 1, 2027.
+Gemini 3.8 Flash TTS | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.8 Flash | Batch | Context caching price | Not available | $0.0375 through December 31, 2026. $0.075 starting January 1, 2027. $0.50 / 1,000,000 tokens per hour (storage price) through December 31, 2026. $1.00 / 1,000,000 tokens per hour (storage price) starting January 1, 2027.
+Gemini 3.8 Flash | Batch | Input price | Not available | $0.375 through December 31, 2026. $0.75 starting January 1, 2027.
+Gemini 3.8 Flash | Batch | Output price (including thinking tokens) | Not available | $1.875 through December 31, 2026. $3.75 starting January 1, 2027.
+Gemini 3.8 Flash | Batch | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.8 Flash | Flex | Context caching price | Not available | $0.0375 through December 31, 2026. $0.075 starting January 1, 2027. $0.50 / 1,000,000 tokens per hour (storage price) through December 31, 2026. $1.00 / 1,000,000 tokens per hour (storage price) starting January 1, 2027.
+Gemini 3.8 Flash | Flex | Input price | Not available | $0.375 through December 31, 2026. $0.75 starting January 1, 2027.
+Gemini 3.8 Flash | Flex | Output price (including thinking tokens) | Not available | $1.875 through December 31, 2026. $3.75 starting January 1, 2027.
+Gemini 3.8 Flash | Flex | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.8 Flash | Priority | Context caching price | Free of charge | $0.135 through December 31, 2026. $0.27 starting January 1, 2027. $0.50 / 1,000,000 tokens per hour (storage price) through December 31, 2026. $1.00 / 1,000,000 tokens per hour (storage price) starting January 1, 2027.
+Gemini 3.8 Flash | Priority | Grounding with Google Maps | Not available** | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini 3.8 Flash | Priority | Grounding with Google Search* | Not available** | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini 3.8 Flash | Priority | Input price | Free of charge | $1.35 through December 31, 2026. $2.70 starting January 1, 2027.
+Gemini 3.8 Flash | Priority | Output price (including thinking tokens) | Free of charge | $6.75 through December 31, 2026. $13.50 starting January 1, 2027.
+Gemini 3.8 Flash | Priority | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.8 Flash | Standard | Context caching price | Free of charge | $0.075 through December 31, 2026. $0.15 starting January 1, 2027. $0.50 / 1,000,000 tokens per hour (storage price) through December 31, 2026. $1.00 / 1,000,000 tokens per hour (storage price) starting January 1, 2027.
+Gemini 3.8 Flash | Standard | Grounding with Google Maps | Not available | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini 3.8 Flash | Standard | Grounding with Google Search | Not available | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini 3.8 Flash | Standard | Input price | Free of charge | $0.75 through December 31, 2026. $1.50 starting January 1, 2027.
+Gemini 3.8 Flash | Standard | Output price (including thinking tokens) | Free of charge | $3.75 through December 31, 2026. $7.50 starting January 1, 2027.
+Gemini 3.8 Flash | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.8 Flash-Lite TTS | Batch | Input price | Not available | $0.25 (text) through December 31, 2026. $0.50 (text) starting January 1, 2027.
+Gemini 3.8 Flash-Lite TTS | Batch | Output price | Not available | $3.00 (audio) through December 31, 2026. $6.00 (audio) starting January 1, 2027. Equivalent to $0.00075 per 10s audio through December 31, 2026. Equivalent to $0.0015 per 10s audio starting January 1, 2027.
+Gemini 3.8 Flash-Lite TTS | Batch | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.8 Flash-Lite TTS | Flex | Input price | Not available | $0.25 (text) through December 31, 2026. $0.50 (text) starting January 1, 2027.
+Gemini 3.8 Flash-Lite TTS | Flex | Output price | Not available | $3.00 (audio) through December 31, 2026. $6.00 (audio) starting January 1, 2027. Equivalent to $0.00075 per 10s audio through December 31, 2026. Equivalent to $0.0015 per 10s audio starting January 1, 2027.
+Gemini 3.8 Flash-Lite TTS | Flex | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.8 Flash-Lite TTS | Priority | Input price | Free of charge | $0.90 (text) through December 31, 2026. $1.80 (text) starting January 1, 2027.
+Gemini 3.8 Flash-Lite TTS | Priority | Output price | Free of charge | $10.80 (audio) through December 31, 2026. $21.60 (audio) starting January 1, 2027. Equivalent to $0.0027 per 10s audio through December 31, 2026. Equivalent to $0.0054 per 10s audio starting January 1, 2027.
+Gemini 3.8 Flash-Lite TTS | Priority | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.8 Flash-Lite TTS | Standard | Input price | Free of charge | $0.50 (text) through December 31, 2026. $1.00 (text) starting January 1, 2027.
+Gemini 3.8 Flash-Lite TTS | Standard | Output price | Free of charge | $6.00 (audio) through December 31, 2026. $12.00 (audio) starting January 1, 2027. Equivalent to $0.0015 per 10s audio through December 31, 2026. Equivalent to $0.003 per 10s audio starting January 1, 2027.
+Gemini 3.8 Flash-Lite TTS | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 3.8 Live, Gemini 3.8 Live Extended Thinking, and Gemini 3.1 Flash Live Preview |  | Grounding with Google Search* | Supported | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini 3.8 Live, Gemini 3.8 Live Extended Thinking, and Gemini 3.1 Flash Live Preview |  | Input price | Free of charge | $0.75 (text) $3.00 or $0.005/min (audio) $1.00 or $0.002/min (image/video)
+Gemini 3.8 Live, Gemini 3.8 Live Extended Thinking, and Gemini 3.1 Flash Live Preview |  | Output price (including thinking tokens) | Free of charge | $4.50 (text) $12.00 or $0.018/min (audio)
+Gemini 3.8 Live, Gemini 3.8 Live Extended Thinking, and Gemini 3.1 Flash Live Preview |  | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 4 Live Translate | Standard | Input price | Free of charge | $3.50 or $0.0053/min* (audio)
+Gemini 4 Live Translate | Standard | Output price | Free of charge | $21.00 or $0.0315/min* (audio)
+Gemini 4 Live Translate | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini 4 Live |  | Grounding with Google Search* | Supported | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini 4 Live |  | Input price | Free of charge | $0.75 (text) $3.00 or $0.005/min (audio) $1.00 or $0.002/min (image/video)
+Gemini 4 Live |  | Output price (including thinking tokens) | Free of charge | $4.50 (text) $12.00 or $0.018/min (audio)
+Gemini 4 Live |  | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini Carbon |  | Context caching price | Not available | $0.10 Implicit caching only (explicit caching is not supported).
+Gemini Carbon |  | Input price | Not available | $2.00
+Gemini Carbon |  | Output price (including thinking tokens) | Not available | $10.00
+Gemini Carbon |  | Used to improve our products | Not available | [Yes](/docs/logs-policy#contributor-tier)
+Gemini Carbon | Batch | Context caching price | Not available | $0.10 Implicit caching only (explicit caching is not supported).
+Gemini Carbon | Batch | Input price | Not available | $2.00
+Gemini Carbon | Batch | Output price (including thinking tokens) | Not available | $10.00
+Gemini Carbon | Batch | Used to improve our products | Not available | [No](/docs/terms)
+Gemini Carbon | Flex | Context caching price | Not available | $0.10 Implicit caching only (explicit caching is not supported).
+Gemini Carbon | Flex | Input price | Not available | $2.00
+Gemini Carbon | Flex | Output price (including thinking tokens) | Not available | $10.00
+Gemini Carbon | Flex | Used to improve our products | Not available | [No](/docs/terms)
+Gemini Carbon | Priority | Context caching price | Not available | $0.36 Implicit caching only (explicit caching is not supported).
+Gemini Carbon | Priority | Grounding with Google Maps | Not available | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini Carbon | Priority | Grounding with Google Search* | Not available | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini Carbon | Priority | Input price | Not available | $7.20
+Gemini Carbon | Priority | Output price (including thinking tokens) | Not available | $36.00
+Gemini Carbon | Priority | Used to improve our products | Not available | [No](/docs/terms)
+Gemini Carbon | Standard | Context caching price | Not available | $0.20 Implicit caching only (explicit caching is not supported).
+Gemini Carbon | Standard | Grounding with Google Maps | Not available | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini Carbon | Standard | Grounding with Google Search* | Not available | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini Carbon | Standard | Input price | Not available | $4.00
+Gemini Carbon | Standard | Output price (including thinking tokens) | Not available | $20.00
+Gemini Carbon | Standard | Used to improve our products | Not available | [No](/docs/terms)
+Gemini Carbon | notice | **Note:** Gemini Carbon is not available on the Free tier. Every token the model processes is counted and billed, including thinking tokens and internal tool system instructions and function declarations when using grounding.
+Gemini Carbon | notice | **Note:** The Gemini API Contributor Tier is invite-only and gives you 50% off Standard token rates. In exchange, Google may use your prompts and responses on participating models to improve our products. Speed and reliability match [Standard Tier inference](/docs/optimization). If you're eligible, you'll receive an email invite and see a banner in Google AI Studio.
+Gemini Decision 1 | Standard | Context caching price | Not available | Not available
+Gemini Decision 1 | Standard | Input price (text, image, video, audio, PDF) | Free of charge | $0.10
+Gemini Decision 1 | Standard | Output price | Not applicable (0 output tokens) | Not applicable (0 output tokens)
+Gemini Decision 1 | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini Decision 2 | Standard | Context caching price | Not available | Not available
+Gemini Decision 2 | Standard | Input price (text, image, video, audio, PDF) | Free of charge | $0.10
+Gemini Decision 2 | Standard | Output price | Not applicable (0 output tokens) | Not applicable (0 output tokens)
+Gemini Decision 2 | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini Embedding 2 | Batch | Audio input price | Not available | $3.25 ($0.00008 per second)
+Gemini Embedding 2 | Batch | Image input price | Not available | $0.225 ($0.00006 per image)
+Gemini Embedding 2 | Batch | Text input price | Not available | $0.10
+Gemini Embedding 2 | Batch | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini Embedding 2 | Batch | Video input price | Not available | $6.00 ($0.000395 per frame)
+Gemini Embedding 2 | Standard | Audio input price | Free of charge | $6.50 ($0.00016 per second)
+Gemini Embedding 2 | Standard | Image input price | Free of charge | $0.45 ($0.00012 per image)
+Gemini Embedding 2 | Standard | Text input price | Free of charge | $0.20
+Gemini Embedding 2 | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini Embedding 2 | Standard | Video input price | Free of charge | $12.00 ($0.00079 per frame)
+Gemini Embedding | Batch | Input price | Not available | $0.075
+Gemini Embedding | Batch | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini Embedding | Standard | Input price | Free of charge | $0.15
+Gemini Embedding | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini Helium | Batch | Context caching price | Not available | $0.0375 Implicit caching only (explicit caching is not supported).
+Gemini Helium | Batch | Input price | Not available | $0.75
+Gemini Helium | Batch | Output price (including thinking tokens) | Not available | $3.75
+Gemini Helium | Batch | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini Helium | Flex | Context caching price | Not available | $0.0375 Implicit caching only (explicit caching is not supported).
+Gemini Helium | Flex | Input price | Not available | $0.75
+Gemini Helium | Flex | Output price (including thinking tokens) | Not available | $3.75
+Gemini Helium | Flex | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini Helium | Priority | Context caching price | Free of charge | $0.135 Implicit caching only (explicit caching is not supported).
+Gemini Helium | Priority | Grounding with Google Maps | Not available | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini Helium | Priority | Grounding with Google Search* | Not available | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini Helium | Priority | Input price | Free of charge | $2.70
+Gemini Helium | Priority | Output price (including thinking tokens) | Free of charge | $13.50
+Gemini Helium | Priority | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini Helium | Standard | Context caching price | Free of charge | $0.075 Implicit caching only (explicit caching is not supported).
+Gemini Helium | Standard | Grounding with Google Maps | Not available | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini Helium | Standard | Grounding with Google Search* | Not available | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini Helium | Standard | Input price | Free of charge | $1.50
+Gemini Helium | Standard | Output price (including thinking tokens) | Free of charge | $7.50
+Gemini Helium | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini Helium | notice | **Note:** Every token the model processes is counted and billed, including thinking tokens and internal tool system instructions and function declarations when using grounding.
+Gemini Hydrogen | Batch | Context caching price | Not available | $0.0375 Implicit caching only (explicit caching is not supported).
+Gemini Hydrogen | Batch | Input price | Not available | $0.75
+Gemini Hydrogen | Batch | Output price (including thinking tokens) | Not available | $3.75
+Gemini Hydrogen | Batch | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini Hydrogen | Flex | Context caching price | Not available | $0.0375 Implicit caching only (explicit caching is not supported).
+Gemini Hydrogen | Flex | Input price | Not available | $0.75
+Gemini Hydrogen | Flex | Output price (including thinking tokens) | Not available | $3.75
+Gemini Hydrogen | Flex | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini Hydrogen | Priority | Context caching price | Free of charge | $0.135 Implicit caching only (explicit caching is not supported).
+Gemini Hydrogen | Priority | Grounding with Google Maps | Not available | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini Hydrogen | Priority | Grounding with Google Search* | Not available | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini Hydrogen | Priority | Input price | Free of charge | $2.70
+Gemini Hydrogen | Priority | Output price (including thinking tokens) | Free of charge | $13.50
+Gemini Hydrogen | Priority | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini Hydrogen | Standard | Context caching price | Free of charge | $0.075 Implicit caching only (explicit caching is not supported).
+Gemini Hydrogen | Standard | Grounding with Google Maps | Not available | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini Hydrogen | Standard | Grounding with Google Search* | Not available | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini Hydrogen | Standard | Input price | Free of charge | $1.50
+Gemini Hydrogen | Standard | Output price (including thinking tokens) | Free of charge | $7.50
+Gemini Hydrogen | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini Hydrogen | notice | **Note:** Every token the model processes is counted and billed, including thinking tokens and internal tool system instructions and function declarations when using grounding.
+Gemini Live 1 |  | Context caching price | Free of charge | $0.0375 (text) $0.15 (audio) $0.05 (image/video) Implicit caching only (95% discount; explicit caching is not supported).
+Gemini Live 1 |  | Grounding with Google Search* | Supported | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini Live 1 |  | Input price | Free of charge | $0.75 (text) $3.00 or $0.005/min (audio) $1.00 or ~$0.015/min (image/video at 1 FPS)
+Gemini Live 1 |  | Output price (including thinking tokens) | Free of charge | $4.50 (text) $12.00 or $0.018/min (audio)
+Gemini Live 1 |  | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini Live Duplex 1 |  | Context caching (thinking input) | Free of charge | $0.075 per 1M tokens (implicit caching only, 95% discount)
+Gemini Live Duplex 1 |  | Grounding with Google Search | Supported | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini Live Duplex 1 |  | Session time: audio + video (1 FPS) | Free of charge | $0.105 per minute, billed per second ($0.09 audio + $0.015 video)*
+Gemini Live Duplex 1 |  | Session time: audio | Free of charge | $0.09 per minute, billed per second*
+Gemini Live Duplex 1 |  | Session time: standby | Not available | $0.02 per minute (see [Standby billing](/docs/models/gemini-live-duplex-1#standby-billing))
+Gemini Live Duplex 1 |  | Thinking input (text) | Free of charge | $1.50 per 1M tokens
+Gemini Live Duplex 1 |  | Thinking output (including thoughts and function calls) | Free of charge | $7.50 per 1M tokens
+Gemini Live Duplex 1 |  | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini Nano Banana 2.1 🍌 | Batch | Input price | Not available | $0.75 (text/image/video)
+Gemini Nano Banana 2.1 🍌 | Batch | Output price | Not available | $3.75 (text and thinking) $15.00 (images) Equivalent to $0.0168 per 1K image, $0.0252 per 2K image, and $0.0567 per 4K image*.
+Gemini Nano Banana 2.1 🍌 | Batch | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini Nano Banana 2.1 🍌 | Standard | Grounding with Google Web and Image Search** | Not available | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests for text and image-based grounding (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini Nano Banana 2.1 🍌 | Standard | Input price | Not available | $1.50 (text/image/video)
+Gemini Nano Banana 2.1 🍌 | Standard | Output price | Not available | $7.50 (text and thinking) $30.00 (images) Equivalent to $0.0336 per 1K image, $0.0504 per 2K image, and $0.113 per 4K image*.
+Gemini Nano Banana 2.1 🍌 | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini Nano Banana 3 🍌 | Batch | Input price | Not available | $0.75 (text/image/video)
+Gemini Nano Banana 3 🍌 | Batch | Output price | Not available | $3.75 (text and thinking) $15.00 (images) Equivalent to $0.0168 per 1K image, $0.0252 per 2K image, $0.0567 per 4K image, and $0.1701 per 8K image.
+Gemini Nano Banana 3 🍌 | Batch | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini Nano Banana 3 🍌 | Standard | Grounding with Google Web and Image Search** | Not available | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests for text and image-based grounding (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini Nano Banana 3 🍌 | Standard | Input price | Not available | $1.50 (text/image/video)
+Gemini Nano Banana 3 🍌 | Standard | Output price | Not available | $7.50 (text and thinking) $30.00 (images) Equivalent to $0.0336 per 1K image, $0.0504 per 2K image, $0.113 per 4K image, and $0.3402 per 8K image.
+Gemini Nano Banana 3 🍌 | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini Neon |  | Context caching price | Not available | $0.075 Implicit caching only (explicit caching is not supported).
+Gemini Neon |  | Input price | Not available | $1.50
+Gemini Neon |  | Output price (including thinking tokens) | Not available | $7.50
+Gemini Neon |  | Used to improve our products | Not available | [Yes](/docs/logs-policy#contributor-tier)
+Gemini Neon | Batch | Context caching price | Not available | $0.075 Implicit caching only (explicit caching is not supported).
+Gemini Neon | Batch | Input price | Not available | $1.50
+Gemini Neon | Batch | Output price (including thinking tokens) | Not available | $7.50
+Gemini Neon | Batch | Used to improve our products | Not available | [No](/docs/terms)
+Gemini Neon | Flex | Context caching price | Not available | $0.075 Implicit caching only (explicit caching is not supported).
+Gemini Neon | Flex | Input price | Not available | $1.50
+Gemini Neon | Flex | Output price (including thinking tokens) | Not available | $7.50
+Gemini Neon | Flex | Used to improve our products | Not available | [No](/docs/terms)
+Gemini Neon | Priority | Context caching price | Not available | $0.27 Implicit caching only (explicit caching is not supported).
+Gemini Neon | Priority | Grounding with Google Maps | Not available | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini Neon | Priority | Grounding with Google Search* | Not available | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini Neon | Priority | Input price | Not available | $5.40
+Gemini Neon | Priority | Output price (including thinking tokens) | Not available | $27.00
+Gemini Neon | Priority | Used to improve our products | Not available | [No](/docs/terms)
+Gemini Neon | Standard | Context caching price | Not available | $0.15 Implicit caching only (explicit caching is not supported).
+Gemini Neon | Standard | Grounding with Google Maps | Not available | 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Gemini Neon | Standard | Grounding with Google Search* | Not available | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini Neon | Standard | Input price | Not available | $3.00
+Gemini Neon | Standard | Output price (including thinking tokens) | Not available | $15.00
+Gemini Neon | Standard | Used to improve our products | Not available | [No](/docs/terms)
+Gemini Neon | notice | **Note:** Gemini Neon is not available on the Free tier. Every token the model processes is counted and billed, including thinking tokens and internal tool system instructions and function declarations when using grounding.
+Gemini Neon | notice | **Note:** The Gemini API Contributor Tier is invite-only and gives you 50% off Standard token rates. In exchange, Google may use your prompts and responses on participating models to improve our products. Speed and reliability match [Standard Tier inference](/docs/optimization). If you're eligible, you'll receive an email invite and see a banner in Google AI Studio.
+Gemini Omni 1.2 Flash | Standard | Input price | Not available | $1.50 (text / image / video)
+Gemini Omni 1.2 Flash | Standard | Output price (including thinking tokens) | Not available | $9.00 (text) $12.00 (video)*
+Gemini Omni 1.2 Flash | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini Robotics ER 2 Preview | Batch | Context caching price | Not available | $0.05 through December 31, 2026. \\ $0.10 starting January 1, 2027. \\ $0.50 / 1,000,000 tokens per hour (storage price) through December 31, 2026. \\ $1.00 / 1,000,000 tokens per hour (storage price) starting January 1, 2027.
+Gemini Robotics ER 2 Preview | Batch | Grounding with Google Search | Not available | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini Robotics ER 2 Preview | Batch | Input price | Not available | $0.50 (text / image / video / audio) through December 31, 2026. \\ $1.00 (text / image / video / audio) starting January 1, 2027.
+Gemini Robotics ER 2 Preview | Batch | Output price (including thinking tokens) | Not available | $2.50 through December 31, 2026. \\ $5.00 starting January 1, 2027.
+Gemini Robotics ER 2 Preview | Batch | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini Robotics ER 2 Preview | Standard | Context caching price | Not available | $0.10 through December 31, 2026. \\ $0.20 starting January 1, 2027. \\ $0.50 / 1,000,000 tokens per hour (storage price) through December 31, 2026. \\ $1.00 / 1,000,000 tokens per hour (storage price) starting January 1, 2027.
+Gemini Robotics ER 2 Preview | Standard | Grounding with Google Search | Not available | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini Robotics ER 2 Preview | Standard | Input price | Free of charge | $1.00 (text / image / video / audio) through December 31, 2026. \\ $2.00 (text / image / video / audio) starting January 1, 2027.
+Gemini Robotics ER 2 Preview | Standard | Output price (including thinking tokens) | Free of charge | $5.00 through December 31, 2026. \\ $10.00 starting January 1, 2027.
+Gemini Robotics ER 2 Preview | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini Robotics ER 2 Streaming Preview | Standard | Grounding with Google Search | Not available | 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests (subject to a [daily cap](/docs/pricing#pricing-for-tools) of 1,500 requests per day).
+Gemini Robotics ER 2 Streaming Preview | Standard | Input price | Free of charge | $1.00 (text / image / video / audio) through December 31, 2026. \\ $2.00 (text / image / video / audio) starting January 1, 2027.
+Gemini Robotics ER 2 Streaming Preview | Standard | Output price | Free of charge | $5.00 through December 31, 2026. \\ $10.00 starting January 1, 2027.
+Gemini Robotics ER 2 Streaming Preview | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini Transcribe 1 | Standard | Input price | Free of charge | $1.25 or $0.0019/min* (audio)
+Gemini Transcribe 1 | Standard | Output price | Free of charge | $7.50 or $0.0013/min* (text)
+Gemini Transcribe 1 | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Gemini Transcribe Live 1 | Standard | Input price | Free of charge | $2.50 or $0.0038/min* (audio)
+Gemini Transcribe Live 1 | Standard | Output price | Free of charge | $15.00 or $0.0026/min* (text)
+Gemini Transcribe Live 1 | Standard | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Genie 4 | Standard | Context caching price | Not available | Not available
+Genie 4 | Standard | Input price | Not available | $1.50 (text / reference image)
+Genie 4 | Standard | Output price | Not available | $9.00 (text) $17.50 (video, audio included)*
+Genie 4 | Standard | Used to improve our products | Not available | [No](/docs/terms)
+Lyria 3 |  | Lyria 3 Clip Preview (30s) | Not available | $0.04 per song
+Lyria 3 |  | Lyria 3 Pro Preview (Full Song) | Not available | $0.08 per song
+Lyria 3 |  | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Lyria 3.5 |  | Lyria 3.5 (Full Song) | Not available | $0.08 per song
+Lyria 3.5 |  | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)
+Lyria 4 |  | Lyria 4 (Full Song) | Not available | $0.10 per song*
+Lyria 4 |  | Used to improve our products | Not available | [No](/docs/terms)
+Notes | note | **Agentic video understanding:** When using agentic video understanding, token usage is variable based on the content loaded by the model rather than full video length. This typically results in up to 88% fewer input tokens for long-form video, though token counts depend on query complexity and dynamic sampling depth (which may exceed 1 FPS for detailed visual segments). See [Agentic video understanding](/docs/video-understanding#agentic-video-understanding).
+Notes | note | **Document token billing:** Tokens for the `DOCUMENT` modality (for example, PDFs) are billed at the image token rate. In API responses, these tokens appear under the `DOCUMENT` modality within `promptTokensDetails`.
+Notes | note | **Search Grounding rate limits:** On the Gemini Developer API, Grounding with Google Search on Gemini 3 and newer models is subject to a default daily rate limit of 1,500 requests per day (RPD) per project across all paid tiers, resetting daily at midnight Pacific Time. For high-volume production workloads requiring higher daily limits, consider using [Vertex AI](https://cloud.google.com/vertex-ai/generative-ai/docs/grounding/grounding-with-google-search#considerations), which provides a default quota of 1,000,000 search queries per day.
+Notes | note | Google AI Studio usage is free of charge in all [available regions](/docs/available-regions). See [Billing FAQs](/docs/billing) for details.
+Notes | note | If you are using [dynamic retrieval](/docs/google-search) to optimize costs, only requests that contain at least one grounding support URL from the web in their response are charged for Grounding with Google Search. Costs for Gemini always apply. Rate limits are subject to change.
+Notes | note | Prices may differ from the prices listed here and the prices offered on Gemini Enterprise Agent Platform. For Gemini Enterprise Agent Platform prices, see the [Gemini Enterprise Agent Platform pricing page](https://cloud.google.com/products/gemini-enterprise-agent-platform).
+Page | notice | **Warning:** Starting January 12, 2027, cache writes on all Gemini 4 models cost 1.25x your service tier's base input rate. In exchange, prompt caching becomes more predictable with a default minimum 5-minute TTL for the 95% read discount (0.05x). You can opt out of cache writes ahead of time. See [Upcoming Gemini 4 caching and pricing changes](/docs/caching#gemini-4-caching-pricing-changes).
+Pricing for agents |  | [Antigravity Agent](/docs/antigravity-agent) | All model inference is charged at standard Gemini list rates, including input, output, and intermediate input / reasoning tokens generated during agentic loops. | Environment compute (CPU, memory, sandbox execution) is not billed during the preview period.
+Pricing for agents |  | [Gemini Deep Research agent](/docs/deep-research) | All model inference is charged at standard Gemini list rates, including input, output, and intermediate input / reasoning tokens generated during agentic loops. | Tool usage fees apply per existing pricing structure, maintaining standard distinctions for Search Grounding (retrieved tokens excluded) versus Url_context / File Search (retrieved tokens included in all other tools).
+Pricing for agents |  | [Managed agents in Gemini API](/docs/agents) | All model inference is charged at standard Gemini list rates, including input, output, and intermediate input / reasoning tokens generated during agentic loops. | Environment compute (CPU, memory, sandbox execution) is not billed during the preview period.
+Pricing for tools |  | [Code execution](/docs/code-execution#billing) | Free of charge | Code execution is billed at the standard token rates for the selected model. Costs are determined solely by tool usage; no charges accrue for session runtime. Generated code and execution results are billed as **Output tokens** when created, and as **Input tokens** when used by the model in its iterative reasoning process.
+Pricing for tools |  | [Computer use](/docs/computer-use) | Not available | Charged as regular tokens per model pricing (e.g., standard [Gemini 3.8 Flash](/docs/pricing#gemini-3.8-flash) pricing).
+Pricing for tools |  | [Custom Tools endpoint (Gemini 3.1 Pro Preview)](/docs/models/gemini-3.1-pro-preview) | Not available | Same as [Gemini 3.1 Pro Preview](/docs/pricing#gemini-3.1-pro-preview) pricing
+Pricing for tools |  | [File search](/docs/file-search#pricing) | Free of charge | Charged for embeddings at [Gemini Embedding](/docs/pricing#gemini-embedding) ($0.15 / 1M tokens) or [Gemini Embedding 2](/docs/pricing#gemini-embedding-2) rates. Retrieved document tokens charged as regular tokens per model pricing.
+Pricing for tools |  | [Google Maps](/docs/maps-grounding#pricing-and-rate-limits) | 500 RPD Not available for Pro. | Gemini 2.5 models: 1,500 RPD free (limit shared for Flash and Flash-Lite) 10,000 RPD free for Pro. Then $25 / 1,000 grounded prompts Gemini 3 and newer models: 5,000 requests per month (free, shared across all Gemini 3 and newer models), then $14 / 1,000 search queries.
+Pricing for tools |  | [Google Search](/docs/google-search#pricing) | 500 RPD free (limit shared for Flash and Flash-Lite). Not available for Pro. | Gemini 2.5 models: 1,500 RPD free (limit shared for Flash and Flash-Lite). Then $35 / 1,000 grounded prompts Gemini 3 and newer models: 5,000 free search requests per month (shared across all Gemini 3 and newer models), then $14 per 1,000 requests. (Subject to a default daily cap of 1,500 requests per day (RPD) per project on the Gemini Developer API.)
+Pricing for tools |  | [Tool retrieval](/docs/tool-retrieval#pricing) | Free of charge | No separate charge. The deferred tool list, the tool search instructions, and loaded tool schemas are charged as input tokens per model pricing. Each server-side tool search runs an extra model call whose prompt is reported as tool-use tokens and charged at the input token rate.
+Pricing for tools |  | [URL context](/docs/url-context#limitations) | Free of charge | Charged as input tokens per model pricing.
+[Gemma 4](https://gemma.ai/models/gemma-4/model-card/) |  | Context caching (storage) | Free of charge | Not available
+[Gemma 4](https://gemma.ai/models/gemma-4/model-card/) |  | Context caching price | Free of charge | Not available
+[Gemma 4](https://gemma.ai/models/gemma-4/model-card/) |  | Grounding with Google Search | Not available | Not available
+[Gemma 4](https://gemma.ai/models/gemma-4/model-card/) |  | Input price | Free of charge | Not available
+[Gemma 4](https://gemma.ai/models/gemma-4/model-card/) |  | Output price | Free of charge | Not available
+[Gemma 4](https://gemma.ai/models/gemma-4/model-card/) |  | Tuning price | Not available | Not available
+[Gemma 4](https://gemma.ai/models/gemma-4/model-card/) |  | Used to improve our products | [Yes](/docs/terms) | [No](/docs/terms)

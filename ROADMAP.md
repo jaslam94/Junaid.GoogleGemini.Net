@@ -1577,6 +1577,64 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       52296786309, billed key, commit 8166589, 1 of 1): `gemini-4-hydrogen` accepted `cacheControl`
       `OFF` and answered. It does not prove what Google bills. No live call was made for this
       adapter change.
+- [x] Google drift watch pricing and changelog sources. The watch reads four public sources: the
+      deprecations page, the pricing page, the release notes changelog from 2026-10-01 onward, and
+      the discovery document.
+
+      1. Sources and snapshots. Added `.github/drift/pricing.txt` and
+         `.github/drift/changelog.txt`. The pricing snapshot has 460 lines: 446 table rows, 8
+         blockquotes in `section | notice | text` form, and 6 Notes items. The changelog snapshot has
+         50 lines. The deprecations snapshot now has 108 rows, including `Agent.base_environment`,
+         which the library does not use. The discovery snapshot stays at revision 20261223 with
+         1367 data lines. The snapshot sizes are 14,984 bytes for deprecations, 70,086 for pricing,
+         35,892 for changelog and 53,133 for discovery.
+      2. Failure handling. Each source is fetched, parsed and compared on its own. Exit codes are 0
+         for no change, 1 for a change, 2 for a broken source with no change, and 3 for a broken
+         source with a change. A missing snapshot makes only that source broken. The report names
+         each broken source, gives the reason and says that source was not checked. `--update`
+         writes no snapshot when any source is broken and returns 2. Each report section has its own
+         limit (9000, 15000, 15000 and 11000 characters) and says how many rows were cut. Rows are
+         wrapped in code spans and `@` mentions get a zero-width break. The workflow opens or updates
+         `google-drift` for codes 1 and 3 and `drift-watch-broken` for codes 2 and 3. Both issue
+         steps use `always()`, so both run for code 3, and the job stays red.
+      3. First snapshot review. The pricing comparison found no mismatch in Standard input, output,
+         cached input or audio input for models that have those rows. Differences: five library
+         models have no pricing page section (`gemini-4-argon`, `gemini-3.7-flash`,
+         `gemini-3.5-flash`, `gemini-2.5-pro`, `gemini-2.5-flash`). Image models publish a lower
+         text and thinking output rate, while the library uses the image rate for all output. The
+         page publishes no cached-input row for image, TTS and 3.5 Transcribe models. The library
+         uses its input-rate fallback there, except 3.1 Flash Image keeps $0.25 from an older page.
+         Some image and TTS models have no Flex or Priority rows, so the library's default 0.5 and
+         1.8 multipliers have no page row to match. The 2027-01-01 changes for 3.8 Flash, 3.6 Flash
+         and the 3.8 TTS models match. The 2027-01-12 1.25x Gemini 4 cache-write warning matches,
+         but the pricing page gives no 4,096-token minimum there; the library uses 4,096 from the
+         caching page. Changelog entries from 2026-10-01 that touch a supported model, field or
+         endpoint and that this file does not cover: 2026-11-04 voice remixing for 3.8 TTS
+         (`POST /v1beta/voices`; the wrapper covers design and replication only), 2026-11-05
+         multimodal function responses and `displayName` and `mediaProcessing` fields. The discovery
+         document has `FunctionResponse` with `id`, `name`, `parts`, `response`, `scheduling` and
+         `willContinue`. The media fields are on `FunctionResponsePart`, which is an item of
+         `FunctionResponse.parts`. The library class `FunctionResponsePart` is what Google calls
+         `FunctionResponse`. It has two problems: it has no `parts` list, and it sends
+         `documentMetadata`, `audioMetadata`, `spreadsheetMetadata`, `videoMetadata` and
+         `mediaResolution` one level too high. No live call has tested this. The fix is separate
+         work. Then 2026-12-04 durable implicit caching (SSD) for Gemini 4 models, and 2026-12-10
+         Gemini Transcribe 1 release and price (this file mentions the model in probe notes only;
+         there is no constant or pricing entry).
+      4. Tests and docs. Added 14 Python tests for a total of 20. They cover tiers, notices, Notes,
+         the AI Agent Context block, changelog items, the date cutoff, the missing comma, an invalid
+         heading, a changelog below the minimum line count, exit codes 0 to 3, a missing snapshot,
+         `--update` with a broken source, section limits, mention escaping, and the cache-write
+         warning plus changelog case. Broken-code checks: dropping notices failed 2 tests; dropping
+         tiers failed 1; skipping other sources when one is broken failed 3; skipping the broken
+         update guard failed 1; removing the changelog minimum check failed 1. The script docstring,
+         workflow header and `RELEASE-RUNBOOK.md` describe the four sources and failure handling.
+         The watch still does not read the model pages or the guides, such as the caching page.
+
+      Verified: Python unittest discovery passes (20 of 20). After `--update`, the real check
+      printed "No drift." and exited 0 twice. The workflow YAML parses. Our own changed lines have 0
+      em dashes; the snapshots can contain them from Google's text. No library code or .NET test
+      changed. No live Gemini API call was made, and `google-drift-watch.yml` was not dispatched.
 ---
 
 ## Success metrics
