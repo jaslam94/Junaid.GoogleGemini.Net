@@ -11,8 +11,20 @@
 		<Description>Microsoft.Extensions.AI adapters (IChatClient, IEmbeddingGenerator) for Junaid.GoogleGemini.Net. Use Google Gemini anywhere the .NET AI abstractions are consumed. AI agents (Claude Code and OpenCode) build it. See the README.</Description>
 		<PackageTags>GoogleGemini;Gemini;Microsoft.Extensions.AI;IChatClient;AI;LLM;dotnet</PackageTags>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
-		<Version>6.4.3</Version>
+		<Version>6.5.0</Version>
 		<PackageReleaseNotes>
+			6.5.0: Gemini-specific options through ChatOptions.RawRepresentationFactory. There is no breaking change to
+			compiled code.
+			(1) Return a GeminiRequestOptions from the factory to set fields that ChatOptions does not have, such as
+			CacheControlMode, ServiceTier, Labels, Store and SafetySettings.
+			(2) A value that you set on GeminiRequestOptions wins over ChatOptions. System instructions, stop sequences
+			and tools are combined.
+			(3) Behavior change. Earlier versions ignored this factory. If your code already sets one that returns
+			GeminiRequestOptions, those options now apply. The adapter ignores null and other types.
+			(4) A raw FunctionCallingConfig applies to every call. With mode ANY and UseFunctionInvocation(), the loop
+			can run until its iteration limit, and each round costs money. Use ChatOptions.ToolMode to require a call.
+			(5) This version requires core 6.15.0. Both packages publish from the same v6.15.0 tag.
+			We made no live call through the adapter for this release.
 			6.4.3: version bump to ship the updated README. There is no code change and no breaking change.
 			(1) The package README is the current repository README, with the Gemini Helium
 			documentation. ReasoningEffort.None maps to the minimal thinking level, which Helium

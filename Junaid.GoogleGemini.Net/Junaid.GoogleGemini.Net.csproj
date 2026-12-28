@@ -19,8 +19,24 @@
 		<Description>A .NET client for the Google Gemini API. It has built-in retries and rate limiting, OpenTelemetry support, and dependency injection, and it fits naturally into ASP.NET Core. AI agents (Claude Code and OpenCode) build it. See the README.</Description>
 		<PackageTags>GoogleGemini;Gemini;GenerativeAI;AI;LLM;GoogleAI;dotnet;aspnetcore;IChatClient</PackageTags>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
-		<Version>6.14.0</Version>
+		<Version>6.15.0</Version>
 		<PackageReleaseNotes>
+			6.15.0: adds an opt-out for Gemini 4 cache writes and prices them in the cost governor. There is no
+			breaking change. Read point 2 if you set a budget.
+			(1) Cache-write opt-out. Google says that from January 12, 2027, tokens written to the implicit cache on
+			Gemini 4 models cost 1.25 times the base input rate, for prompts of 4,096 tokens or more. Set
+			GeminiRequestOptions.CacheControlMode to GeminiConstants.CacheControlModes.Off to stop new cache writes
+			for one request. Google says cached reads still work.
+			(2) Cost governor. From January 12, 2027 at 00:00 UTC, the built-in prices of the five Gemini 4 models
+			include this charge. Google reports no cache-write token count, so the governor uses an upper-bound
+			estimate. It applies 1.25 to all non-cached prompt tokens. Tracked spend can be higher than the bill, and a
+			budget can stop calls sooner. A request with the mode Off uses the base rate.
+			(3) Custom prices. New ModelPricing.CacheWriteMultiplier (default 1.0) and CacheWriteMinimumTokens (default
+			0). An entry in ModelPricingOverrides replaces the whole built-in entry, so set the multiplier there to
+			include the charge.
+			(4) Live test. On December 28, 2026, gemini-4-hydrogen accepted the mode Off and answered (run 52296786309,
+			billed key, 1 of 1). That does not prove what Google bills. We did not test the other Gemini 4 models or
+			streaming with this mode. The full live test suite did not run for this release.
 			6.14.0: adds Gemini Helium, document content layers and automatic video processing. There
 			is no breaking change.
 			(1) Gemini Helium. New Models.GeminiHelium for gemini-helium, Google's successor to Hydrogen.
@@ -381,45 +397,7 @@
 			without the field set. Not an error, just silently ignored, worse for DX than a hard
 			rejection. EmbeddingService now logs a one-time warning when this combination is used.
 			No breaking changes.
-			6.6.0: adds speech-to-text (STT). New ITranscriptionService (TranscribeAsync/
-			TranscribeFileAsync/StreamTranscribeAsync/GetInteractionAsync), registered by AddGemini like
-			every other service, wraps Gemini's dedicated gemini-3.5-transcribe model: diarization,
-			word-level timestamps, and custom vocabulary biasing, on top of a plain transcript.
-			This is the direct mirror of 6.5.0's TTS: TTS turns text into audio, this turns audio into
-			text. Unlike every other feature in this library, the dedicated transcription model is NOT
-			reachable through generateContent. It lives behind a different endpoint, the Interactions
-			API, with its own request shape, response shape, error shape, and SSE streaming protocol
-			(named events, not one response-shaped chunk per line). Building this required a new
-			InteractionRequest/Interaction/InteractionUsage/InteractionsApiErrorResponse model family
-			and new IGeminiClient.PostInteractionAsync/GetInteractionAsync/StreamInteractionAsync
-			methods, not a reuse of the existing generateContent client path (see PLAN-stt.md for why
-			reusing it unmodified would have silently discarded real API error messages).
-			Live-verified against the real API before any code was written, and again after
-			implementation through the actual typed client, not raw REST calls (see PLAN-stt.md):
-			inline audio, file-based audio via the existing Files API, diarization with real distinct
-			speaker labels ("spk:0"/"spk:1", zero-indexed and colon-separated, not the "spk_1" format
-			some docs describe), word timestamps, and streaming all confirmed working end to end.
-			Also caught and fixed, before shipping, a real usage-accounting quirk: the API's own
-			total_output_tokens field reads 0 in every call observed, even ones that produced real
-			output text; the actual output token count has to be read from a nested
-			model_invocation_token_counts field instead, or cost governance would silently price every
-			transcription's output at $0 forever. Adds the gemini-3.5-transcribe model constant and a
-			cost-governance pricing entry. CustomVocabulary is rejected by the API when combined with
-			DiarizationMode/TimestampGranularities; TranscriptionOptions validates this client-side
-			before any network call, confirmed against the real API's rejection.
-			A separate, deliberate second-pass review (done after the first build-and-test-green pass
-			already reported success) found and fixed three more real bugs before merge, none caught
-			by the first pass's own tests: StreamInteractionAsync mutated the caller's own request
-			object in place instead of cloning it (this library's established pattern, e.g.
-			GenerateAudioAsync/StreamAudioAsync's "on a cloned options object"); StreamTranscribeAsync
-			was not a real async iterator, so a validation exception threw synchronously at call time
-			instead of on first enumeration, unlike every other streaming method in this library,
-			meaning it could escape a caller's try/catch around only the "await foreach"; and the
-			usage-mapping helper's TotalTokenCount omitted thought tokens (no observable effect today,
-			fixed for correctness). Added an ASP.NET Core sample /transcribe endpoint, actually run
-			against a live key, round-tripping through both TTS and STT. See PLAN-stt.md section 10
-			for the full account. No breaking changes.
-			For 6.5.0 and earlier, see ROADMAP.md:
+			For 6.6.0 and earlier, see ROADMAP.md:
 			https://github.com/jaslam94/Junaid.GoogleGemini.Net/blob/master/ROADMAP.md
 		</PackageReleaseNotes>
 
