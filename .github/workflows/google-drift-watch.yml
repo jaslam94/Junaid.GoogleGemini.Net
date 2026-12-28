@@ -18,10 +18,10 @@ name: Google drift watch
 # workflow opens or updates both issues and the job stays red.
 #
 # Why it exists. In 2026 Google shipped Gemini 4 models, moved a TTS shutdown date by a month,
-# rerouted two models and announced a Gemini 4 cache-write charge only on the pricing page and in the
-# changelog. This library learned about each change by hand, and some of them late. The weekly
-# live-test run (integration.yml) cannot catch most of these. It needs a key, it skips the paid-tier
-# tests, and a model that still answers today may be scheduled to disappear.
+# rerouted two models and announced a Gemini 4 cache-write charge on the pricing page, in the
+# changelog and on the caching page. This library learned about each change by hand, and some of
+# them late. The weekly live-test run (integration.yml) cannot catch most of these. It needs a key,
+# it skips the paid-tier tests, and a model that still answers today may be scheduled to disappear.
 #
 # What to do when it opens an issue. Read the report. Change the library if it needs a change. Then
 # update the snapshots and commit them:

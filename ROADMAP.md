@@ -1611,21 +1611,27 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          caching page. Changelog entries from 2026-10-01 that touch a supported model, field or
          endpoint and that this file does not cover: 2026-11-04 voice remixing for 3.8 TTS
          (`POST /v1beta/voices`; the wrapper covers design and replication only), 2026-11-05
-         multimodal function responses and `displayName` and `mediaProcessing` fields
-         (`FunctionResponsePart` lacks `fileData`, `inlineData`, `displayName` and `mediaProcessing`),
-         2026-12-04 durable implicit caching (SSD) for Gemini 4 models, and 2026-12-10 Gemini
-         Transcribe 1 release and price (this file mentions the model in probe notes only; there is
-         no constant or pricing entry).
-      4. Tests and docs. Added 13 Python tests for a total of 19. They cover tiers, notices, Notes,
+         multimodal function responses and `displayName` and `mediaProcessing` fields. The discovery
+         document has `FunctionResponse` with `id`, `name`, `parts`, `response`, `scheduling` and
+         `willContinue`. The media fields are on `FunctionResponsePart`, which is an item of
+         `FunctionResponse.parts`. The library class `FunctionResponsePart` is what Google calls
+         `FunctionResponse`. It has two problems: it has no `parts` list, and it sends
+         `documentMetadata`, `audioMetadata`, `spreadsheetMetadata`, `videoMetadata` and
+         `mediaResolution` one level too high. No live call has tested this. The fix is separate
+         work. Then 2026-12-04 durable implicit caching (SSD) for Gemini 4 models, and 2026-12-10
+         Gemini Transcribe 1 release and price (this file mentions the model in probe notes only;
+         there is no constant or pricing entry).
+      4. Tests and docs. Added 14 Python tests for a total of 20. They cover tiers, notices, Notes,
          the AI Agent Context block, changelog items, the date cutoff, the missing comma, an invalid
-         heading, exit codes 0 to 3, a missing snapshot, `--update` with a broken source, section
-         limits, mention escaping, and the cache-write warning plus changelog case. Broken-code
-         checks: dropping notices failed 2 tests; dropping tiers failed 1; skipping other sources
-         when one is broken failed 3; skipping the broken update guard failed 1. The script docstring,
+         heading, a changelog below the minimum line count, exit codes 0 to 3, a missing snapshot,
+         `--update` with a broken source, section limits, mention escaping, and the cache-write
+         warning plus changelog case. Broken-code checks: dropping notices failed 2 tests; dropping
+         tiers failed 1; skipping other sources when one is broken failed 3; skipping the broken
+         update guard failed 1; removing the changelog minimum check failed 1. The script docstring,
          workflow header and `RELEASE-RUNBOOK.md` describe the four sources and failure handling.
          The watch still does not read the model pages or the guides, such as the caching page.
 
-      Verified: Python unittest discovery passes (19 of 19). After `--update`, the real check
+      Verified: Python unittest discovery passes (20 of 20). After `--update`, the real check
       printed "No drift." and exited 0 twice. The workflow YAML parses. Our own changed lines have 0
       em dashes; the snapshots can contain them from Google's text. No library code or .NET test
       changed. No live Gemini API call was made, and `google-drift-watch.yml` was not dispatched.

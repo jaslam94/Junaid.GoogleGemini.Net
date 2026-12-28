@@ -534,6 +534,23 @@ class MainTests(unittest.TestCase):
         self.assertIn("pricing table rows (need 300)", report)
         self.assertNotIn("Deprecations page", report)
 
+    def test_changelog_with_fewer_than_minimum_items_is_broken(self):
+        self.write_matching_snapshots()
+        self.files["changelog"].write_text(
+            "## December 22, 2026 {#12-22-2026}\n\n*   Only one item\n",
+            encoding="utf-8",
+        )
+
+        code, _, stderr, report = self.run_main()
+
+        self.assertEqual(2, code)
+        self.assertIn("Changelog", stderr)
+        self.assertIn("changelog lines (need 30)", stderr)
+        self.assertIsNotNone(report)
+        self.assertIn("## Changelog (broken)", report)
+        self.assertIn("This source was not checked.", report)
+        self.assertIn("changelog lines (need 30)", report)
+
     def test_missing_snapshot_makes_only_that_source_broken(self):
         self.write_matching_snapshots()
         self.snapshots["pricing"].unlink()
