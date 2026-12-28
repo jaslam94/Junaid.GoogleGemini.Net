@@ -70,14 +70,14 @@ exact.
   `SystemInstruction`, `Tools`, or `CachedContent` tokens, because the token-counting endpoint's
   request shape omits them. For calls that use those, the estimate can undercount input.
 - The estimate always prices the full counted input at the standard (non-cached) rate, because it
-  cannot know in advance how much Gemini will serve from cache. From 12 January 2027, when the model
-  has a cache-write minimum and the request does not opt out, it also applies `CacheWriteMultiplier`
-  to the input side when the counted tokens meet the minimum. Google may write fewer tokens than
-  that, so this is an upper bound on the cache-write charge for the counted tokens. It is not always
-  conservative: the counted tokens leave out `SystemInstruction`, `Tools` and `CachedContent`. If
-  the counted part is below 4,096 but the full prompt is not, the estimate does not apply the 1.25
-  rule. The cost recorded after the call uses Google's full `PromptTokenCount`, so it does not have
-  this gap.
+  cannot know in advance how much Gemini will serve from cache. Version 6.15.0 adds this rule: from
+  12 January 2027, when the model has a cache-write minimum and the request does not opt out, it
+  also applies `CacheWriteMultiplier` to the input side when the counted tokens meet the minimum.
+  Google may write fewer tokens than that, so this is an upper bound on the cache-write charge
+  for the counted tokens. It is not always conservative: the counted tokens leave out
+  `SystemInstruction`, `Tools` and `CachedContent`. If the counted part is below 4,096 but the full
+  prompt is not, the estimate does not apply the 1.25 rule. The cost recorded after the call uses
+  Google's full `PromptTokenCount`, so it does not have this gap.
 - Output cost has a bound only when the request sets `GeminiRequestOptions.MaxTokens`. A positive
   `ThinkingBudget` widens the bound, because thinking tokens bill as output too. If you leave
   `MaxTokens` unset, only the input side has a bound. The output cost stays unknown until the call
@@ -148,13 +148,14 @@ Neon again on 2026-12-06, and Helium on 2026-12-27):
 Prices are per million tokens. None of the five models has a high-volume tier. Google prices the
 full 1M-token context at one rate. Thinking tokens bill as output, as on every other model.
 
-Google says that from 12 January 2027, tokens written to the implicit cache on all Gemini 4 models
-cost 1.25 times the base input rate of the service tier. The minimum prompt size is 4,096 tokens.
-Cached reads stay at 0.05 times the input rate, and written content stays cached for at least 5
-minutes by default. Batch jobs and Gemini 3 and earlier models do not change. Google gives no time
-zone, so the governor switches at 00:00 UTC on 2027-01-12. The change raises the price, so the
-earliest plausible hour is the safe choice. We treat Helium as covered: the deprecations page lists
-it under Gemini 4 models, and the caching page gives it the same 4,096-token minimum.
+Version 6.15.0 adds this charge to the built-in prices. Google says that from 12 January 2027,
+tokens written to the implicit cache on all Gemini 4 models cost 1.25 times the base input rate of
+the service tier. The minimum prompt size is 4,096 tokens. Cached reads stay at 0.05 times the input
+rate, and written content stays cached for at least 5 minutes by default. Batch jobs and Gemini 3
+and earlier models do not change. Google gives no time zone, so the governor switches at 00:00 UTC
+on 2027-01-12. The change raises the price, so the earliest plausible hour is the safe choice. We
+treat Helium as covered: the deprecations page lists it under Gemini 4 models, and the caching page
+gives it the same 4,096-token minimum.
 
 `UsageMetadata` has no field for cache-write tokens, so the governor can only estimate this charge.
 When `PromptTokenCount` is at least `CacheWriteMinimumTokens` and the request did not opt out, the

@@ -1440,7 +1440,7 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       Not verified: the run did not test unset `MediaProcessing` on Helium, `AUTO` with
       `VideoMetadata`, the PDF default without `DocumentMetadata`, or the Extensions.AI adapter with
       Helium.
-- [x] Gemini 4 cache-write pricing (no version number yet). Google says that from 2027-01-12,
+- [x] Gemini 4 cache-write pricing (6.15.0). Google says that from 2027-01-12,
       tokens written to the implicit cache on all Gemini 4 models cost 1.25 times the base input
       rate of the service tier. The minimum prompt size is 4,096 tokens. Cached reads stay at 0.05
       times the input rate, and written content stays cached for at least 5 minutes by default.
@@ -1494,7 +1494,10 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          test for Hydrogen with `OFF` passed on 2026-12-28 (run 52296786309, billed key, commit
          8166589, 1 of 1): `gemini-4-hydrogen` accepted `cacheControl` `OFF` and answered. This
          does not prove what Google bills. README, cost governance, files and caching, and
-         extensions AI docs are updated.
+         extensions AI docs are updated. The scheduled smoke run on 2026-12-28 (run 52326018730,
+         free key, commit 60ab047) passed 11 of 12. `Helium_Answers` passed.
+         `SamplingParameters_AreAcceptedAndIgnored_On38Flash` timed out after 1 m 40 s on
+         `gemini-3.8-flash`. That run was before PR #130.
       5. Broken-code checks. Each new governor rule was broken once and a focused test failed: the
          2027-01-12 date, the 1.25 multiplier, the 4,096 threshold comparison, the `OFF` opt-out,
          the non-cached prompt scope, the tool-use exclusion, audio input, the tier multiplier, the
@@ -1510,7 +1513,7 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       Not verified: no bill or cache-write meter was checked, so the 1.25 rule is from Google's
       docs and the governor uses an upper-bound estimate, and the live test does not prove what
       Google bills.
-- [x] Gemini-specific options in the Extensions.AI adapter (no version number yet).
+- [x] Gemini-specific options in the Extensions.AI adapter (Extensions.AI 6.5.0).
       `ChatOptions.RawRepresentationFactory` now gives `IChatClient` callers access to the full
       `GeminiRequestOptions`, including `CacheControlMode`. No core code or public API changed.
 

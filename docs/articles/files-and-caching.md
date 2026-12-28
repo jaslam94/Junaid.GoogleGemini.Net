@@ -124,10 +124,11 @@ var response = await gemini.GenerateAsync(prompt, new GeminiRequestOptions
 });
 ```
 
-The library sends `"cacheControl": { "mode": "OFF" }` at the top level of the request body. Google
-accepts the field now, and it takes effect from 12 January 2027. Google rejects `cacheControl`
-together with `CachedContent` unless the mode is `OFF`. The cost governor applies the 1.25x
-upper-bound estimate unless the request sets `OFF`. `IChatClient` callers can set the same mode
+Version 6.15.0 adds `GeminiRequestOptions.CacheControlMode`. The library sends
+`"cacheControl": { "mode": "OFF" }` at the top level of the request body. Google accepts the field
+now, and it takes effect from 12 January 2027. Google rejects `cacheControl` together with
+`CachedContent` unless the mode is `OFF`. The cost governor applies the 1.25x upper-bound estimate
+unless the request sets `OFF`. `IChatClient` callers with Extensions.AI 6.5.0 can set the same mode
 through `RawRepresentationFactory`. See [Gemini-specific options](extensions-ai.md#gemini-specific-options).
 
 ## Office and OpenDocument files

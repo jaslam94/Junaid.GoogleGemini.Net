@@ -228,7 +228,7 @@ The other presets are `CreateStrictSafetySettings()`, `CreatePermissiveSafetySet
 > - **Cache writes.** Google says that from 12 January 2027, tokens written to the implicit cache on
 >   Gemini 4 models cost 1.25 times the base input rate, with a 4,096-token minimum. Cached reads
 >   stay at 0.05 times the input rate, and written content stays cached for at least 5 minutes by
->   default. Batch jobs and Gemini 3 and earlier models do not change. Set
+>   default. Batch jobs and Gemini 3 and earlier models do not change. Version 6.15.0 adds
 >   `CacheControlMode = GeminiConstants.CacheControlModes.Off` to stop new cache writes for one
 >   request while cached reads still work. Usage metadata has no cache-write token count, so the
 >   cost governor uses an upper-bound estimate unless the request sets `OFF`. See
@@ -358,6 +358,10 @@ Use Gemini anywhere the .NET AI abstractions are consumed (Semantic Kernel, agen
 
 The adapter covers chat, function calling, web search, images and files, typed output, reasoning
 and embeddings. See the [adapter guide](https://jaslam94.github.io/Junaid.GoogleGemini.Net/articles/extensions-ai.html) for the limits.
+
+Extensions.AI 6.5.0 adds `ChatOptions.RawRepresentationFactory` for Gemini-specific options such as
+`CacheControlMode` and `ServiceTier`. Return a `GeminiRequestOptions` from the factory, and raw values
+win over `ChatOptions`. See [Gemini-specific options](https://jaslam94.github.io/Junaid.GoogleGemini.Net/articles/extensions-ai.html#gemini-specific-options) for details.
 
 ```csharp
 builder.Services.AddGemini(builder.Configuration.GetSection("Gemini"));
