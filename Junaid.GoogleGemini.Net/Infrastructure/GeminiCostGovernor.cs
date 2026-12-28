@@ -581,7 +581,11 @@ public sealed class GeminiCostGovernor : ICostGovernor
         //    (non-cached) rate. When the counted tokens meet the model's cache-write minimum and the
         //    request does not opt out, the input side is also multiplied by CacheWriteMultiplier
         //    (1.25 for Gemini 4). Google may write fewer tokens than that, so this is an upper bound
-        //    on the cache-write charge, not an exact bill. It stays at or above the actual input cost.
+        //    on the cache-write charge for the counted tokens, not an exact bill. The counted tokens
+        //    leave out SystemInstruction, Tools and CachedContent. If that omitted part pushes the
+        //    full prompt to the minimum while the count stays below it, the estimate misses the
+        //    cache-write rule. The cost recorded after the call uses Google's full PromptTokenCount,
+        //    so it does not have this gap.
         //  - Output is only bounded when the caller set MaxTokens (optionally widened by a positive
         //    ThinkingBudget, since thinking tokens bill as output too (see ComputeCost). If MaxTokens
         //    is unset, maxOutputTokens is null and only the input side is bounded; the real call could
@@ -687,15 +691,16 @@ public sealed class GeminiCostGovernor : ICostGovernor
         return inputCost + cachedCost + outputCost;
     }
 
-    // Cache-write premium applies only when the pricing entry sets a positive minimum and the prompt
-    // meets it, and only when the request did not opt out with cacheControl.mode = "OFF". A null
-    // mode (including the public RecordSpend method) keeps the higher estimate.
+    // Cache-write premium applies when the prompt meets CacheWriteMinimumTokens and the request did
+    // not opt out with cacheControl.mode = "OFF". A minimum of 0 means no minimum, so the multiplier
+    // applies to every prompt size. The default multiplier of 1.0 keeps an old entry unchanged. A
+    // null mode (including the public RecordSpend method) keeps the higher estimate.
     private static decimal CacheWriteMultiplier(
         ModelPricing pricing,
         int promptTokenCount,
         string? cacheControlMode)
     {
-        if (pricing.CacheWriteMinimumTokens <= 0 || promptTokenCount < pricing.CacheWriteMinimumTokens)
+        if (promptTokenCount < pricing.CacheWriteMinimumTokens)
         {
             return 1.0m;
         }

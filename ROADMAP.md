@@ -1439,7 +1439,7 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       prices. That does not prove what Google bills.
       Not verified: the run did not test unset `MediaProcessing` on Helium, `AUTO` with
       `VideoMetadata`, the PDF default without `DocumentMetadata`, or the Extensions.AI adapter with
-      Helium. The demo does not use `GeminiHelium` yet.
+      Helium.
 - [x] Gemini 4 cache-write pricing (no version number yet). Google says that from 2027-01-12,
       tokens written to the implicit cache on all Gemini 4 models cost 1.25 times the base input
       rate of the service tier. The minimum prompt size is 4,096 tokens. Cached reads stay at 0.05
@@ -1464,8 +1464,8 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          ignores `AdditionalProperties` and has no hook for `CacheControlMode`. We did not invent a
          route. `docs/articles/extensions-ai.md` says the adapter cannot set it.
       3. Cost governor. `ModelPricing.CacheWriteMultiplier` defaults to 1.0 and
-         `CacheWriteMinimumTokens` defaults to 0, so an entry that does not set them prices as
-         before. `DefaultPricing` chains the Gemini 4 cache-write step on 2027-01-12 at 00:00 UTC:
+         `CacheWriteMinimumTokens` defaults to 0, so an entry that does not set the multiplier
+         prices as before. `DefaultPricing` chains the Gemini 4 cache-write step on 2027-01-12 at 00:00 UTC:
          1.25 times input and a 4,096-token minimum for Helium, Hydrogen, Carbon, Argon and Neon.
          Carbon and Argon chain the new step after the 2026-12-01 price rise. Because the change
          raises the price, 00:00 UTC is the safe hour. `ComputeCost` multiplies only the cost of
@@ -1476,25 +1476,31 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          `GenerateContentRequest` on the unary and streaming paths. The two Interactions calls keep
          the public method. A call through the public `RecordSpend` has no mode and uses the higher
          estimate. `CheckEstimatedRequestCost` applies the same rule to counted input tokens, and
-         `GeminiService` passes the mode from all four estimate callers. An override replaces the
-         whole entry, so a Gemini 4 override gets no cache-write charge until the user sets both
-         properties.
+         `GeminiService` passes the mode from all four estimate callers. The counted tokens omit
+         `SystemInstruction`, `Tools` and `CachedContent`, so the estimate can miss the 1.25 rule
+         when the counted part is below the minimum and the full prompt is not. The post-call cost
+         uses Google's full `PromptTokenCount`. An override replaces the whole entry. Set
+         `CacheWriteMultiplier` above 1.0 to turn the charge on; a minimum of 0 means the multiplier
+         applies to every prompt size, and `CacheWriteMinimumTokens` only limits it to larger
+         prompts.
       4. Tests and docs. Unit tests cover JSON `OFF` on text, image, chat and raw `Content`
          requests, unary and streaming, plus null omission and `Clone`. Fixed-clock governor tests
          cover all five models one second before and at 2027-01-12, 4,095 and 4,096 tokens, opt-out,
          part cached prompts, Flex and Priority, audio input, tool-use tokens, a Gemini 3 model,
-         Carbon's three price steps, an old-style override, the public method, the estimate path,
+         Carbon's three price steps, overrides with only `CacheWriteMultiplier`, only
+         `CacheWriteMinimumTokens`, both and neither, the public method, the estimate path,
          `GeminiService`'s four callers, and the mode reaching the governor on both paths. A live
          test for Hydrogen with `OFF` is written and not run. README, cost governance, files and
          caching, and extensions AI docs are updated.
       5. Broken-code checks. Each new governor rule was broken once and a focused test failed: the
          2027-01-12 date, the 1.25 multiplier, the 4,096 threshold comparison, the `OFF` opt-out,
          the non-cached prompt scope, the tool-use exclusion, audio input, the tier multiplier, the
-         estimate path, the client mode handoff, and the default property values. The originals
-         were restored after each check.
+         estimate path, the client mode handoff, and the zero-minimum rule. Restoring the old
+         zero-minimum check made the 100-token override test fail. The originals were restored after
+         each check.
 
       Verified: `dotnet build Junaid.GoogleGemini.Net.sln -c Release` has 0 warnings and 0 errors,
-      and package validation passes. The unit suite passes on `net10.0` (723) and `net48` (635).
+      and package validation passes. The unit suite passes on `net10.0` (725) and `net48` (637).
       The integration test project compiles. `docfx docs/docfx.json` has 0 warnings and 0 errors.
       Changed files have 0 em dashes.
       Not verified: the new live test was not run, and no live Gemini API calls were made. No bill

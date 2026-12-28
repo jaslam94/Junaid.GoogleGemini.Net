@@ -178,7 +178,7 @@ public class GeminiCostGovernorCacheWriteTests
     }
 
     [Fact]
-    public void OldStyleOverride_HasNoCacheWriteCharge_UntilBothNewPropertiesAreSet()
+    public void Override_WithoutCacheWriteMultiplier_HasNoCacheWriteCharge()
     {
         var usage = new UsageMetadata { PromptTokenCount = 10_000, CandidatesTokenCount = 0 };
         var oldStyle = new Dictionary<string, ModelPricing>
@@ -190,7 +190,45 @@ public class GeminiCostGovernorCacheWriteTests
                 CachedInputPerMillionTokensUsd = 0.50m,
             },
         };
-        var cacheAware = new Dictionary<string, ModelPricing>
+        var onlyMinimum = new Dictionary<string, ModelPricing>
+        {
+            ["gemini-4-hydrogen"] = new()
+            {
+                InputPerMillionTokensUsd = 1.00m,
+                OutputPerMillionTokensUsd = 1.00m,
+                CachedInputPerMillionTokensUsd = 0.50m,
+                CacheWriteMinimumTokens = 4_096,
+            },
+        };
+
+        Assert.Equal(0.01m, CostWithMode("gemini-4-hydrogen", CacheWriteStart, usage, overrides: oldStyle));
+        Assert.Equal(0.01m, CostWithMode("gemini-4-hydrogen", CacheWriteStart, usage, overrides: onlyMinimum));
+    }
+
+    [Fact]
+    public void Override_WithOnlyCacheWriteMultiplier_ChargesOnA100TokenPrompt()
+    {
+        var overrides = new Dictionary<string, ModelPricing>
+        {
+            ["gemini-4-hydrogen"] = new()
+            {
+                InputPerMillionTokensUsd = 1.00m,
+                OutputPerMillionTokensUsd = 1.00m,
+                CachedInputPerMillionTokensUsd = 0.50m,
+                CacheWriteMultiplier = 1.25m,
+            },
+        };
+        var usage = new UsageMetadata { PromptTokenCount = 100, CandidatesTokenCount = 0 };
+
+        var cost = CostWithMode("gemini-4-hydrogen", CacheWriteStart, usage, overrides: overrides);
+
+        Assert.Equal(100m * 1.00m * 1.25m / 1_000_000m, cost);
+    }
+
+    [Fact]
+    public void Override_WithMultiplierAndMinimum_ChargesOnlyAtOrAboveTheMinimum()
+    {
+        var overrides = new Dictionary<string, ModelPricing>
         {
             ["gemini-4-hydrogen"] = new()
             {
@@ -202,8 +240,19 @@ public class GeminiCostGovernorCacheWriteTests
             },
         };
 
-        Assert.Equal(0.01m, CostWithMode("gemini-4-hydrogen", CacheWriteStart, usage, overrides: oldStyle));
-        Assert.Equal(0.0125m, CostWithMode("gemini-4-hydrogen", CacheWriteStart, usage, overrides: cacheAware));
+        var below = CostWithMode(
+            "gemini-4-hydrogen",
+            CacheWriteStart,
+            new UsageMetadata { PromptTokenCount = 4_095, CandidatesTokenCount = 0 },
+            overrides: overrides);
+        var at = CostWithMode(
+            "gemini-4-hydrogen",
+            CacheWriteStart,
+            new UsageMetadata { PromptTokenCount = 4_096, CandidatesTokenCount = 0 },
+            overrides: overrides);
+
+        Assert.Equal(4_095m * 1.00m / 1_000_000m, below);
+        Assert.Equal(4_096m * 1.00m * 1.25m / 1_000_000m, at);
     }
 
     [Fact]

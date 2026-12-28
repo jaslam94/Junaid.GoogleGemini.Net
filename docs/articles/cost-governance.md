@@ -69,12 +69,15 @@ exact.
   `CountTokensAsync(prompt, options, ct)` call runs first. The count does not include
   `SystemInstruction`, `Tools`, or `CachedContent` tokens, because the token-counting endpoint's
   request shape omits them. For calls that use those, the estimate can undercount input.
-- The estimate always prices the full input at the standard (non-cached) rate, because it cannot
-  know in advance how much Gemini will serve from cache. From 12 January 2027, when the model has a
-  cache-write minimum and the request does not opt out, it also applies `CacheWriteMultiplier` to
-  the input side when the counted tokens meet the minimum. Google may write fewer tokens than that,
-  so this is an upper bound on the cache-write charge. On this point the estimate is conservative.
-  It over-estimates and never under-estimates.
+- The estimate always prices the full counted input at the standard (non-cached) rate, because it
+  cannot know in advance how much Gemini will serve from cache. From 12 January 2027, when the model
+  has a cache-write minimum and the request does not opt out, it also applies `CacheWriteMultiplier`
+  to the input side when the counted tokens meet the minimum. Google may write fewer tokens than
+  that, so this is an upper bound on the cache-write charge for the counted tokens. It is not always
+  conservative: the counted tokens leave out `SystemInstruction`, `Tools` and `CachedContent`. If
+  the counted part is below 4,096 but the full prompt is not, the estimate does not apply the 1.25
+  rule. The cost recorded after the call uses Google's full `PromptTokenCount`, so it does not have
+  this gap.
 - Output cost has a bound only when the request sets `GeminiRequestOptions.MaxTokens`. A positive
   `ThinkingBudget` widens the bound, because thinking tokens bill as output too. If you leave
   `MaxTokens` unset, only the input side has a bound. The output cost stays unknown until the call
@@ -168,9 +171,11 @@ prompt tokens: 6,000 / 1,000,000 x $1.50 x 1.25 = $0.01125. Cached reads cost 4,
 $0.075 = $0.0003. Output costs 5,000 / 1,000,000 x $7.50 = $0.0375. The total is $0.04905. If Google
 writes fewer tokens to the cache, the real bill is lower.
 
-`ModelPricingOverrides` replaces the whole pricing entry. An override for a Gemini 4 model gets no
-cache-write charge until you set both `CacheWriteMultiplier` and `CacheWriteMinimumTokens`, for
-example `CacheWriteMultiplier = 1.25m` and `CacheWriteMinimumTokens = 4096`.
+`ModelPricingOverrides` replaces the whole pricing entry. Set `CacheWriteMultiplier` above 1.0 on an
+override to turn on the cache-write charge, for example `CacheWriteMultiplier = 1.25m`. A multiplier
+of 1.0, the default, gets no cache-write charge. `CacheWriteMinimumTokens` defaults to 0, so the
+multiplier applies to every prompt size unless you set it, for example `CacheWriteMinimumTokens = 4096`
+to limit the charge to larger prompts.
 
 Google retired `gemini-4-argon` on 2026-12-15 and routes it to `gemini-4-carbon` at Carbon's rates.
 The table keeps the Argon entry for the routing period.
