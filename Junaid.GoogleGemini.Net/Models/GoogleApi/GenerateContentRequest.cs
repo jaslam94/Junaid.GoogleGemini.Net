@@ -54,4 +54,14 @@ public class GenerateContentRequest
     /// </summary>
     [JsonPropertyName("serviceTier")]
     public string? ServiceTier { get; set; }
+
+    /// <summary>
+    /// Optional request-level prefix-caching controls (<c>cacheControl</c>). <c>null</c> sends
+    /// nothing, so the project or platform default applies. Set <see cref="RequestCacheControl.Mode"/>
+    /// to <c>OFF</c> to stop new cache writes for this request while cached reads still work. Google
+    /// says this option starts on 2027-01-12. Google rejects it together with <see cref="CachedContent"/>
+    /// unless the mode is <c>OFF</c>.
+    /// </summary>
+    [JsonPropertyName("cacheControl")]
+    public RequestCacheControl? CacheControl { get; set; }
 }

@@ -1440,6 +1440,66 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       Not verified: the run did not test unset `MediaProcessing` on Helium, `AUTO` with
       `VideoMetadata`, the PDF default without `DocumentMetadata`, or the Extensions.AI adapter with
       Helium. The demo does not use `GeminiHelium` yet.
+- [x] Gemini 4 cache-write pricing (no version number yet). Google says that from 2027-01-12,
+      tokens written to the implicit cache on all Gemini 4 models cost 1.25 times the base input
+      rate of the service tier. The minimum prompt size is 4,096 tokens. Cached reads stay at 0.05
+      times the input rate, and written content stays cached for at least 5 minutes by default.
+      Batch jobs and Gemini 3 and earlier models do not change. We treat Helium as covered: the
+      deprecations page lists it under Gemini 4 models, and the caching page gives it the same
+      4,096-token minimum.
+
+      1. Sources read on 2026-12-28: the caching page section "Upcoming Gemini 4 caching and
+         pricing changes", Google's pricing page, and the v1beta discovery document. The discovery
+         document gives `GenerateContentRequest.cacheControl` as `RequestCacheControl`. Its `mode`
+         is required and has `MODE_UNSPECIFIED` and `OFF`. `cacheControl` cannot be combined with
+         `cachedContent` unless `mode` is `OFF`. Google accepts the field now, and it takes effect
+         on 2027-01-12. Google gives no time zone. `UsageMetadata` has no cache-write token count.
+      2. Request opt-out. Added `RequestCacheControl` with JSON name `mode` and
+         `GenerateContentRequest.CacheControl` with JSON name `cacheControl`. A null value sends
+         nothing. Added `GeminiRequestOptions.CacheControlMode`, copied by `Clone`.
+         `GeminiConstants.CacheControlModes` has only `Off` (`OFF`), with no
+         `MODE_UNSPECIFIED`. `RequestFactory` sets `CacheControl` in all four request builders.
+         `GeminiJsonContext` covers `GenerateContentRequest`, so the nested type uses
+         source-generated JSON. Extensions.AI has no route for this option: `GeminiChatClient`
+         ignores `AdditionalProperties` and has no hook for `CacheControlMode`. We did not invent a
+         route. `docs/articles/extensions-ai.md` says the adapter cannot set it.
+      3. Cost governor. `ModelPricing.CacheWriteMultiplier` defaults to 1.0 and
+         `CacheWriteMinimumTokens` defaults to 0, so an entry that does not set them prices as
+         before. `DefaultPricing` chains the Gemini 4 cache-write step on 2027-01-12 at 00:00 UTC:
+         1.25 times input and a 4,096-token minimum for Helium, Hydrogen, Carbon, Argon and Neon.
+         Carbon and Argon chain the new step after the 2026-12-01 price rise. Because the change
+         raises the price, 00:00 UTC is the safe hour. `ComputeCost` multiplies only the cost of
+         non-cached prompt text and audio by the multiplier, after the service tier multiplier. It
+         does not multiply cached reads, tool-use prompt tokens or output. The result is an upper
+         bound, because Google may write fewer tokens than the prompt contains. An internal
+         `RecordSpend` overload takes the cache mode, and `GeminiClient` passes it from the
+         `GenerateContentRequest` on the unary and streaming paths. The two Interactions calls keep
+         the public method. A call through the public `RecordSpend` has no mode and uses the higher
+         estimate. `CheckEstimatedRequestCost` applies the same rule to counted input tokens, and
+         `GeminiService` passes the mode from all four estimate callers. An override replaces the
+         whole entry, so a Gemini 4 override gets no cache-write charge until the user sets both
+         properties.
+      4. Tests and docs. Unit tests cover JSON `OFF` on text, image, chat and raw `Content`
+         requests, unary and streaming, plus null omission and `Clone`. Fixed-clock governor tests
+         cover all five models one second before and at 2027-01-12, 4,095 and 4,096 tokens, opt-out,
+         part cached prompts, Flex and Priority, audio input, tool-use tokens, a Gemini 3 model,
+         Carbon's three price steps, an old-style override, the public method, the estimate path,
+         `GeminiService`'s four callers, and the mode reaching the governor on both paths. A live
+         test for Hydrogen with `OFF` is written and not run. README, cost governance, files and
+         caching, and extensions AI docs are updated.
+      5. Broken-code checks. Each new governor rule was broken once and a focused test failed: the
+         2027-01-12 date, the 1.25 multiplier, the 4,096 threshold comparison, the `OFF` opt-out,
+         the non-cached prompt scope, the tool-use exclusion, audio input, the tier multiplier, the
+         estimate path, the client mode handoff, and the default property values. The originals
+         were restored after each check.
+
+      Verified: `dotnet build Junaid.GoogleGemini.Net.sln -c Release` has 0 warnings and 0 errors,
+      and package validation passes. The unit suite passes on `net10.0` (723) and `net48` (635).
+      The integration test project compiles. `docfx docs/docfx.json` has 0 warnings and 0 errors.
+      Changed files have 0 em dashes.
+      Not verified: the new live test was not run, and no live Gemini API calls were made. No bill
+      or cache-write meter was checked, so the 1.25 rule is from Google's docs and the governor
+      uses an upper-bound estimate.
 ---
 
 ## Success metrics

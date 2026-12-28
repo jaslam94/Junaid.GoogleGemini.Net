@@ -99,6 +99,21 @@ public class GeminiJsonTests
     }
 
     [Fact]
+    public void SourceGeneratedContext_SerializesCacheControlOffAndOmitsNull()
+    {
+        var request = new GenerateContentRequest
+        {
+            CacheControl = new RequestCacheControl { Mode = GeminiConstants.CacheControlModes.Off },
+        };
+
+        var json = JsonSerializer.Serialize(request, GeminiJsonContext.Default.GenerateContentRequest);
+        var withNull = JsonSerializer.Serialize(new GenerateContentRequest(), GeminiJsonContext.Default.GenerateContentRequest);
+
+        Assert.Contains("\"cacheControl\":{\"mode\":\"OFF\"}", json);
+        Assert.DoesNotContain("cacheControl", withNull);
+    }
+
+    [Fact]
     public void SourceGeneratedContext_SerializesAutoMediaProcessingAndContentLayers()
     {
         var request = new GenerateContentRequest

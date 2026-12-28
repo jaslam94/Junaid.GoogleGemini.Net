@@ -230,6 +230,21 @@ public class Gemini4BehaviorLiveTests(GeminiFixture fixture, ITestOutputHelper o
         Assert.False(string.IsNullOrWhiteSpace(response.Text()));
     }
 
+    // ----- cache control -----
+
+    [RequiresGeminiKey]
+    public async Task CacheControlOff_OnHydrogen_IsAccepted_AndAnswers()
+    {
+        var response = await Gemini.GenerateAsync(Prompt, new GeminiRequestOptions
+        {
+            Model = GeminiConstants.Models.Gemini4Hydrogen,
+            ThinkingLevel = GeminiConstants.ThinkingLevels.Low,
+            CacheControlMode = GeminiConstants.CacheControlModes.Off,
+        });
+
+        Assert.False(string.IsNullOrWhiteSpace(response.Text()));
+    }
+
     // ----- Helium document layers and AUTO video -----
 
     [RequiresGeminiKey]

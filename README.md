@@ -225,6 +225,15 @@ The other presets are `CreateStrictSafetySettings()`, `CreatePermissiveSafetySet
 >   returned HTTP 400 for Hydrogen, Carbon, Argon and Neon in our live tests (2026-12-06). On
 >   2026-12-27 we live-verified Helium too: `CreateAsync` returned HTTP 400. Gemini 4 uses implicit
 >   caching for prompts of 4,096 tokens or more.
+> - **Cache writes.** Google says that from 12 January 2027, tokens written to the implicit cache on
+>   Gemini 4 models cost 1.25 times the base input rate, with a 4,096-token minimum. Cached reads
+>   stay at 0.05 times the input rate, and written content stays cached for at least 5 minutes by
+>   default. Batch jobs and Gemini 3 and earlier models do not change. Set
+>   `CacheControlMode = GeminiConstants.CacheControlModes.Off` to stop new cache writes for one
+>   request while cached reads still work. Usage metadata has no cache-write token count, so the
+>   cost governor uses an upper-bound estimate unless the request sets `OFF`. See
+>   [cost governance](https://jaslam94.github.io/Junaid.GoogleGemini.Net/articles/cost-governance.html)
+>   and [files and caching](https://jaslam94.github.io/Junaid.GoogleGemini.Net/articles/files-and-caching.html).
 > - **Sampling fields.** Google says the API ignores in-range `temperature`, `topP` and `topK` on
 >   Gemini 3 and Helium (read 2026-12-15 and 2026-12-27).
 > - **Price change.** Carbon and Argon have cost twice as much since 1 December 2026. The cost
