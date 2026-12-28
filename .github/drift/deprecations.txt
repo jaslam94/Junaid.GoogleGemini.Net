@@ -82,6 +82,7 @@ Lyria models | [`lyria-4`](/docs/models/lyria-4) | December 15, 2026 | No shutdo
 Lyria models | `lyria-3.5` | September 3, 2026 | No shutdown date announced |
 Managed agents / Deprecated agents | `antigravity-preview-05-2026` | May 19, 2026 | October 5, 2026 | `antigravity-preview-09-2026`
 Managed agents / Deprecated agents | `deep-research-pro-preview-12-2025` | December 11, 2025 | October 23, 2026 | `deep-research-preview-04-2026`
+Managed agents / Deprecated features and fields | `Agent.base_environment` (`v1beta`) | December 22, 2026 | January 15, 2027 | `Agent.environment` for single-user stateful agents, or [Agent templates](/docs/custom-agents#agent-templates) for multi-user or multi-tenant deployments. See [Migrating from `base_environment`](/docs/custom-agents#migrating-from-base-environment).
 Managed agents / Preview agents | `antigravity-preview-09-2026` | September 17, 2026 | No shutdown date announced |
 Managed agents / Preview agents | `deep-research-max-preview-04-2026` | April 21, 2026 | No shutdown date announced |
 Managed agents / Preview agents | `deep-research-preview-04-2026` | April 21, 2026 | No shutdown date announced |
