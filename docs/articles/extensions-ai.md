@@ -133,7 +133,7 @@ Set `Reasoning.Output` to `Summary` or `Full` to get thought summaries. They arr
 
 ## Gemini-specific options
 
-Extensions.AI 6.5.0 adds `ChatOptions.RawRepresentationFactory`. Set it to return a
+Extensions.AI 6.5.0 supports `ChatOptions.RawRepresentationFactory`. Set it to return a
 `GeminiRequestOptions` instance. Use this hook for fields that `ChatOptions` does not have, such as
 `CacheControlMode`, `ServiceTier`, `Labels`, `Store` and `SafetySettings`. The adapter ignores a null
 result and any other type.

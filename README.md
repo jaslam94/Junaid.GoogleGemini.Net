@@ -359,7 +359,7 @@ Use Gemini anywhere the .NET AI abstractions are consumed (Semantic Kernel, agen
 The adapter covers chat, function calling, web search, images and files, typed output, reasoning
 and embeddings. See the [adapter guide](https://jaslam94.github.io/Junaid.GoogleGemini.Net/articles/extensions-ai.html) for the limits.
 
-Extensions.AI 6.5.0 adds `ChatOptions.RawRepresentationFactory` for Gemini-specific options such as
+Extensions.AI 6.5.0 supports `ChatOptions.RawRepresentationFactory` for Gemini-specific options such as
 `CacheControlMode` and `ServiceTier`. Return a `GeminiRequestOptions` from the factory, and raw values
 win over `ChatOptions`. See [Gemini-specific options](https://jaslam94.github.io/Junaid.GoogleGemini.Net/articles/extensions-ai.html#gemini-specific-options) for details.
 
