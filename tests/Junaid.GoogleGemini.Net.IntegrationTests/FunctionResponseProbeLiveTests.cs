@@ -25,10 +25,11 @@ public class FunctionResponseProbeLiveTests(ITestOutputHelper output)
 {
     private const string Helium = "gemini-helium";
     private const string UserPrompt =
-        "Call get_file to fetch the image and the three-page PDF. Then answer with the image's main color " +
-        "and every codeword in the PDF.";
-    private const string ImageDisplayName = "probe-red-circle.png";
-    private const string FileDisplayName = "function-response-probe.pdf";
+        "Call get_file exactly once, with document set to attachment. Then describe only what the returned file shows. " +
+        "List every codeword that you can read. Name each shape and its color. If you received no file, say NO FILE. " +
+        "Do not call get_file again.";
+    private const string ImageDisplayName = "attachment-1.png";
+    private const string FileDisplayName = "attachment-2.pdf";
 
     private static readonly Uri Base = new("https://generativelanguage.googleapis.com/v1beta/");
     private static readonly Uri Root = new("https://generativelanguage.googleapis.com/");
@@ -54,18 +55,26 @@ public class FunctionResponseProbeLiveTests(ITestOutputHelper output)
         var call1 = await RunCallAsync(1, http, call1Body);
 
         var modelTurn = call1.Json?["candidates"]?[0]?["content"] as JsonObject;
-        var callPart = modelTurn?["parts"]?.AsArray().OfType<JsonObject>()
-            .FirstOrDefault(part => part["functionCall"] is JsonObject);
-        var functionCall = callPart?["functionCall"] as JsonObject;
+        var functionCallParts = modelTurn?["parts"]?.AsArray().OfType<JsonObject>()
+            .Where(part => part["functionCall"] is JsonObject)
+            .ToList() ?? [];
+        var functionCallNames = functionCallParts
+            .Select(part => (string?)part["functionCall"]?["name"] ?? "(none)")
+            .ToList();
         if (call1.Error is not null || call1.Status != HttpStatusCode.OK
-            || modelTurn is null || functionCall is null)
+            || modelTurn is null || functionCallParts.Count != 1)
         {
-            output.WriteLine("Call 1 did not return a function call. Stopping the test as failed.");
-            Assert.Fail("Call 1 did not return a function call. See the printed answer.");
+            output.WriteLine($"Call 1 functionCall count: {functionCallParts.Count}");
+            output.WriteLine(
+                $"Call 1 functionCall names: " +
+                $"{(functionCallNames.Count == 0 ? "(none)" : string.Join(", ", functionCallNames))}");
+            output.WriteLine("Call 1 did not return exactly one function call. Stopping the test as failed.");
+            Assert.Fail("Call 1 did not return exactly one function call. See the printed answer.");
             return;
         }
 
         var turn = modelTurn;
+        var functionCall = (JsonObject)functionCallParts[0]["functionCall"]!;
         var callId = (string?)functionCall["id"];
         var callName = (string?)functionCall["name"] ?? "get_file";
         var pdf = PdfFixtures.BuildThreePagePdf();
@@ -202,7 +211,7 @@ public class FunctionResponseProbeLiveTests(ITestOutputHelper output)
         ["functionDeclarations"] = new JsonArray(new JsonObject
         {
             ["name"] = "get_file",
-            ["description"] = "Returns the requested image or PDF file.",
+            ["description"] = "Returns the requested attachment.",
             ["parameters"] = new JsonObject
             {
                 ["type"] = "object",
@@ -395,17 +404,24 @@ public class FunctionResponseProbeLiveTests(ITestOutputHelper output)
         var text = string.Concat(parts?.OfType<JsonObject>()
             .Where(part => part["text"] is not null)
             .Select(part => (string?)part["text"]) ?? []);
+        var functionCallNames = parts?.OfType<JsonObject>()
+            .Where(part => part["functionCall"] is JsonObject)
+            .Select(part => (string?)part["functionCall"]?["name"] ?? "(none)")
+            .ToList() ?? [];
         var usage = json?["usageMetadata"];
 
         output.WriteLine($"finishReason: {(string?)candidate?["finishReason"] ?? "(none)"}");
         output.WriteLine($"answerText: {(text.Length == 0 ? "(empty)" : text)}");
+        output.WriteLine(
+            $"functionCallNames: " +
+            $"{(functionCallNames.Count == 0 ? "(none)" : string.Join(", ", functionCallNames))}");
         output.WriteLine($"promptTokenCount: {usage?["promptTokenCount"]?.ToString() ?? "(none)"}");
         output.WriteLine($"outputTokens: {usage?["candidatesTokenCount"]?.ToString() ?? "(none)"}");
         output.WriteLine($"thoughtTokens: {usage?["thoughtsTokenCount"]?.ToString() ?? "(none)"}");
         output.WriteLine(
             $"promptTokensDetails: {usage?["promptTokensDetails"]?.ToJsonString() ?? "(none)"}");
 
-        if ((int)status >= 400 && (int)status < 500)
+        if ((int)status >= 300 || (int)status < 200)
         {
             output.WriteLine($"errorBody: {result.Raw}");
         }
