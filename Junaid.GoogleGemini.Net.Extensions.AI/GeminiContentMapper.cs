@@ -23,6 +23,12 @@ internal static class GeminiContentMapper
     // Gemini can send a function call without an id. Microsoft.Extensions.AI needs one.
     private const string LocalCallIdPrefix = "gemini-local-";
 
+    // AIJsonUtilities.DefaultOptions turns AllowOutOfOrderMetadataProperties off. Some stores, such
+    // as PostgreSQL jsonb, write "$type" in a later position. Copy the options once and allow that
+    // order only for the saved function result restore.
+    private static readonly JsonSerializerOptions SavedContentOptions =
+        new(AIJsonUtilities.DefaultOptions) { AllowOutOfOrderMetadataProperties = true };
+
     /// <summary>Builds the request turns and the system instruction from the chat history.</summary>
     public static (List<Content> Contents, string? SystemInstruction) ToContents(IEnumerable<ChatMessage> messages)
     {
@@ -184,13 +190,15 @@ internal static class GeminiContentMapper
                         $"No earlier FunctionCallContent has the call id '{result.CallId}'. Keep the call in the history.");
                 }
 
+                var (response, mediaParts) = ToResponse(result);
                 return new Part
                 {
                     FunctionResponse = new FunctionResponsePart
                     {
                         Id = GoogleId(result.CallId),
                         Name = name,
-                        Response = ToResponse(result),
+                        Response = response,
+                        Parts = mediaParts,
                     },
                 };
 
@@ -230,28 +238,177 @@ internal static class GeminiContentMapper
     }
 
     // Gemini needs a JSON object. Anything else goes under "result".
-    private static JsonObject ToResponse(FunctionResultContent result)
+    private static (JsonObject Response, List<FunctionResponseMediaPart>? Parts) ToResponse(
+        FunctionResultContent result)
     {
         var value = result.Result;
         if (value is null && result.Exception is not null)
         {
             // Do not send the exception text to the model.
-            return new JsonObject { ["error"] = "The function failed." };
+            return (new JsonObject { ["error"] = "The function failed." }, null);
+        }
+
+        // A JSON round trip turns the result into a JsonElement. Restore saved media content so it
+        // goes back as parts instead of base64 text in response. Leave every other JSON shape alone.
+        if (value is JsonElement saved && TryRestoreSavedContent(saved, out var restored))
+        {
+            value = restored;
         }
 
         if (value is AIContent or IEnumerable<AIContent>)
         {
+            // Enumerate once. Copy the items so a lazy sequence is not walked twice.
             var items = value is AIContent single ? [single] : ((IEnumerable<AIContent>)value).ToList();
-            if (items.Any(item => item is not TextContent))
+            var parts = new List<FunctionResponseMediaPart>();
+            var texts = new List<string>();
+            foreach (var item in items)
             {
-                throw Unsupported("a function result with content other than text");
+                switch (item)
+                {
+                    case TextContent text:
+                        texts.Add(text.Text);
+                        break;
+
+                    case DataContent data:
+                        parts.Add(new FunctionResponseMediaPart
+                        {
+                            InlineData = new FunctionResponseBlob
+                            {
+                                MimeType = data.MediaType,
+                                Data = data.Base64Data.ToString(),
+                                DisplayName = string.IsNullOrEmpty(data.Name) ? null : data.Name,
+                            },
+                        });
+                        break;
+
+                    case UriContent uri:
+                        parts.Add(new FunctionResponseMediaPart
+                        {
+                            FileData = new FunctionResponseFileData
+                            {
+                                MimeType = uri.MediaType,
+                                FileUri = uri.Uri.OriginalString,
+                            },
+                        });
+                        break;
+
+                    default:
+                        throw new NotSupportedException(
+                            $"The Gemini adapter cannot send {item.GetType().Name} in a function result. " +
+                            "It supports only TextContent, DataContent and UriContent.");
+                }
             }
 
-            value = string.Concat(items.Cast<TextContent>().Select(item => item.Text));
+            if (parts.Count > 0)
+            {
+                return texts.Count == 0
+                    ? (new JsonObject { ["status"] = "ok" }, parts)
+                    : (new JsonObject { ["result"] = string.Concat(texts) }, parts);
+            }
+
+            value = string.Concat(texts);
         }
 
         var node = ToNode(value);
-        return node as JsonObject ?? new JsonObject { ["result"] = node };
+        return (node as JsonObject ?? new JsonObject { ["result"] = node }, null);
+    }
+
+    private static bool TryRestoreSavedContent(JsonElement value, out List<AIContent>? restored)
+    {
+        restored = null;
+        var expectedCount = 0;
+        if (value.ValueKind == JsonValueKind.Object)
+        {
+            if (!IsSavedContentItem(value, out var hasMedia) || !hasMedia)
+            {
+                return false;
+            }
+            expectedCount = 1;
+        }
+        else if (value.ValueKind == JsonValueKind.Array)
+        {
+            expectedCount = value.GetArrayLength();
+            if (expectedCount == 0)
+            {
+                return false;
+            }
+            var hasMedia = false;
+            foreach (var item in value.EnumerateArray())
+            {
+                if (!IsSavedContentItem(item, out var itemHasMedia))
+                {
+                    return false;
+                }
+                hasMedia |= itemHasMedia;
+            }
+            if (!hasMedia)
+            {
+                return false;
+            }
+        }
+        else
+        {
+            return false;
+        }
+
+        var json = value.ValueKind == JsonValueKind.Array
+            ? value.GetRawText()
+            : "[" + value.GetRawText() + "]";
+        try
+        {
+            var items = JsonSerializer.Deserialize<List<AIContent>>(json, SavedContentOptions);
+            if (items is null
+                || items.Count != expectedCount
+                || items.Any(item => item is not (TextContent or DataContent or UriContent)))
+            {
+                return false;
+            }
+            restored = items;
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
+
+    private static bool IsSavedContentItem(JsonElement item, out bool hasMedia)
+    {
+        hasMedia = false;
+        if (item.ValueKind != JsonValueKind.Object
+            || !item.TryGetProperty("$type", out var typeElement)
+            || typeElement.ValueKind != JsonValueKind.String)
+        {
+            return false;
+        }
+
+        switch (typeElement.GetString())
+        {
+            case "text":
+                return item.TryGetProperty("text", out var text)
+                    && text.ValueKind == JsonValueKind.String;
+            case "data":
+                hasMedia = true;
+                return item.TryGetProperty("uri", out var dataUri)
+                    && dataUri.ValueKind == JsonValueKind.String
+                    && dataUri.GetString()!.StartsWith("data:", StringComparison.Ordinal);
+            case "uri":
+                hasMedia = true;
+                return item.TryGetProperty("uri", out var uri)
+                    && uri.ValueKind == JsonValueKind.String
+                    && item.TryGetProperty("mediaType", out var mediaType)
+                    && mediaType.ValueKind == JsonValueKind.String;
+            default:
+                return false;
+        }
     }
 
     private static JsonNode? ToNode(object? value) =>

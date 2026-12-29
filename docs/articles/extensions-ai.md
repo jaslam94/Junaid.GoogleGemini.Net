@@ -92,6 +92,10 @@ Google returns HTTP 400. The adapter stores the signature on the content, in
 Add the response messages to your history as they are. Do not rebuild an assistant message from its
 text. You can save the history as JSON with `AIJsonUtilities.DefaultOptions`.
 
+Media in a function result survives a JSON round trip with `AIJsonUtilities.DefaultOptions`. The
+adapter restores the saved `AIContent` items and sends inline media again in
+`functionResponse.parts[]` on every turn, so the base64 data is not sent as text in `response`.
+
 Gemini can send a call without an id. The adapter then creates a `CallId` that starts with
 `gemini-local-`, and does not send it to Google.
 
@@ -100,6 +104,31 @@ Gemini can send a call without an id. The adapter then creates a `CallId` that s
 `DataContent` goes inline with its media type. `UriContent` goes as a file URI, for example a Files
 API URI. Google decides which URIs it can read. Inline data in a response comes back as
 `DataContent`.
+
+## Return images from a function
+
+A function can return a `DataContent`. The adapter sends it in `functionResponse.parts[]` as an
+inline data item. `DataContent.Name` becomes `displayName`; leave the name null or empty to omit it.
+A `UriContent` result goes as a file data item. Google supports this on Gemini 3 series models.
+
+```csharp
+var options = new ChatOptions
+{
+    Tools =
+    [
+        AIFunctionFactory.Create(
+            () => new DataContent(File.ReadAllBytes("chart.png"), "image/png") { Name = "chart.png" },
+            "get_chart",
+            "Returns the chart image."),
+    ],
+};
+
+var response = await client.GetResponseAsync("Show me the chart.", options);
+```
+
+Page ranges and audio or video time slices need the core API. The adapter does not map
+`DocumentMetadata`, `AudioMetadata`, `VideoMetadata`, `SpreadsheetMetadata`, `MediaResolution` or
+`MediaProcessing` on a function result. See [files and caching](files-and-caching.md) for slicing.
 
 ## Typed output
 
@@ -207,7 +236,8 @@ The adapter throws instead of dropping these:
 
 - `NotSupportedException` for a tool other than a function or `HostedWebSearchTool`.
 - `NotSupportedException` for content it cannot send, such as `ErrorContent`, content other than
-  text in a system message, or a function result with content other than text.
+  text in a system message, or content other than `TextContent`, `DataContent` and `UriContent` in
+  a function result. A mixed function result list with an unsupported item throws too.
 - `NotSupportedException` for `ConversationId` and `ContinuationToken`. The adapter keeps no
   server-side conversation.
 - `ArgumentException` for a function result with no earlier call in the history.
