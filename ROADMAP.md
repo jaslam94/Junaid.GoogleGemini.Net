@@ -1617,8 +1617,8 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          `FunctionResponse.parts`. The library class `FunctionResponsePart` is what Google calls
          `FunctionResponse`. It has two problems: it has no `parts` list, and it sends
          `documentMetadata`, `audioMetadata`, `spreadsheetMetadata`, `videoMetadata` and
-         `mediaResolution` one level too high. The entry "Function response media parts (no version
-         number yet)" below has the live probe results and the fix. Then 2026-12-04 durable implicit
+         `mediaResolution` one level too high. The entry "Function response media parts (6.16.0)"
+         below has the live probe results and the fix. Then 2026-12-04 durable implicit
          caching (SSD) for Gemini 4 models, and 2026-12-10
          Gemini Transcribe 1 release and price (this file mentions the model in probe notes only;
          there is no constant or pricing entry).
@@ -1636,7 +1636,7 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       printed "No drift." and exited 0 twice. The workflow YAML parses. Our own changed lines have 0
       em dashes; the snapshots can contain them from Google's text. No library code or .NET test
       changed. No live Gemini API call was made, and `google-drift-watch.yml` was not dispatched.
-- [ ] Function response media parts (no version number yet). Google accepts media items inside a
+- [x] Function response media parts (6.16.0). Google accepts media items inside a
       function response, in `functionResponse.parts[]`. Release 6.10.0 sent the five media fields
       one level too high. This change adds the `parts` list and keeps the old fields as obsolete
       warnings.
@@ -1695,7 +1695,7 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       Not tested: audio, video, spreadsheets, `mediaResolution`, `mediaProcessing` and other models
       in a live call. The two live tests passed on 2026-12-29 (run 52504802450, billed key,
       commit b7bb8ec).
-- [ ] Function result media in the Extensions.AI adapter (no version number yet). The adapter now
+- [x] Function result media in the Extensions.AI adapter (Extensions.AI 6.6.0). The adapter now
       sends a function result that holds `DataContent` or `UriContent` in
       `functionResponse.parts[]`. This uses the core support from the entry above. No core public
       API changed.

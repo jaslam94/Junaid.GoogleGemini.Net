@@ -178,9 +178,10 @@ Console.WriteLine(result.Response);
 also offers `HasFunction`, `GetFunctionDefinition`, `GetAvailableFunctions` and
 `UnregisterFunction`.
 
-To return an image from a function, put it in `FunctionResponsePart.Parts`. Set `DisplayName` on
-`FunctionResponseBlob` and reference it from `Response` with `{"$ref": "<displayName>"}`. Google says
-multimodal function responses work on Gemini 3 series models. See
+Version 6.16.0 adds `FunctionResponsePart.Parts`. To return an image from a function, put it there.
+Set `DisplayName` on `FunctionResponseBlob` and reference it from `Response` with
+`{"$ref": "<displayName>"}`. Google says multimodal function responses work on Gemini 3 series
+models. See
 [files and caching](https://jaslam94.github.io/Junaid.GoogleGemini.Net/articles/files-and-caching.html)
 for slicing fields on the same item.
 
@@ -392,6 +393,8 @@ and embeddings. See the [adapter guide](https://jaslam94.github.io/Junaid.Google
 Extensions.AI 6.5.0 supports `ChatOptions.RawRepresentationFactory` for Gemini-specific options such as
 `CacheControlMode` and `ServiceTier`. Return a `GeminiRequestOptions` from the factory, and raw values
 win over `ChatOptions`. See [Gemini-specific options](https://jaslam94.github.io/Junaid.GoogleGemini.Net/articles/extensions-ai.html#gemini-specific-options) for details.
+
+Extensions.AI 6.6.0 lets a function return `DataContent` or `UriContent`; see the [adapter guide](https://jaslam94.github.io/Junaid.GoogleGemini.Net/articles/extensions-ai.html#return-images-from-a-function) for details.
 
 ```csharp
 builder.Services.AddGemini(builder.Configuration.GetSection("Gemini"));

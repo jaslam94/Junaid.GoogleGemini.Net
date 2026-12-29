@@ -107,8 +107,9 @@ API URI. Google decides which URIs it can read. Inline data in a response comes 
 
 ## Return images from a function
 
-A function can return a `DataContent`. The adapter sends it in `functionResponse.parts[]` as an
-inline data item. `DataContent.Name` becomes `displayName`; leave the name null or empty to omit it.
+Extensions.AI 6.6.0 lets a function return a `DataContent`. The adapter sends it in
+`functionResponse.parts[]` as an inline data item. `DataContent.Name` becomes `displayName`; leave
+the name null or empty to omit it.
 A `UriContent` result goes as a file data item. Google supports this on Gemini 3 series models.
 
 ```csharp

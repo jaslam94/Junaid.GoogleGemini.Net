@@ -11,8 +11,20 @@
 		<Description>Microsoft.Extensions.AI adapters (IChatClient, IEmbeddingGenerator) for Junaid.GoogleGemini.Net. Use Google Gemini anywhere the .NET AI abstractions are consumed. AI agents (Claude Code and OpenCode) build it. See the README.</Description>
 		<PackageTags>GoogleGemini;Gemini;Microsoft.Extensions.AI;IChatClient;AI;LLM;dotnet</PackageTags>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
-		<Version>6.5.0</Version>
+		<Version>6.6.0</Version>
 		<PackageReleaseNotes>
+			6.6.0: a function can now return images and files. There is no breaking change to compiled code.
+			(1) A function can return DataContent, UriContent, or a list that mixes them with TextContent. Earlier versions
+			threw NotSupportedException. Other content types still throw. Google says that this works on Gemini 3 series
+			models.
+			(2) Saved history. Media in a function result survives a save and load as JSON with
+			AIJsonUtilities.DefaultOptions. It also works when the store changes the property order, as PostgreSQL jsonb
+			does, if you load with AllowOutOfOrderMetadataProperties = true.
+			(3) Cost. The adapter sends inline media again on every turn, as part of the history.
+			(4) Page and time ranges need the core API. The adapter does not map them.
+			(5) Live test. On December 29, 2026, gemini-helium read a PNG that a function returned (run 52516476676,
+			billed key). We did not test streaming, UriContent, PDF, saved history or other models live.
+			(6) This version requires core 6.16.0. Both packages publish from the same v6.16.0 tag.
 			6.5.0: Gemini-specific options through ChatOptions.RawRepresentationFactory. There is no breaking change to
 			compiled code.
 			(1) Return a GeminiRequestOptions from the factory to set fields that ChatOptions does not have, such as

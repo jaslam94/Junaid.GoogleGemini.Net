@@ -19,8 +19,20 @@
 		<Description>A .NET client for the Google Gemini API. It has built-in retries and rate limiting, OpenTelemetry support, and dependency injection, and it fits naturally into ASP.NET Core. AI agents (Claude Code and OpenCode) build it. See the README.</Description>
 		<PackageTags>GoogleGemini;Gemini;GenerativeAI;AI;LLM;GoogleAI;dotnet;aspnetcore;IChatClient</PackageTags>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
-		<Version>6.15.0</Version>
+		<Version>6.16.0</Version>
 		<PackageReleaseNotes>
+			6.16.0: a function can now return images, PDFs and other files to the model. There is no breaking change to
+			compiled code. Read point 2 if your build treats warnings as errors.
+			(1) Media in function responses. New FunctionResponsePart.Parts, with the new types FunctionResponseMediaPart,
+			FunctionResponseBlob and FunctionResponseFileData. An item holds inline data or a Files API URI, and it can
+			carry a page range or a time range. Google says that this works on Gemini 3 series models.
+			(2) Fix. Version 6.10.0 put DocumentMetadata, AudioMetadata, SpreadsheetMetadata, VideoMetadata and
+			MediaResolution directly on FunctionResponsePart. Google rejects them there with HTTP 400. They are now marked
+			[Obsolete] and give compiler warning CS0618. Set them on an item in Parts.
+			(3) Live tests. On December 29, 2026, gemini-helium read an inline PNG, a three-page PDF, one page of that PDF
+			and an uploaded PDF (runs 52485350008 and 52504802450, billed key). The page range cut the prompt from 1,856
+			to 786 tokens. We did not test audio, video, spreadsheets, media resolution or other models. The full live
+			test suite did not run for this release.
 			6.15.0: adds an opt-out for Gemini 4 cache writes and prices them in the cost governor. There is no
 			breaking change. Read point 2 if you set a budget.
 			(1) Cache-write opt-out. Google says that from January 12, 2027, tokens written to the implicit cache on
