@@ -39,6 +39,52 @@ public class TranscriptionTests
     }
 
     [Fact]
+    public async Task TranscribeAsync_WithGeminiTranscribe1Model_SendsModelInRequestBody()
+    {
+        var handler = FakeHttpMessageHandler.RespondWith(HttpStatusCode.OK, """{"id":"v1_abc","status":"completed","steps":[]}""");
+        var service = CreateService(handler);
+
+        await service.TranscribeAsync([1], "audio/wav", new TranscriptionOptions
+        {
+            Model = GeminiConstants.Models.GeminiTranscribe1,
+        });
+
+        Assert.Contains("\"model\":\"gemini-transcribe-1\"", handler.RequestBodies[0]!);
+        Assert.DoesNotContain(GeminiConstants.Models.GeminiTranscribe1, GeminiConstants.Models.ContentGenerationModels);
+    }
+
+    [Fact]
+    public async Task StreamTranscribeAsync_WithGeminiTranscribe1Model_SendsModelInRequestBody()
+    {
+        const string sse = "event: done\ndata: [DONE]\n\n";
+        var handler = FakeHttpMessageHandler.RespondWith(HttpStatusCode.OK, sse);
+        var service = CreateService(handler);
+
+        await foreach (var _ in service.StreamTranscribeAsync([1], "audio/wav", new TranscriptionOptions
+        {
+            Model = GeminiConstants.Models.GeminiTranscribe1,
+        }))
+        {
+        }
+
+        Assert.Contains("\"model\":\"gemini-transcribe-1\"", handler.RequestBodies[0]!);
+    }
+
+    [Fact]
+    public async Task DefaultTranscriptionModel_IsStillGemini35Transcribe()
+    {
+        Assert.Equal("gemini-3.5-transcribe", GeminiConstants.Models.RecommendedTranscription);
+        Assert.Equal("gemini-3.5-transcribe", new TranscriptionOptions().Model);
+
+        var handler = FakeHttpMessageHandler.RespondWith(HttpStatusCode.OK, """{"id":"v1_abc","status":"completed","steps":[]}""");
+        var service = CreateService(handler);
+
+        await service.TranscribeAsync([1], "audio/wav");
+
+        Assert.Contains("\"model\":\"gemini-3.5-transcribe\"", handler.RequestBodies[0]!);
+    }
+
+    [Fact]
     public async Task TranscribeFileAsync_SendsUriNotData()
     {
         const string ok = """{"id":"v1_abc","status":"completed","steps":[{"type":"model_output","content":[{"type":"text","text":"hi"}]}]}""";
@@ -294,6 +340,41 @@ public class TranscriptionTests
         Assert.True(costGovernor.GetTodaySpend() > inputOnlyCost);
     }
 
+    [Fact]
+    public async Task TranscribeAsync_GeminiTranscribe1Usage_PricesInputCachedInputAndOutput()
+    {
+        const string ok = """
+            {
+              "id": "v1_abc",
+              "status": "completed",
+              "usage": {
+                "total_tokens": 102,
+                "total_input_tokens": 92,
+                "total_output_tokens": 10,
+                "total_cached_tokens": 20,
+                "total_tool_use_tokens": 0,
+                "total_thought_tokens": 0
+              },
+              "steps": [{"type": "model_output", "content": [{"type": "text", "text": "The quick brown fox."}]}]
+            }
+            """;
+        var handler = FakeHttpMessageHandler.RespondWith(HttpStatusCode.OK, ok);
+        var governor = new GeminiCostGovernor(new BudgetOptions { Enabled = true }, (_, _) => { });
+        var service = CreateService(handler, governor);
+
+        await service.TranscribeAsync([1], "audio/wav", new TranscriptionOptions
+        {
+            Model = GeminiConstants.Models.GeminiTranscribe1,
+        });
+
+        // gemini-transcribe-1: $1.25/1M audio input, $7.50/1M text output. The 20 cached input
+        // tokens use the same $1.25 cached-input rate.
+        var expected = 72 / 1_000_000m * 1.25m
+            + 20 / 1_000_000m * 1.25m
+            + 10 / 1_000_000m * 7.50m;
+        Assert.Equal(expected, governor.GetTodaySpend());
+    }
+
     // First seen live on 2026-12-13: gemini-3.5-transcribe returned total_output_tokens: 10,
     // total_tokens: 102 (92 input + 10 output), and no model_invocation_token_counts. The end-to-end
     // path must record the output cost, not only the input cost.
@@ -344,6 +425,30 @@ public class TranscriptionTests
         }
 
         var expected = 92 / 1_000_000m * 2.00m + 10 / 1_000_000m * 12.00m;
+        Assert.Equal(expected, governor.GetTodaySpend());
+    }
+
+    [Fact]
+    public async Task StreamTranscribeAsync_GeminiTranscribe1Usage_PricesInputCachedInputAndOutput()
+    {
+        const string sse =
+            "event: interaction.completed\n" +
+            "data: {\"interaction\":{\"id\":\"v1_x\",\"status\":\"completed\",\"usage\":{\"total_tokens\":102,\"total_input_tokens\":92,\"total_output_tokens\":10,\"total_cached_tokens\":20,\"total_thought_tokens\":0},\"steps\":[]}}\n" +
+            "\n";
+        var handler = FakeHttpMessageHandler.RespondWith(HttpStatusCode.OK, sse);
+        var governor = new GeminiCostGovernor(new BudgetOptions { Enabled = true }, (_, _) => { });
+        var service = CreateService(handler, governor);
+
+        await foreach (var _ in service.StreamTranscribeAsync([1], "audio/wav", new TranscriptionOptions
+        {
+            Model = GeminiConstants.Models.GeminiTranscribe1,
+        }))
+        {
+        }
+
+        var expected = 72 / 1_000_000m * 1.25m
+            + 20 / 1_000_000m * 1.25m
+            + 10 / 1_000_000m * 7.50m;
         Assert.Equal(expected, governor.GetTodaySpend());
     }
 

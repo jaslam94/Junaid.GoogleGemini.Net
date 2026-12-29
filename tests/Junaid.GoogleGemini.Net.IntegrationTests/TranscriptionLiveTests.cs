@@ -117,6 +117,74 @@ public class TranscriptionLiveTests(GeminiFixture fixture)
         Assert.Contains("streaming", text, StringComparison.OrdinalIgnoreCase);
     }
 
+    [RequiresGeminiKey]
+    public async Task Transcribe1_InlineAudio_ReturnsExpectedTranscript()
+    {
+        var wav = await GenerateSpeechWavAsync("The quick brown fox jumps over the lazy dog.");
+
+        var interaction = await Transcription.TranscribeAsync(wav, "audio/wav", new TranscriptionOptions
+        {
+            Model = GeminiConstants.Models.GeminiTranscribe1,
+        });
+
+        var text = interaction.GetTextOrThrow();
+        Assert.Contains("quick brown fox", text, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("lazy dog", text, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal("completed", interaction.Status);
+    }
+
+    [RequiresGeminiKey]
+    public async Task Transcribe1_WithDiarizationAndTimestamps_ReturnsTwoSpeakersAndOffsets()
+    {
+        var wav = await GenerateMultiSpeakerSpeechWavAsync(
+            "TTS the following conversation between Joe and Jane: " +
+            "Joe: Hey Jane, did you finish the report? Jane: Yes Joe, I sent it an hour ago.");
+
+        var interaction = await Transcription.TranscribeAsync(wav, "audio/wav", new TranscriptionOptions
+        {
+            Model = GeminiConstants.Models.GeminiTranscribe1,
+            DiarizationMode = "speaker",
+            TimestampGranularities = ["word"],
+        });
+
+        var words = interaction.Words();
+        Assert.NotEmpty(words);
+        var speakers = words.Select(w => w.Speaker).Where(s => s is not null).Distinct().ToList();
+        Assert.True(speakers.Count >= 2, $"Expected at least 2 distinct speakers, got: {string.Join(", ", speakers)}");
+        Assert.All(words, w => Assert.NotNull(w.StartOffset));
+        Assert.All(words, w => Assert.NotNull(w.EndOffset));
+    }
+
+    [RequiresGeminiKey]
+    public async Task Transcribe1_Streaming_ReturnsTextAndUsage()
+    {
+        var wav = await GenerateSpeechWavAsync("Streaming transcription test.");
+
+        var events = new List<InteractionStreamEvent>();
+        await foreach (var evt in Transcription.StreamTranscribeAsync(wav, "audio/wav", new TranscriptionOptions
+        {
+            Model = GeminiConstants.Models.GeminiTranscribe1,
+        }))
+        {
+            events.Add(evt);
+        }
+
+        Assert.NotEmpty(events);
+        var completed = events.LastOrDefault(e => e.Interaction?.Status == "completed");
+        Assert.NotNull(completed?.Interaction);
+        var usage = completed!.Interaction!.Usage;
+        Assert.NotNull(usage);
+        Assert.True(usage!.TotalInputTokens > 0, "Expected input tokens in the final usage.");
+        var detailOutputTokens = usage.ModelInvocationTokenCounts?
+            .SelectMany(count => count.CandidatesTokensDetails ?? new List<InteractionModalityTokenCount>())
+            .Sum(detail => detail.Tokens) ?? 0;
+        Assert.True(
+            usage.TotalOutputTokens > 0 || detailOutputTokens > 0,
+            "Expected output tokens in either total_output_tokens or model_invocation_token_counts.");
+        var text = string.Concat(events.Where(e => e.DeltaText is not null).Select(e => e.DeltaText));
+        Assert.Contains("streaming", text, StringComparison.OrdinalIgnoreCase);
+    }
+
     // Google rejected custom vocabulary with diarization until December 2026 (#93). The vocabulary
     // is a bias, not a rule, so the model may spell a name its own way. This test checks that Google
     // accepts the options and returns a complete diarized response with word timings. It does not

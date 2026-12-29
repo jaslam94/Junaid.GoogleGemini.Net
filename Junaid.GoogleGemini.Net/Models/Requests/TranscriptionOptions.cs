@@ -4,13 +4,18 @@ namespace Junaid.GoogleGemini.Net.Models.Requests;
 
 /// <summary>
 /// Options for <see cref="Services.Interfaces.ITranscriptionService"/>. Not a
-/// <see cref="GeminiRequestOptions"/>: transcription is called through the Interactions API, not
-/// <c>generateContent</c>, so none of that type's sampling/safety/response-modality fields apply.
-/// See <c>PLAN-stt.md</c> for the live verification each field below is built from.
+/// <see cref="GeminiRequestOptions"/>: this library calls transcription through the Interactions
+/// API and does not map <c>generateContent</c>'s <c>audioTranscriptionConfig</c>, so none of that
+/// type's sampling/safety/response-modality fields apply. See <c>PLAN-stt.md</c> for the live
+/// verification each field below is built from.
 /// </summary>
 public class TranscriptionOptions
 {
-    /// <summary>The model to call. Defaults to <see cref="GeminiConstants.Models.RecommendedTranscription"/>.</summary>
+    /// <summary>
+    /// The model to call. Defaults to <see cref="GeminiConstants.Models.RecommendedTranscription"/>,
+    /// which is <see cref="GeminiConstants.Models.Gemini35Transcribe"/>. Set it to
+    /// <see cref="GeminiConstants.Models.GeminiTranscribe1"/> to use Google's newer transcription model.
+    /// </summary>
     public string Model { get; set; } = GeminiConstants.Models.RecommendedTranscription;
 
     /// <summary>BCP-47 language hints, e.g. <c>["en-US"]</c>. Confirmed accepted by the real API;

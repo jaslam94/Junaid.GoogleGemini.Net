@@ -84,7 +84,9 @@ public class Interaction
     /// diarization (<see cref="TranscriptionConfig.DiarizationMode"/>); each entry's
     /// <see cref="InteractionAnnotation.StartOffset"/>/<see cref="InteractionAnnotation.EndOffset"/>
     /// are set only when the request enabled timestamps (<see cref="TranscriptionConfig.TimestampGranularities"/>).
-    /// Empty (never null) when neither was requested, or the interaction has no output yet.
+    /// A call without diarization or timestamps can still return <c>word_info</c> items without a
+    /// speaker or offsets. Live run 52573219993 returned one item for a call with no
+    /// <c>transcription_config</c>. Empty (never null) when the interaction has no output yet.
     /// </summary>
     public IReadOnlyList<InteractionAnnotation> Words()
     {

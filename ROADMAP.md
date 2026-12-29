@@ -1619,9 +1619,9 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          `documentMetadata`, `audioMetadata`, `spreadsheetMetadata`, `videoMetadata` and
          `mediaResolution` one level too high. The entry "Function response media parts (6.16.0)"
          below has the live probe results and the fix. Then 2026-12-04 durable implicit
-         caching (SSD) for Gemini 4 models, and 2026-12-10
-         Gemini Transcribe 1 release and price (this file mentions the model in probe notes only;
-         there is no constant or pricing entry).
+         caching (SSD) for Gemini 4 models, and 2026-12-10 Gemini Transcribe 1 release and price.
+         The constant and pricing entry were added in the entry "Gemini Transcribe 1 (no version
+         number yet)" below.
       4. Tests and docs. Added 14 Python tests for a total of 20. They cover tiers, notices, Notes,
          the AI Agent Context block, changelog items, the date cutoff, the missing comma, an invalid
          heading, a changelog below the minimum line count, exit codes 0 to 3, a missing snapshot,
@@ -1759,6 +1759,74 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       `gemini-helium`, commit bdb2bc9): `ToolReturnsAnImage_ModelReadsIt` passed. That was one
       unary run with an inline PNG. Still not tested live: streaming, `UriContent`, PDF, saved
       history and other models.
+- [ ] Gemini Transcribe 1 (no version number yet). Google released `gemini-transcribe-1` on
+      2026-12-10 as a stable drop-in upgrade from `gemini-3.5-transcribe` with the same request
+      schema, and recommends the upgrade. The old model has no shutdown date. The library adds a
+      constant and a price entry and keeps the old model as the default.
+
+      1. Facts from Google's pages, read on 2026-12-29. The model works on the Interactions API and
+         on `generateContent`; this library calls only the Interactions API. Price per 1M tokens:
+         $1.25 audio input and $7.50 text output. No cached price, and a free tier. Up to 8 hours of
+         audio, up to 15 minutes with speaker diarization and up to 8 speakers, up to 1,000 custom
+         vocabulary terms, and up to 93 languages. Smart mode cannot be combined with diarization or
+         timestamps. For recordings of 1 to 8 hours, Google recommends background mode and polling.
+      2. Library changes. New `GeminiConstants.Models.GeminiTranscribe1` with an XML doc that gives
+         the limits and names `ITranscriptionService`. The comment on `Gemini35Transcribe` no longer
+         says the new model is untested and unpriced. The old constant is not obsolete.
+         `RecommendedTranscription` and the `TranscriptionOptions` default stay `Gemini35Transcribe`.
+         With speaker diarization, the new model accepts 15 minutes and the old model accepts 30, so
+         a changed default could break diarized recordings between those two lengths.
+         `GeminiCostGovernor.DefaultPricing` adds `gemini-transcribe-1` with 1.25 input, 7.50 output
+         and 1.25 cached input. The new model is not in `ContentGenerationModels`, because the
+         library does not map `audioTranscriptionConfig`. The request shape did not change.
+         `ITranscriptionService` and `TranscriptionOptions` XML docs name both models.
+      3. Config shape question, closed. Google's guide documents `diarization_mode` and
+         `timestamp_granularities` only inside the `mode` object:
+         `{"mode":{"type":"verbatim","diarization_mode":"speaker","timestamp_granularities":["word"]}}`.
+         The library sends both directly in `transcription_config`. This file's 6.13.1 entry records
+         that this worked with both models on 2026-12-11, run 48796416830. Probe
+         `Transcribe1_ConfigShapes_OnTwoSpeakers` ran on 2026-12-29 in run 52573219993 (paid key,
+         commit cafe2ef). All four shapes returned HTTP 200 and the same transcript. Shape 1 (no
+         `transcription_config`) returned 1 `word_info` item, no speaker and no offsets. Shape 2 (the
+         library shape) returned 15 `word_info` items, 2 speakers and offsets on every item. Shape 3
+         (the guide shape) and shape 4 (mode as the string `"verbatim"` with flat fields) matched
+         shape 2. Usage was the same for all four shapes: 111 input tokens, 20 output tokens, 131
+         total and 0 cached. The library shape works on `gemini-transcribe-1`, so `BuildRequest` does
+         not change. Google's guide still documents only the nested shape, so check this again if
+         Google changes the API.
+      4. Tests and docs. Added 5 unit tests: the new model in the unary and streaming request body,
+         unchanged default model, and cost for a mapped usage with input, cached input and output
+         tokens, unary and streaming. Added three live tests, all with `Model = GeminiTranscribe1`
+         and not in the Smoke suite: `Transcribe1_InlineAudio_ReturnsExpectedTranscript`,
+         `Transcribe1_WithDiarizationAndTimestamps_ReturnsTwoSpeakersAndOffsets` and
+         `Transcribe1_Streaming_ReturnsTextAndUsage`. On 2026-12-29, live run 52573219993 (paid key,
+         commit cafe2ef) passed 4 of 4: the three live tests and the opt-in probe. The live tests
+         used short clips. Still not tested live on this model in this change: long audio, smart
+         mode, custom vocabulary and `generateContent`. The 6.13.1 entry records one custom
+         vocabulary run with this model on 2026-12-11 (run 48796416830); this change did not rerun
+         it. Updated `docs/articles/transcription.md`, `README.md`, the XML docs and the
+         drift-watch note. The docs say that the library calls both models through the Interactions
+         API, does not map `audioTranscriptionConfig`, and does not support background mode yet; the
+         code has no background mode field. Google's page for `gemini-3.5-transcribe`
+         (https://aistudio.google.com/docs/models/gemini-3.5-transcribe.md, read 2026-12-29) gives
+         up to 1 hour of audio, up to 30 minutes with speaker diarization or word-level timestamps,
+         and 85+ languages. Google's page for `gemini-transcribe-1`
+         (https://aistudio.google.com/docs/models/gemini-transcribe-1.md, read 2026-12-29) gives up
+         to 8 hours, also with word timestamps, up to 15 minutes with speaker diarization, up to 8
+         speakers, and up to 93 languages. The docs put both models' limits in one table near the
+         top.
+      5. Broken-code checks. A wrong input price failed 2 tests. A wrong output price failed 2.
+         Changing the default to `GeminiTranscribe1` failed 6. The original code was restored after
+         each check.
+
+      Verified: `dotnet build Junaid.GoogleGemini.Net.sln -c Release` has 0 warnings and 0 errors,
+      and package validation passes. The unit suite passes on `net10.0` (805) and `net48` (655),
+      up from 800 and 650. The integration test project compiles. `docfx docs/docfx.json` has
+      0 warnings and 0 errors. Added lines have 0 em dashes. Live run 52573219993 on 2026-12-29
+      (paid key, commit cafe2ef) passed 4 of 4: the three new live tests and
+      `Transcribe1_ConfigShapes_OnTwoSpeakers`. Still not tested live on this model in this change:
+      long audio, smart mode, custom vocabulary and `generateContent`. The 6.13.1 entry records one
+      custom vocabulary run with this model (run 48796416830).
 ---
 
 ## Success metrics
