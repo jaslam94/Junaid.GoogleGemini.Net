@@ -242,13 +242,13 @@ var response = await gemini.ChatAsync(contents);
 ```
 
 Google calls the function response object `FunctionResponse`. Its media items go in
-`functionResponse.parts[]`. The library maps that list to `FunctionResponsePart.Parts` and
-`FunctionResponseMediaPart`. The slicing fields belong on the item in `Parts`, not directly on
-`functionResponse`. The five media fields on `FunctionResponsePart` are obsolete and Google rejects
-them with HTTP 400. Google says multimodal function responses work on Gemini 3 series models.
-Live-verified on 2026-12-29 on `gemini-helium`: an inline PNG, a sliced inline PDF and a Files API
-`fileData` item were read correctly. Audio, video, spreadsheets, `mediaResolution` and
-`mediaProcessing` were not tested.
+`functionResponse.parts[]`. Version 6.16.0 adds `FunctionResponsePart.Parts` and
+`FunctionResponseMediaPart` to map that list. The slicing fields belong on the item in `Parts`, not
+directly on `functionResponse`. The five media fields on `FunctionResponsePart` are obsolete in
+version 6.16.0, and Google rejects them with HTTP 400. Google says multimodal function responses
+work on Gemini 3 series models. Live-verified on 2026-12-29 on `gemini-helium`: an inline PNG, a
+sliced inline PDF and a Files API `fileData` item were read correctly. Audio, video, spreadsheets,
+`mediaResolution` and `mediaProcessing` were not tested.
 
 ```csharp
 new Part
