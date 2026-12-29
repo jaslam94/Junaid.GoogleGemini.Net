@@ -184,13 +184,15 @@ internal static class GeminiContentMapper
                         $"No earlier FunctionCallContent has the call id '{result.CallId}'. Keep the call in the history.");
                 }
 
+                var (response, mediaParts) = ToResponse(result);
                 return new Part
                 {
                     FunctionResponse = new FunctionResponsePart
                     {
                         Id = GoogleId(result.CallId),
                         Name = name,
-                        Response = ToResponse(result),
+                        Response = response,
+                        Parts = mediaParts,
                     },
                 };
 
@@ -230,28 +232,72 @@ internal static class GeminiContentMapper
     }
 
     // Gemini needs a JSON object. Anything else goes under "result".
-    private static JsonObject ToResponse(FunctionResultContent result)
+    private static (JsonObject Response, List<FunctionResponseMediaPart>? Parts) ToResponse(
+        FunctionResultContent result)
     {
         var value = result.Result;
         if (value is null && result.Exception is not null)
         {
             // Do not send the exception text to the model.
-            return new JsonObject { ["error"] = "The function failed." };
+            return (new JsonObject { ["error"] = "The function failed." }, null);
         }
 
         if (value is AIContent or IEnumerable<AIContent>)
         {
+            // Enumerate once. Copy the items so a lazy sequence is not walked twice.
             var items = value is AIContent single ? [single] : ((IEnumerable<AIContent>)value).ToList();
-            if (items.Any(item => item is not TextContent))
+            var parts = new List<FunctionResponseMediaPart>();
+            var texts = new List<string>();
+            foreach (var item in items)
             {
-                throw Unsupported("a function result with content other than text");
+                switch (item)
+                {
+                    case TextContent text:
+                        texts.Add(text.Text);
+                        break;
+
+                    case DataContent data:
+                        parts.Add(new FunctionResponseMediaPart
+                        {
+                            InlineData = new FunctionResponseBlob
+                            {
+                                MimeType = data.MediaType,
+                                Data = data.Base64Data.ToString(),
+                                DisplayName = string.IsNullOrEmpty(data.Name) ? null : data.Name,
+                            },
+                        });
+                        break;
+
+                    case UriContent uri:
+                        parts.Add(new FunctionResponseMediaPart
+                        {
+                            FileData = new FunctionResponseFileData
+                            {
+                                MimeType = uri.MediaType,
+                                FileUri = uri.Uri.OriginalString,
+                            },
+                        });
+                        break;
+
+                    default:
+                        throw new NotSupportedException(
+                            $"The Gemini adapter cannot send {item.GetType().Name} in a function result. " +
+                            "It supports only TextContent, DataContent and UriContent.");
+                }
             }
 
-            value = string.Concat(items.Cast<TextContent>().Select(item => item.Text));
+            if (parts.Count > 0)
+            {
+                return texts.Count == 0
+                    ? (new JsonObject { ["status"] = "ok" }, parts)
+                    : (new JsonObject { ["result"] = string.Concat(texts) }, parts);
+            }
+
+            value = string.Concat(texts);
         }
 
         var node = ToNode(value);
-        return node as JsonObject ?? new JsonObject { ["result"] = node };
+        return (node as JsonObject ?? new JsonObject { ["result"] = node }, null);
     }
 
     private static JsonNode? ToNode(object? value) =>

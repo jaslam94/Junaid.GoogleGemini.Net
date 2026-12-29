@@ -1675,11 +1675,12 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          serialization, the unchanged JSON when `Parts` is null, serialization of the old fields
          and all five `[Obsolete]` attributes. Three service tests check that `Parts` reaches the
          HTTP body for `ChatAsync(IList<Content>)`, `StreamChatAsync(IList<Content>)` and
-         `CountTokensChatAsync(IList<Content>)`. Two live tests are written but not run:
-         `FunctionResponse_WithImagePart_IsRead` and
-         `FunctionResponse_WithSlicedPdfPart_ReadsOnlyThatPage`. They use neutral names and prompts,
-         use the typed API on `gemini-helium`, check the answer, and are not in the Smoke suite.
-         The probe file keeps its tests and its summary now has the run id, date and results.
+         `CountTokensChatAsync(IList<Content>)`. The two live tests ran on 2026-12-29 (run
+         52504802450, billed key, commit b7bb8ec): `FunctionResponse_WithImagePart_IsRead` and
+         `FunctionResponse_WithSlicedPdfPart_ReadsOnlyThatPage` both passed. They use neutral names
+         and prompts, use the typed API on `gemini-helium`, check the answer, and are not in the
+         Smoke suite. The probe file keeps its tests and its summary now has the run id, date and
+         results.
       5. Docs. `docs/articles/files-and-caching.md` replaces the wrong five-field claim and adds a
          sliced PDF `Parts` example. `README.md` adds two sentences and an image example with
          `displayName` and `$ref`. This entry updates the drift-watch note.
@@ -1692,7 +1693,50 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       `net10.0` (770) and `net48` (650), up from 757 and 637. The integration test project
       compiles. `docfx docs/docfx.json` has 0 warnings and 0 errors. Added lines have 0 em dashes.
       Not tested: audio, video, spreadsheets, `mediaResolution`, `mediaProcessing` and other models
-      in a live call. The two new live tests were not run.
+      in a live call. The two live tests passed on 2026-12-29 (run 52504802450, billed key,
+      commit b7bb8ec).
+- [ ] Function result media in the Extensions.AI adapter (no version number yet). The adapter now
+      sends a function result that holds `DataContent` or `UriContent` in
+      `functionResponse.parts[]`. This uses the core support from the entry above. No core public
+      API changed.
+
+      1. Mapping. A `DataContent` result becomes one `inlineData` item. `MediaType` goes to
+         `mimeType`, `Base64Data` goes to `data`, and `Name` goes to `displayName`. A null or empty
+         name is omitted. A `UriContent` result becomes one `fileData` item with `mimeType` and
+         `fileUri` from `Uri.OriginalString`. Media items keep their order. `TextContent` items join
+         under `result` in `response`, as before. A media result with no text uses
+         `{"status":"ok"}` as `response`. The adapter does not add `$ref`. Text-only, empty list,
+         object, list and exception results keep the same JSON as before and leave `Parts` null.
+         An unsupported content type throws `NotSupportedException` even in a mixed list, and no
+         HTTP request is sent. The result is enumerated once. The adapter does not check the model
+         name. Google says this works on Gemini 3 series models.
+      2. Saved history. A JSON round trip with `AIJsonUtilities.DefaultOptions` turns
+         `FunctionResultContent.Result` into a `JsonElement`. The adapter then sends the saved JSON
+         in `response`, not in `parts`. A single `DataContent` sends
+         `"response":{"$type":"data","uri":"data:image/png;base64,AQID","name":"attachment-1.png"}`.
+         A list with text and media sends
+         `"response":{"result":[{"$type":"text","text":"caption"},{"$type":"data","uri":"data:image/png;base64,AQID","name":"attachment-1.png"}]}`.
+         The base64 data goes as text in `response` and costs tokens. This is pinned by tests and
+         described in the adapter docs. No fix is included.
+      3. Tests and docs. Replaced `MediaResult_Throws` with tests for exact `functionResponse` JSON
+         with and without `Name`, `UriContent`, text plus media, two media items in order, single
+         enumeration, unsupported mixed list with no request, parallel media and text calls in one
+         turn, and `UseFunctionInvocation` unary and streaming with an `AIFunctionFactory` tool that
+         returns `DataContent`. Added tests for saved history behavior and unchanged non-media JSON.
+         Added one live test, written and not run: `ToolReturnsAnImage_ModelReadsIt` on
+         `gemini-helium` with `ImageFixtures.RedCircle()`. It is not in the Smoke suite.
+         `docs/articles/extensions-ai.md` corrects "What throws", adds a function `DataContent`
+         example and notes the slicing gap and saved-history behavior. The summary comment in
+         `FunctionResponseMediaLiveTests.cs` and the entry above now record run 52504802450.
+      4. Broken-code checks. Dropping `Parts` failed 10 adapter tests. Dropping `DisplayName` failed
+         7. Reversing media order failed 1. Ignoring an unsupported item in a mixed list failed 1.
+         The original code was restored after each check.
+
+      Verified: `dotnet build Junaid.GoogleGemini.Net.sln -c Release` has 0 warnings and 0 errors,
+      and package validation passes for both packages against 6.15.0 and 6.5.0. The unit suite
+      passes on `net10.0` (783) and `net48` (650), up from 770 and 650. The integration test project
+      compiles. `docfx docs/docfx.json` has 0 warnings and 0 errors. Added lines have 0 em dashes.
+      Not verified: the live test was not run, no live adapter call was made.
 ---
 
 ## Success metrics

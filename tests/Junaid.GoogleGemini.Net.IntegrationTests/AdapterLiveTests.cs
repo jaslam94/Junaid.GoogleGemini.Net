@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Text.Json;
+using Junaid.GoogleGemini.Net.Infrastructure.Utilities;
 using Microsoft.Extensions.AI;
 using Xunit;
 using Xunit.Abstractions;
@@ -164,6 +165,40 @@ public class AdapterLiveTests(GeminiFixture fixture, ITestOutputHelper output)
             new ChatOptions { ModelId = Flash });
 
         Assert.Contains("red", response.Text, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [RequiresGeminiKey]
+    public async Task ToolReturnsAnImage_ModelReadsIt()
+    {
+        var names = new List<string>();
+        var tool = AIFunctionFactory.Create(
+            (string name) =>
+            {
+                names.Add(name);
+                return new DataContent(ImageFixtures.RedCircle(), "image/png") { Name = "attachment-1.png" };
+            },
+            "get_attachment",
+            "Returns the requested attachment.");
+        using var chat = new ChatClientBuilder(Chat).UseFunctionInvocation().Build();
+        var options = new ChatOptions
+        {
+            ModelId = GeminiConstants.Models.GeminiHelium,
+            Tools = [tool],
+            ToolMode = ChatToolMode.RequireAny,
+            Reasoning = new ReasoningOptions { Effort = ReasoningEffort.Low },
+        };
+
+        var response = await Run(
+            chat,
+            [new(ChatRole.User,
+                "Call get_attachment with attachment as the name. Then describe the returned image. " +
+                "Name each shape and its color. Do not call the tool again.")],
+            options,
+            streaming: false);
+
+        Assert.Contains("attachment", names);
+        Assert.Contains("red", response.Text, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("circle", response.Text, StringComparison.OrdinalIgnoreCase);
     }
 
     [RequiresGeminiKey]

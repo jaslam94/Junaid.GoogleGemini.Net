@@ -252,14 +252,17 @@ public class AdapterToolTests
 
     // ---- function results ----
 
-    private static async Task<JsonNode> SendResult(FunctionResultContent result)
+    private static async Task<JsonNode> SendFunctionResponse(FunctionResultContent result)
     {
         var (_, body) = await Ask(Ok, null,
             new ChatMessage(ChatRole.User, "go"),
             new ChatMessage(ChatRole.Assistant, [new FunctionCallContent("c", "f", null)]),
             new ChatMessage(ChatRole.Tool, [result]));
-        return PartAt(body, 2, 0)["functionResponse"]!["response"]!;
+        return PartAt(body, 2, 0)["functionResponse"]!;
     }
+
+    private static async Task<JsonNode> SendResult(FunctionResultContent result) =>
+        (await SendFunctionResponse(result))["response"]!;
 
     [Fact]
     public async Task ObjectResult_IsSentAsItIs()
@@ -298,10 +301,243 @@ public class AdapterToolTests
     }
 
     [Fact]
-    public async Task MediaResult_Throws()
+    public async Task TextContentAndPlainResults_KeepTheSameJson()
     {
-        await Assert.ThrowsAsync<NotSupportedException>(
-            () => SendResult(new FunctionResultContent("c", new DataContent(new byte[] { 1 }, "image/png"))));
+        var text = await SendFunctionResponse(
+            new FunctionResultContent("c", new List<AIContent> { new TextContent("a"), new TextContent("b") }));
+        Assert.Equal(
+            """{"id":"c","name":"f","response":{"result":"ab"}}""",
+            text.ToJsonString());
+
+        var plain = await SendFunctionResponse(new FunctionResultContent("c", "sunny"));
+        Assert.Equal(
+            """{"id":"c","name":"f","response":{"result":"sunny"}}""",
+            plain.ToJsonString());
+
+        var empty = await SendFunctionResponse(
+            new FunctionResultContent("c", new List<AIContent>()));
+        Assert.Equal(
+            """{"id":"c","name":"f","response":{"result":""}}""",
+            empty.ToJsonString());
+
+        var obj = await SendFunctionResponse(
+            new FunctionResultContent("c", new { temperature = 18, sky = "clear" }));
+        Assert.Equal(
+            """{"id":"c","name":"f","response":{"temperature":18,"sky":"clear"}}""",
+            obj.ToJsonString());
+
+        var list = await SendFunctionResponse(new FunctionResultContent("c", new[] { 1, 2 }));
+        Assert.Equal(
+            """{"id":"c","name":"f","response":{"result":[1,2]}}""",
+            list.ToJsonString());
+
+        var failed = await SendFunctionResponse(
+            new FunctionResultContent("c", null) { Exception = new InvalidOperationException("secret") });
+        Assert.Equal(
+            """{"id":"c","name":"f","response":{"error":"The function failed."}}""",
+            failed.ToJsonString());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    public async Task DataContentResult_WithoutName_OmitsDisplayName(string? name)
+    {
+        var data = new DataContent(new byte[] { 1, 2, 3 }, "image/png") { Name = name };
+
+        var functionResponse = await SendFunctionResponse(new FunctionResultContent("c", data));
+
+        Assert.Equal(
+            """{"id":"c","name":"f","response":{"status":"ok"},"parts":[{"inlineData":{"mimeType":"image/png","data":"AQID"}}]}""",
+            functionResponse.ToJsonString());
+    }
+
+    [Fact]
+    public async Task DataContentResult_WithName_UsesInlineDataAndDisplayName()
+    {
+        var data = new DataContent(new byte[] { 1, 2, 3 }, "image/png") { Name = "attachment-1.png" };
+
+        var functionResponse = await SendFunctionResponse(new FunctionResultContent("c", data));
+
+        Assert.Equal(
+            """{"id":"c","name":"f","response":{"status":"ok"},"parts":[{"inlineData":{"mimeType":"image/png","data":"AQID","displayName":"attachment-1.png"}}]}""",
+            functionResponse.ToJsonString());
+    }
+
+    [Fact]
+    public async Task UriContentResult_UsesFileData()
+    {
+        var uri = new UriContent(new Uri("https://example.test/a.png"), "image/png");
+
+        var functionResponse = await SendFunctionResponse(new FunctionResultContent("c", uri));
+
+        Assert.Equal(
+            """{"id":"c","name":"f","response":{"status":"ok"},"parts":[{"fileData":{"mimeType":"image/png","fileUri":"https://example.test/a.png"}}]}""",
+            functionResponse.ToJsonString());
+    }
+
+    [Fact]
+    public async Task TextAndMediaResult_KeepsTextInResponseAndMediaInParts()
+    {
+        var result = new List<AIContent>
+        {
+            new TextContent("caption"),
+            new DataContent(new byte[] { 1, 2, 3 }, "image/png") { Name = "attachment-1.png" },
+        };
+
+        var functionResponse = await SendFunctionResponse(new FunctionResultContent("c", result));
+
+        Assert.Equal(
+            """{"id":"c","name":"f","response":{"result":"caption"},"parts":[{"inlineData":{"mimeType":"image/png","data":"AQID","displayName":"attachment-1.png"}}]}""",
+            functionResponse.ToJsonString());
+    }
+
+    [Fact]
+    public async Task TwoMediaResults_KeepTheirOrder()
+    {
+        var result = new List<AIContent>
+        {
+            new DataContent(new byte[] { 1, 2, 3 }, "image/png") { Name = "a.png" },
+            new UriContent(new Uri("https://example.test/b.pdf"), "application/pdf"),
+        };
+
+        var functionResponse = await SendFunctionResponse(new FunctionResultContent("c", result));
+
+        Assert.Equal(
+            """{"id":"c","name":"f","response":{"status":"ok"},"parts":[{"inlineData":{"mimeType":"image/png","data":"AQID","displayName":"a.png"}},{"fileData":{"mimeType":"application/pdf","fileUri":"https://example.test/b.pdf"}}]}""",
+            functionResponse.ToJsonString());
+    }
+
+    [Fact]
+    public async Task MediaResult_EnumeratesTheResultOnce()
+    {
+        var enumerations = 0;
+        IEnumerable<AIContent> Media()
+        {
+            enumerations++;
+            if (enumerations > 1)
+            {
+                throw new InvalidOperationException("The result was enumerated twice.");
+            }
+
+            yield return new DataContent(new byte[] { 1, 2, 3 }, "image/png") { Name = "a.png" };
+        }
+
+        var functionResponse = await SendFunctionResponse(new FunctionResultContent("c", Media()));
+
+        Assert.Equal(1, enumerations);
+        Assert.Equal(
+            """{"id":"c","name":"f","response":{"status":"ok"},"parts":[{"inlineData":{"mimeType":"image/png","data":"AQID","displayName":"a.png"}}]}""",
+            functionResponse.ToJsonString());
+    }
+
+    [Fact]
+    public async Task MixedMediaResult_WithUnsupportedContent_ThrowsAndSendsNoRequest()
+    {
+        var handler = FakeHttpMessageHandler.RespondWith(HttpStatusCode.OK, Ok);
+        using var provider = ExtensionsAITestSupport.BuildProvider(handler);
+        var chat = ExtensionsAITestSupport.CreateChatClient(provider);
+        var result = new List<AIContent>
+        {
+            new DataContent(new byte[] { 1 }, "image/png"),
+            new ErrorContent("bad"),
+        };
+
+        var error = await Assert.ThrowsAsync<NotSupportedException>(() => chat.GetResponseAsync(
+        [
+            new ChatMessage(ChatRole.User, "go"),
+            new ChatMessage(ChatRole.Assistant, [new FunctionCallContent("c", "f", null)]),
+            new ChatMessage(ChatRole.Tool, [new FunctionResultContent("c", result)]),
+        ]));
+
+        Assert.Equal(0, handler.CallCount);
+        Assert.Empty(handler.RequestBodies);
+        Assert.Contains("ErrorContent", error.Message);
+        Assert.Contains("function result", error.Message);
+    }
+
+    [Fact]
+    public async Task ParallelCalls_WithOneMediaResultAndOneTextResult_GoInOneUserTurn()
+    {
+        const string reply =
+            """{"candidates":[{"content":{"role":"model","parts":[{"functionCall":{"id":"call_img","name":"get_image","args":{"file":"a"}}},{"functionCall":{"id":"call_note","name":"get_note","args":{}}}]},"finishReason":"STOP"}]}""";
+        var (first, _) = await Ask(reply);
+
+        var (_, body) = await Ask(Ok, null,
+            [new ChatMessage(ChatRole.User, "go"), .. first.Messages,
+             new ChatMessage(ChatRole.Tool,
+             [
+                 new FunctionResultContent(
+                     "call_img",
+                     new DataContent(new byte[] { 1, 2, 3 }, "image/png") { Name = "a.png" }),
+             ]),
+             new ChatMessage(ChatRole.Tool, [new FunctionResultContent("call_note", "note")])]);
+
+        Assert.Equal(3, body["contents"]!.AsArray().Count);
+        var turn = body["contents"]![2]!;
+        Assert.Equal("user", turn["role"]!.GetValue<string>());
+        var parts = turn["parts"]!.AsArray();
+        Assert.Equal(2, parts.Count);
+        Assert.Equal(
+            """{"id":"call_img","name":"get_image","response":{"status":"ok"},"parts":[{"inlineData":{"mimeType":"image/png","data":"AQID","displayName":"a.png"}}]}""",
+            parts[0]!["functionResponse"]!.ToJsonString());
+        Assert.Equal(
+            """{"id":"call_note","name":"get_note","response":{"result":"note"}}""",
+            parts[1]!["functionResponse"]!.ToJsonString());
+    }
+
+    [Fact]
+    public async Task SavedHistory_WithDataContentResult_SendsSavedJsonInResponse()
+    {
+        List<ChatMessage> history =
+        [
+            new(ChatRole.User, "go"),
+            new(ChatRole.Assistant, [new FunctionCallContent("call_1", "get_weather", null)]),
+            new ChatMessage(ChatRole.Tool,
+            [
+                new FunctionResultContent(
+                    "call_1",
+                    new DataContent(new byte[] { 1, 2, 3 }, "image/png") { Name = "attachment-1.png" }),
+            ]),
+        ];
+        var json = JsonSerializer.Serialize(history, AIJsonUtilities.DefaultOptions);
+        history = JsonSerializer.Deserialize<List<ChatMessage>>(json, AIJsonUtilities.DefaultOptions)!;
+
+        var (_, body) = await Ask(Ok, null, [.. history]);
+
+        Assert.IsType<JsonElement>(Assert.IsType<FunctionResultContent>(history[2].Contents[0]).Result);
+        Assert.Equal(
+            """{"id":"call_1","name":"get_weather","response":{"$type":"data","uri":"data:image/png;base64,AQID","name":"attachment-1.png"}}""",
+            PartAt(body, 2, 0)["functionResponse"]!.ToJsonString());
+    }
+
+    [Fact]
+    public async Task SavedHistory_WithTextAndMediaList_SendsSavedArrayInResponse()
+    {
+        List<ChatMessage> history =
+        [
+            new(ChatRole.User, "go"),
+            new(ChatRole.Assistant, [new FunctionCallContent("call_1", "get_weather", null)]),
+            new ChatMessage(ChatRole.Tool,
+            [
+                new FunctionResultContent(
+                    "call_1",
+                    new List<AIContent>
+                    {
+                        new TextContent("caption"),
+                        new DataContent(new byte[] { 1, 2, 3 }, "image/png") { Name = "attachment-1.png" },
+                    }),
+            ]),
+        ];
+        var json = JsonSerializer.Serialize(history, AIJsonUtilities.DefaultOptions);
+        history = JsonSerializer.Deserialize<List<ChatMessage>>(json, AIJsonUtilities.DefaultOptions)!;
+
+        var (_, body) = await Ask(Ok, null, [.. history]);
+
+        Assert.IsType<JsonElement>(Assert.IsType<FunctionResultContent>(history[2].Contents[0]).Result);
+        Assert.Equal(
+            """{"id":"call_1","name":"get_weather","response":{"result":[{"$type":"text","text":"caption"},{"$type":"data","uri":"data:image/png;base64,AQID","name":"attachment-1.png"}]}}""",
+            PartAt(body, 2, 0)["functionResponse"]!.ToJsonString());
     }
 
     // ---- thoughts ----
@@ -468,6 +704,61 @@ public class AdapterToolTests
         var body = ExtensionsAITestSupport.Body(handler, 1);
         Assert.Equal("SIG1", PartAt(body, 1, 0)["thoughtSignature"]!.GetValue<string>());
         Assert.Equal("18 degrees", PartAt(body, 2, 0)["functionResponse"]!["response"]!["result"]!.GetValue<string>());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task UseFunctionInvocation_SendsMediaResultInParts(bool streaming)
+    {
+        const string call =
+            """{"candidates":[{"content":{"role":"model","parts":[{"functionCall":{"id":"call_1","name":"get_attachment","args":{"name":"attachment"}},"thoughtSignature":"SIG1"}]},"finishReason":"STOP"}]}""";
+        const string final =
+            """{"candidates":[{"content":{"role":"model","parts":[{"text":"The attachment is ready."}]},"finishReason":"STOP"}]}""";
+        var first = streaming ? Sse(call) : call;
+        var second = streaming ? Sse(final) : final;
+        var handler = FakeHttpMessageHandler.Sequence(
+            FakeHttpMessageHandler.JsonResponse(HttpStatusCode.OK, first),
+            FakeHttpMessageHandler.JsonResponse(HttpStatusCode.OK, second));
+        using var provider = ExtensionsAITestSupport.BuildProvider(handler);
+        var names = new List<string>();
+        var tool = AIFunctionFactory.Create(
+            (string name) =>
+            {
+                names.Add(name);
+                return new DataContent(new byte[] { 1, 2, 3 }, "image/png") { Name = "attachment-1.png" };
+            },
+            "get_attachment",
+            "Returns the requested attachment.");
+        using var chat = new ChatClientBuilder(ExtensionsAITestSupport.CreateChatClient(provider))
+            .UseFunctionInvocation()
+            .Build();
+        var options = new ChatOptions { Tools = [tool], ToolMode = ChatToolMode.RequireAny };
+        List<ChatMessage> messages = [new(ChatRole.User, "Return the attachment.")];
+
+        string text;
+        if (streaming)
+        {
+            var updates = new List<ChatResponseUpdate>();
+            await foreach (var update in chat.GetStreamingResponseAsync(messages, options))
+            {
+                updates.Add(update);
+            }
+
+            text = updates.ToChatResponse().Text;
+        }
+        else
+        {
+            text = (await chat.GetResponseAsync(messages, options)).Text;
+        }
+
+        Assert.Equal(["attachment"], names);
+        Assert.Equal("The attachment is ready.", text);
+        Assert.Equal(2, handler.CallCount);
+        var body = ExtensionsAITestSupport.Body(handler, 1);
+        Assert.Equal(
+            """{"id":"call_1","name":"get_attachment","response":{"status":"ok"},"parts":[{"inlineData":{"mimeType":"image/png","data":"AQID","displayName":"attachment-1.png"}}]}""",
+            PartAt(body, 2, 0)["functionResponse"]!.ToJsonString());
     }
 
     // ---- structured output and reasoning ----

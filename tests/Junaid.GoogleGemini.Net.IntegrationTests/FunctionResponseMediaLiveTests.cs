@@ -8,8 +8,8 @@ using Xunit;
 namespace Junaid.GoogleGemini.Net.IntegrationTests;
 
 /// <summary>
-/// Multimodal function responses on <c>gemini-helium</c> through the typed API. These tests are
-/// written but not run yet, and they are not in the Smoke suite.
+/// Multimodal function responses on <c>gemini-helium</c> through the typed API. Live run 52504802450
+/// on 2026-12-29 (billed key, commit b7bb8ec): both tests passed. They are not in the Smoke suite.
 /// </summary>
 [Collection("Live")]
 public class FunctionResponseMediaLiveTests(GeminiFixture fixture)
