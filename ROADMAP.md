@@ -1774,7 +1774,8 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          the limits and names `ITranscriptionService`. The comment on `Gemini35Transcribe` no longer
          says the new model is untested and unpriced. The old constant is not obsolete.
          `RecommendedTranscription` and the `TranscriptionOptions` default stay `Gemini35Transcribe`.
-         The reason is the 15-minute limit with speaker diarization on `gemini-transcribe-1`.
+         With speaker diarization, the new model accepts 15 minutes and the old model accepts 30, so
+         a changed default could break diarized recordings between those two lengths.
          `GeminiCostGovernor.DefaultPricing` adds `gemini-transcribe-1` with 1.25 input, 7.50 output
          and 1.25 cached input. The new model is not in `ContentGenerationModels`, because the
          library does not map `audioTranscriptionConfig`. The request shape did not change.
@@ -1806,8 +1807,14 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          it. Updated `docs/articles/transcription.md`, `README.md`, the XML docs and the
          drift-watch note. The docs say that the library calls both models through the Interactions
          API, does not map `audioTranscriptionConfig`, and does not support background mode yet; the
-         code has no background mode field. The docs give the 8-hour limit only for
-         `gemini-transcribe-1` and do not give an unverified limit for the old model.
+         code has no background mode field. Google's page for `gemini-3.5-transcribe`
+         (https://aistudio.google.com/docs/models/gemini-3.5-transcribe.md, read 2026-12-29) gives
+         up to 1 hour of audio, up to 30 minutes with speaker diarization or word-level timestamps,
+         and 85+ languages. Google's page for `gemini-transcribe-1`
+         (https://aistudio.google.com/docs/models/gemini-transcribe-1.md, read 2026-12-29) gives up
+         to 8 hours, also with word timestamps, up to 15 minutes with speaker diarization, up to 8
+         speakers, and up to 93 languages. The docs put both models' limits in one table near the
+         top.
       5. Broken-code checks. A wrong input price failed 2 tests. A wrong output price failed 2.
          Changing the default to `GeminiTranscribe1` failed 6. The original code was restored after
          each check.

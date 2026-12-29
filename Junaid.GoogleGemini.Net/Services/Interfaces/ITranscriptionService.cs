@@ -7,8 +7,9 @@ namespace Junaid.GoogleGemini.Net.Services.Interfaces;
 /// Speech-to-text via Gemini's dedicated transcription models
 /// (<see cref="Infrastructure.Utilities.GeminiConstants.Models.Gemini35Transcribe"/> and
 /// <see cref="Infrastructure.Utilities.GeminiConstants.Models.GeminiTranscribe1"/>). Google offers
-/// both models on the Interactions API and on <c>generateContent</c>. This library calls them
-/// through the Interactions API and does not map <c>audioTranscriptionConfig</c>, and returns
+/// <see cref="Infrastructure.Utilities.GeminiConstants.Models.GeminiTranscribe1"/> on the
+/// Interactions API and on <c>generateContent</c>. This library calls both models through the
+/// Interactions API and does not map <c>audioTranscriptionConfig</c>, and returns
 /// <see cref="Interaction"/>, not <see cref="GenerateContentResponse"/>. Folding it into
 /// <see cref="IGeminiService"/> (whose own doc
 /// comment calls it "the unified service interface for all Gemini content generation operations",
