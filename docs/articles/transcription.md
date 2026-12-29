@@ -13,9 +13,13 @@ biasing on top of a plain transcript.
 > The new model costs $1.25 per 1M audio input tokens and $7.50 per 1M text output tokens. The old
 > model costs $2.00 and $12.00. Google lists no cached price for either model and lists a free tier.
 > `gemini-transcribe-1` accepts up to 8 hours of audio, up to 15 minutes with speaker diarization
-> and up to 8 speakers, up to 1,000 custom vocabulary terms, and up to 93 languages. Smart mode
-> cannot be combined with diarization or timestamps. For recordings of 1 to 8 hours, Google
-> recommends background mode and polling; the library does not support background mode yet.
+> and up to 8 speakers, up to 1,000 custom vocabulary terms, and up to 93 languages. That 15-minute
+> limit with speaker diarization is why the library keeps `gemini-3.5-transcribe` as the default.
+> Smart mode cannot be combined with diarization or timestamps. For recordings of 1 to 8 hours,
+> Google recommends background mode and polling; the library does not support background mode yet.
+>
+> We tested `gemini-transcribe-1` live on 2026-12-29 with short clips: plain text, diarization with
+> word timestamps, and streaming.
 
 ```csharp
 var interaction = await transcription.TranscribeAsync(audioBytes, "audio/wav", new TranscriptionOptions
@@ -24,9 +28,11 @@ var interaction = await transcription.TranscribeAsync(audioBytes, "audio/wav", n
 });
 ```
 
-Unlike every other feature in this library, these models are not called through `generateContent`.
-They live behind a different endpoint, the Interactions API. `ITranscriptionService` wraps that for
-you, so you never build the request shape by hand.
+Google says these models work on the Interactions API and on `generateContent`. This library calls
+both models through the Interactions API and does not map the `generateContent` transcription
+settings (`audioTranscriptionConfig`). Use `ITranscriptionService` rather than `GenerateAsync`.
+`ITranscriptionService` wraps the Interactions API for you, so you never build the request shape by
+hand.
 
 ```csharp
 var interaction = await transcription.TranscribeAsync(audioBytes, "audio/wav");
@@ -35,13 +41,14 @@ Console.WriteLine(interaction.GetTextOrThrow());
 
 `transcription` is `ITranscriptionService`, registered by `AddGemini` alongside every other service.
 
-> **Note:** Google's docs describe recorded-audio transcription (`gemini-3.5-transcribe` and
-> `gemini-transcribe-1`, Interactions API only) and live transcription (`gemini-transcribe-live-1`,
-> the Live API, WebSocket streaming, a different protocol not covered here). Any current chat model
-> can also transcribe audio through plain `generateContent` (send audio as an inline part with a
-> "transcribe this" prompt), but that path returns plain text only, no diarization or timestamps.
-> This library chose the dedicated models for those two features. See `PLAN-stt.md` in the repo for
-> the full reasoning and the live verification this feature was built from.
+> **Note:** Google's docs describe recorded-audio transcription with `gemini-3.5-transcribe` and
+> `gemini-transcribe-1` (on the Interactions API and `generateContent`; this library uses the
+> Interactions API) and live transcription (`gemini-transcribe-live-1`, the Live API, WebSocket
+> streaming, a different protocol not covered here). A chat model can also transcribe audio through
+> plain `generateContent` (send audio as an inline part with a "transcribe this" prompt), but that
+> plain prompt path returns text only, with no diarization or timestamps. This library chose the
+> dedicated models for those two features. See `PLAN-stt.md` in the repo for the full reasoning and
+> the live verification this feature was built from.
 
 ## Reading the result
 
@@ -82,6 +89,10 @@ foreach (var word in interaction.Words())
 Each word's `Speaker` looks like `"spk:0"`, `"spk:1"`, and so on, zero-indexed. `StartOffset`/
 `EndOffset` are audio-time strings like `"0.300s"`, not numbers; parse them yourself if you need a
 numeric value.
+
+If you leave `DiarizationMode` and `TimestampGranularities` unset, `Words()` may still return items.
+In live run 52573219993, a call with no `transcription_config` returned one `word_info` item with no
+speaker and no offsets.
 
 ## Custom vocabulary
 
@@ -141,7 +152,8 @@ generation_config.transcription_config". That shows Google checks the names at t
 
 Google's guide gives a limit of 64 KiB for `source_text`. The library does not enforce the limit. It
 also does not validate a combination with `DiarizationMode` or `TimestampGranularities`. The API
-accepted the nested shape, but the effect was not measured.
+accepted the nested shape. In live run 52573219993, the nested shape returned the same transcript,
+2 speakers and offsets as the library's flat shape.
 
 ## Streaming
 
@@ -169,11 +181,11 @@ looks only at 5xx does not catch it. We have not seen Google send this error liv
 
 `TranscribeAsync` returned `"completed"` synchronously in every live call made while building this
 feature (a few seconds of audio each time). Google's page for `gemini-transcribe-1` gives a limit of
-up to 8 hours of audio per request, and up to 15 minutes with speaker diarization. We have not
-confirmed the limit for `gemini-3.5-transcribe`, and the library has not tested long audio with
-either model. For recordings of 1 to 8 hours, Google recommends background mode and polling. The
-library does not support background mode yet. If you see a `Status` other than `"completed"`, poll
-it:
+up to 8 hours of audio per request, and up to 15 minutes with speaker diarization. That 15-minute
+limit with diarization is why the default stays `gemini-3.5-transcribe`. We have not confirmed the
+limit for `gemini-3.5-transcribe`, and the library has not tested long audio with either model. For
+recordings of 1 to 8 hours, Google recommends background mode and polling. The library does not
+support background mode yet. If you see a `Status` other than `"completed"`, poll it:
 
 ```csharp
 var interaction = await transcription.GetInteractionAsync(id);

@@ -333,10 +333,10 @@ Console.WriteLine(interaction.GetTextOrThrow());
 ```
 
 Set `DiarizationMode = "speaker"` and/or `TimestampGranularities = ["word"]` on `TranscriptionOptions`
-for per-word speaker labels and timestamps. Called through Google's Interactions API, not
-`generateContent`, since that is the only way to reach the dedicated transcription models. The
-default is `gemini-3.5-transcribe`; `TranscriptionOptions.Model = GeminiConstants.Models.GeminiTranscribe1`
-selects the newer model.
+for per-word speaker labels and timestamps. This library calls the dedicated transcription models
+through Google's Interactions API, not `generateContent`, and does not map the `generateContent`
+transcription settings (`audioTranscriptionConfig`). The default is `gemini-3.5-transcribe`;
+`TranscriptionOptions.Model = GeminiConstants.Models.GeminiTranscribe1` selects the newer model.
 See [docs/articles/transcription.md](https://jaslam94.github.io/Junaid.GoogleGemini.Net/articles/transcription.html).
 
 ### Embeddings

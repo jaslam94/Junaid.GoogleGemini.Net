@@ -407,8 +407,9 @@ public sealed class GeminiCostGovernor : ICostGovernor
             ["gemini-3.8-flash-tts"] = Introductory(0.50m, 9.00m, 0.50m, 1.00m, 18.00m, 1.00m),
             ["gemini-3.8-flash-lite-tts"] = Introductory(0.50m, 6.00m, 0.50m, 1.00m, 12.00m, 1.00m),
 
-            // Speech-to-text. Called through the Interactions API, not generateContent (see
-            // PLAN-stt.md), so its usage shape (InteractionUsage) differs from UsageMetadata above:
+            // Speech-to-text. This library calls it through the Interactions API and does not map
+            // generateContent's audioTranscriptionConfig (see PLAN-stt.md), so its usage shape
+            // (InteractionUsage) differs from UsageMetadata above:
             // GeminiClient.PostInteractionAsync/StreamInteractionAsync map it before calling
             // RecordSpend. Google returned two shapes (PLAN-stt.md §3.3). The old shape left
             // TotalOutputTokens at 0 and put the real output in ModelInvocationTokenCounts. The new

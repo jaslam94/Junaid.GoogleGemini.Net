@@ -6,15 +6,17 @@ namespace Junaid.GoogleGemini.Net.Services.Interfaces;
 /// <summary>
 /// Speech-to-text via Gemini's dedicated transcription models
 /// (<see cref="Infrastructure.Utilities.GeminiConstants.Models.Gemini35Transcribe"/> and
-/// <see cref="Infrastructure.Utilities.GeminiConstants.Models.GeminiTranscribe1"/>). A separate
-/// interface from <see cref="IGeminiService"/>, not a method on it: this is called through the
-/// Interactions API, not <c>generateContent</c>, and returns <see cref="Interaction"/>, not
-/// <see cref="GenerateContentResponse"/>. Folding it into <see cref="IGeminiService"/> (whose own doc
+/// <see cref="Infrastructure.Utilities.GeminiConstants.Models.GeminiTranscribe1"/>). Google offers
+/// both models on the Interactions API and on <c>generateContent</c>. This library calls them
+/// through the Interactions API and does not map <c>audioTranscriptionConfig</c>, and returns
+/// <see cref="Interaction"/>, not <see cref="GenerateContentResponse"/>. Folding it into
+/// <see cref="IGeminiService"/> (whose own doc
 /// comment calls it "the unified service interface for all Gemini content generation operations",
 /// every method returning/streaming <see cref="GenerateContentResponse"/>) would break that contract
 /// for no benefit. See <c>PLAN-stt.md</c> §5.4/§6 for the full reasoning, and §2 for why this feature
-/// needed the Interactions API at all: it is the only way to get diarization and word timestamps, the
-/// actual differentiators of the dedicated transcription model.
+/// uses the Interactions API: it provides diarization and word timestamps, the actual
+/// differentiators of the dedicated transcription models. Use this interface rather than
+/// <c>GenerateAsync</c>.
 /// </summary>
 public interface ITranscriptionService
 {

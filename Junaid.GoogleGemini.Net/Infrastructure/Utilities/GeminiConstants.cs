@@ -215,13 +215,15 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             [Obsolete("Google shuts down gemini-3.1-flash-tts-preview on 2027-01-30. Use Models.Gemini38FlashLiteTts or Models.Gemini38FlashTts.")]
             public const string Gemini31FlashTts = "gemini-3.1-flash-tts-preview";
 
-            // Speech-to-text. These are NOT generateContent models: they are called through the
-            // Interactions API (see PLAN-stt.md), a different endpoint with its own request/response
-            // shape. Do not pass them to GenerateAsync or any other generateContent-based method; use
-            // ITranscriptionService instead. gemini-3.5-transcribe is GA (August 26, 2026), live-verified
-            // request/response shape, see PLAN-stt.md. Not listed in ContentGenerationModels for that
-            // reason. Google released gemini-transcribe-1 on 2026-12-10 as a drop-in upgrade, with no
-            // shutdown date for the old model. Both have constants and pricing entries.
+            // Speech-to-text. Google offers these models on the Interactions API and on generateContent.
+            // This library calls them through the Interactions API (see PLAN-stt.md), a different
+            // endpoint with its own request/response shape, and does not map generateContent's
+            // audioTranscriptionConfig. Do not pass them to GenerateAsync or any other
+            // generateContent-based method; use ITranscriptionService instead. gemini-3.5-transcribe is
+            // GA (August 26, 2026), live-verified request/response shape, see PLAN-stt.md. Not listed in
+            // ContentGenerationModels for that reason. Google released gemini-transcribe-1 on 2026-12-10
+            // as a drop-in upgrade, with no shutdown date for the old model. Both have constants and
+            // pricing entries.
             public const string Gemini35Transcribe = "gemini-3.5-transcribe";
 
             /// <summary>
@@ -230,9 +232,11 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             /// It accepts up to 8 hours of audio, up to 15 minutes with speaker diarization (up to 8
             /// speakers), up to 1,000 custom vocabulary terms and up to 93 languages. Smart mode cannot be
             /// combined with diarization or timestamps. For recordings of 1 to 8 hours Google recommends
-            /// background mode; this library does not support background mode yet. Called through the
-            /// Interactions API, not <c>generateContent</c>; use
-            /// <see cref="Junaid.GoogleGemini.Net.Services.Interfaces.ITranscriptionService"/>.
+            /// background mode; this library does not support background mode yet. Google offers the
+            /// model on the Interactions API and on <c>generateContent</c>. This library calls it through
+            /// the Interactions API and does not map <c>audioTranscriptionConfig</c>; use
+            /// <see cref="Junaid.GoogleGemini.Net.Services.Interfaces.ITranscriptionService"/> rather
+            /// than <c>GenerateAsync</c>.
             /// </summary>
             public const string GeminiTranscribe1 = "gemini-transcribe-1";
 
@@ -344,8 +348,12 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             /// <summary>
             /// The recommended model for speech-to-text, <see cref="Gemini35Transcribe"/>. Google
             /// recommends <see cref="GeminiTranscribe1"/> as a drop-in upgrade as of December 10, 2026,
-            /// but this property still returns the older model. Called through the Interactions API, not
-            /// <c>generateContent</c>; use <see cref="Junaid.GoogleGemini.Net.Services.Interfaces.ITranscriptionService"/>.
+            /// but this property keeps the older model as the default because the new model has a
+            /// 15-minute limit with speaker diarization. Google offers both models on the Interactions
+            /// API and on <c>generateContent</c>. This library calls them through the Interactions API and
+            /// does not map <c>audioTranscriptionConfig</c>; use
+            /// <see cref="Junaid.GoogleGemini.Net.Services.Interfaces.ITranscriptionService"/> rather
+            /// than <c>GenerateAsync</c>.
             /// </summary>
             public static string RecommendedTranscription => Gemini35Transcribe;
         }

@@ -1774,32 +1774,40 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          the limits and names `ITranscriptionService`. The comment on `Gemini35Transcribe` no longer
          says the new model is untested and unpriced. The old constant is not obsolete.
          `RecommendedTranscription` and the `TranscriptionOptions` default stay `Gemini35Transcribe`.
+         The reason is the 15-minute limit with speaker diarization on `gemini-transcribe-1`.
          `GeminiCostGovernor.DefaultPricing` adds `gemini-transcribe-1` with 1.25 input, 7.50 output
          and 1.25 cached input. The new model is not in `ContentGenerationModels`, because the
          library does not map `audioTranscriptionConfig`. The request shape did not change.
          `ITranscriptionService` and `TranscriptionOptions` XML docs name both models.
-      3. Open config shape question. Google's guide documents `diarization_mode` and
+      3. Config shape question, closed. Google's guide documents `diarization_mode` and
          `timestamp_granularities` only inside the `mode` object:
          `{"mode":{"type":"verbatim","diarization_mode":"speaker","timestamp_granularities":["word"]}}`.
          The library sends both directly in `transcription_config`. This file's 6.13.1 entry records
-         that this worked with both models on 2026-12-11, run 48796416830. The new opt-in probe
-         `Transcribe1_ConfigShapes_OnTwoSpeakers` sends one two-speaker TTS clip four times to
-         `gemini-transcribe-1`: no config, the library shape, the guide shape, and mode as a string
-         with both fields directly in `transcription_config`. It prints status, `word_info` count,
-         distinct speakers, offsets, transcript, usage and any error body, and fails only if both
-         the library shape and the guide shape fail. The probe is written and not run. Keep this
-         question open until it runs.
+         that this worked with both models on 2026-12-11, run 48796416830. Probe
+         `Transcribe1_ConfigShapes_OnTwoSpeakers` ran on 2026-12-29 in run 52573219993 (paid key,
+         commit cafe2ef). All four shapes returned HTTP 200 and the same transcript. Shape 1 (no
+         `transcription_config`) returned 1 `word_info` item, no speaker and no offsets. Shape 2 (the
+         library shape) returned 15 `word_info` items, 2 speakers and offsets on every item. Shape 3
+         (the guide shape) and shape 4 (mode as the string `"verbatim"` with flat fields) matched
+         shape 2. Usage was the same for all four shapes: 111 input tokens, 20 output tokens, 131
+         total and 0 cached. The library shape works on `gemini-transcribe-1`, so `BuildRequest` does
+         not change. Google's guide still documents only the nested shape, so check this again if
+         Google changes the API.
       4. Tests and docs. Added 5 unit tests: the new model in the unary and streaming request body,
          unchanged default model, and cost for a mapped usage with input, cached input and output
-         tokens, unary and streaming. Added three live tests, written and not run, all with
-         `Model = GeminiTranscribe1` and not in the Smoke suite:
-         `Transcribe1_InlineAudio_ReturnsExpectedTranscript`,
+         tokens, unary and streaming. Added three live tests, all with `Model = GeminiTranscribe1`
+         and not in the Smoke suite: `Transcribe1_InlineAudio_ReturnsExpectedTranscript`,
          `Transcribe1_WithDiarizationAndTimestamps_ReturnsTwoSpeakersAndOffsets` and
-         `Transcribe1_Streaming_ReturnsTextAndUsage`. Updated `docs/articles/transcription.md`,
-         `README.md`, the XML docs and the drift-watch note. The docs say that the library does not
-         support background mode yet; the code has no background mode field. The docs give the
-         8-hour limit only for `gemini-transcribe-1` and do not give an unverified limit for the old
-         model.
+         `Transcribe1_Streaming_ReturnsTextAndUsage`. On 2026-12-29, live run 52573219993 (paid key,
+         commit cafe2ef) passed 4 of 4: the three live tests and the opt-in probe. The live tests
+         used short clips. Still not tested live on this model in this change: long audio, smart
+         mode, custom vocabulary and `generateContent`. The 6.13.1 entry records one custom
+         vocabulary run with this model on 2026-12-11 (run 48796416830); this change did not rerun
+         it. Updated `docs/articles/transcription.md`, `README.md`, the XML docs and the
+         drift-watch note. The docs say that the library calls both models through the Interactions
+         API, does not map `audioTranscriptionConfig`, and does not support background mode yet; the
+         code has no background mode field. The docs give the 8-hour limit only for
+         `gemini-transcribe-1` and do not give an unverified limit for the old model.
       5. Broken-code checks. A wrong input price failed 2 tests. A wrong output price failed 2.
          Changing the default to `GeminiTranscribe1` failed 6. The original code was restored after
          each check.
@@ -1807,9 +1815,11 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       Verified: `dotnet build Junaid.GoogleGemini.Net.sln -c Release` has 0 warnings and 0 errors,
       and package validation passes. The unit suite passes on `net10.0` (805) and `net48` (655),
       up from 800 and 650. The integration test project compiles. `docfx docs/docfx.json` has
-      0 warnings and 0 errors. Added lines have 0 em dashes. No live call was made. The three new
-      live tests and the opt-in probe were not run. The new model's request shape and behavior are
-      not live-verified in this change.
+      0 warnings and 0 errors. Added lines have 0 em dashes. Live run 52573219993 on 2026-12-29
+      (paid key, commit cafe2ef) passed 4 of 4: the three new live tests and
+      `Transcribe1_ConfigShapes_OnTwoSpeakers`. Still not tested live on this model in this change:
+      long audio, smart mode, custom vocabulary and `generateContent`. The 6.13.1 entry records one
+      custom vocabulary run with this model (run 48796416830).
 ---
 
 ## Success metrics

@@ -4,9 +4,10 @@ namespace Junaid.GoogleGemini.Net.Models.Requests;
 
 /// <summary>
 /// Options for <see cref="Services.Interfaces.ITranscriptionService"/>. Not a
-/// <see cref="GeminiRequestOptions"/>: transcription is called through the Interactions API, not
-/// <c>generateContent</c>, so none of that type's sampling/safety/response-modality fields apply.
-/// See <c>PLAN-stt.md</c> for the live verification each field below is built from.
+/// <see cref="GeminiRequestOptions"/>: this library calls transcription through the Interactions
+/// API and does not map <c>generateContent</c>'s <c>audioTranscriptionConfig</c>, so none of that
+/// type's sampling/safety/response-modality fields apply. See <c>PLAN-stt.md</c> for the live
+/// verification each field below is built from.
 /// </summary>
 public class TranscriptionOptions
 {
