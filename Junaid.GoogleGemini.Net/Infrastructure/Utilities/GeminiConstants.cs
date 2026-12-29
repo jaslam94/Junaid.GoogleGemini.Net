@@ -126,7 +126,11 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             public const string Gemini36Flash = "gemini-3.6-flash";
             /// <summary>
             /// Deprecated by Google on October 8, 2026. Google now routes every request for this model
-            /// to <see cref="Gemini36Flash"/>. Use <see cref="Gemini38Flash"/> or
+            /// to <see cref="Gemini36Flash"/>. Google lists three breaking changes for routed calls. A
+            /// request that ends with a <c>model</c> turn (prefill) returns HTTP 400. In-range
+            /// temperature and topP, and topK, are ignored, and out-of-range values return HTTP 400. A
+            /// prompt that asks for raw XML or YAML before a tool call can end with the finish reason
+            /// <c>MALFORMED_FUNCTION_CALL</c>. Use <see cref="Gemini38Flash"/> or
             /// <see cref="Gemini36Flash"/>.
             /// </summary>
             [Obsolete("Google deprecated gemini-3.5-flash on 2026-10-08 and routes it to gemini-3.6-flash. Use Models.Gemini38Flash or Models.Gemini36Flash.")]

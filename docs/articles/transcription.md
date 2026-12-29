@@ -21,7 +21,7 @@ The limits come from Google's model pages, read on 2026-12-29:
 > default through `GeminiConstants.Models.RecommendedTranscription`. With speaker diarization, the
 > new model accepts 15 minutes and the old model accepts 30, so a changed default could break
 > diarized recordings between those two lengths. Pass
-> `GeminiConstants.Models.GeminiTranscribe1` to use the new model.
+> `GeminiConstants.Models.GeminiTranscribe1` to use the new model. Version 6.17.0 adds this constant.
 >
 > The new model costs $1.25 per 1M audio input tokens and $7.50 per 1M text output tokens. The old
 > model costs $2.00 and $12.00. Google lists no cached price for either model and lists a free tier.
