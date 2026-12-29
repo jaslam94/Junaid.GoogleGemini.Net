@@ -10,7 +10,11 @@ namespace Junaid.GoogleGemini.Net.Models.Requests;
 /// </summary>
 public class TranscriptionOptions
 {
-    /// <summary>The model to call. Defaults to <see cref="GeminiConstants.Models.RecommendedTranscription"/>.</summary>
+    /// <summary>
+    /// The model to call. Defaults to <see cref="GeminiConstants.Models.RecommendedTranscription"/>,
+    /// which is <see cref="GeminiConstants.Models.Gemini35Transcribe"/>. Set it to
+    /// <see cref="GeminiConstants.Models.GeminiTranscribe1"/> to use Google's newer transcription model.
+    /// </summary>
     public string Model { get; set; } = GeminiConstants.Models.RecommendedTranscription;
 
     /// <summary>BCP-47 language hints, e.g. <c>["en-US"]</c>. Confirmed accepted by the real API;

@@ -4,8 +4,9 @@ using Junaid.GoogleGemini.Net.Models.Requests;
 namespace Junaid.GoogleGemini.Net.Services.Interfaces;
 
 /// <summary>
-/// Speech-to-text via Gemini's dedicated transcription model
-/// (<see cref="Infrastructure.Utilities.GeminiConstants.Models.Gemini35Transcribe"/>). A separate
+/// Speech-to-text via Gemini's dedicated transcription models
+/// (<see cref="Infrastructure.Utilities.GeminiConstants.Models.Gemini35Transcribe"/> and
+/// <see cref="Infrastructure.Utilities.GeminiConstants.Models.GeminiTranscribe1"/>). A separate
 /// interface from <see cref="IGeminiService"/>, not a method on it: this is called through the
 /// Interactions API, not <c>generateContent</c>, and returns <see cref="Interaction"/>, not
 /// <see cref="GenerateContentResponse"/>. Folding it into <see cref="IGeminiService"/> (whose own doc

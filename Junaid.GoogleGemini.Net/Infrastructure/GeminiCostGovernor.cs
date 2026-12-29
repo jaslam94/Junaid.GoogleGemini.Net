@@ -423,6 +423,12 @@ public sealed class GeminiCostGovernor : ICostGovernor
                 OutputPerMillionTokensUsd = 12.00m,
                 CachedInputPerMillionTokensUsd = 2.00m,
             },
+            ["gemini-transcribe-1"] = new ModelPricing
+            {
+                InputPerMillionTokensUsd = 1.25m,
+                OutputPerMillionTokensUsd = 7.50m,
+                CachedInputPerMillionTokensUsd = 1.25m,
+            },
         };
 
     // Keyed by the UTC calendar day, normalized to midnight (DateTime.Date), NOT System.DateOnly:

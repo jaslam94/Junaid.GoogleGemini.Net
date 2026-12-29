@@ -1,17 +1,31 @@
 # Speech-to-text (transcription)
 
-Gemini's dedicated transcription model, `gemini-3.5-transcribe`, turns spoken audio into text. It
-adds speaker diarization, word-level timestamps, and custom vocabulary biasing on top of a plain
-transcript.
+Gemini's dedicated transcription models, `gemini-3.5-transcribe` and `gemini-transcribe-1`, turn
+spoken audio into text. They add speaker diarization, word-level timestamps, and custom vocabulary
+biasing on top of a plain transcript.
 
-> **New model.** Google released `gemini-transcribe-1` on December 10, 2026. Its deprecations page
-> names it as the replacement for `gemini-3.5-transcribe`, and names `gemini-transcribe-live-1` for the
-> live model. Google has set no shutdown date for either old model. The library still uses
-> `gemini-3.5-transcribe` by default. We have not tested the new model, and the library has no price
-> for it, so cost governance records no spend for it.
+> **Two models.** Google released `gemini-transcribe-1` on December 10, 2026. It calls the model a
+> drop-in upgrade from `gemini-3.5-transcribe` with the same request schema, and recommends the
+> upgrade. The old model has no shutdown date. The library keeps `gemini-3.5-transcribe` as the
+> default through `GeminiConstants.Models.RecommendedTranscription`. Pass
+> `GeminiConstants.Models.GeminiTranscribe1` to use the new model.
+>
+> The new model costs $1.25 per 1M audio input tokens and $7.50 per 1M text output tokens. The old
+> model costs $2.00 and $12.00. Google lists no cached price for either model and lists a free tier.
+> `gemini-transcribe-1` accepts up to 8 hours of audio, up to 15 minutes with speaker diarization
+> and up to 8 speakers, up to 1,000 custom vocabulary terms, and up to 93 languages. Smart mode
+> cannot be combined with diarization or timestamps. For recordings of 1 to 8 hours, Google
+> recommends background mode and polling; the library does not support background mode yet.
 
-Unlike every other feature in this library, this model is not called through `generateContent`.
-It lives behind a different endpoint, the Interactions API. `ITranscriptionService` wraps that for
+```csharp
+var interaction = await transcription.TranscribeAsync(audioBytes, "audio/wav", new TranscriptionOptions
+{
+    Model = GeminiConstants.Models.GeminiTranscribe1,
+});
+```
+
+Unlike every other feature in this library, these models are not called through `generateContent`.
+They live behind a different endpoint, the Interactions API. `ITranscriptionService` wraps that for
 you, so you never build the request shape by hand.
 
 ```csharp
@@ -21,13 +35,13 @@ Console.WriteLine(interaction.GetTextOrThrow());
 
 `transcription` is `ITranscriptionService`, registered by `AddGemini` alongside every other service.
 
-> **Note:** Google's docs describe two speech-to-text surfaces: `gemini-3.5-transcribe` (this one,
-> pre-recorded audio, Interactions API only) and `gemini-3.5-transcribe-live` (the Live API,
-> WebSocket streaming, a different protocol not covered here). Any current chat model can also
-> transcribe audio through plain `generateContent` (send audio as an inline part with a "transcribe
-> this" prompt), but that path returns plain text only, no diarization or timestamps. This library
-> chose the dedicated model for those two features. See `PLAN-stt.md` in the repo for the full
-> reasoning and the live verification this feature was built from.
+> **Note:** Google's docs describe recorded-audio transcription (`gemini-3.5-transcribe` and
+> `gemini-transcribe-1`, Interactions API only) and live transcription (`gemini-transcribe-live-1`,
+> the Live API, WebSocket streaming, a different protocol not covered here). Any current chat model
+> can also transcribe audio through plain `generateContent` (send audio as an inline part with a
+> "transcribe this" prompt), but that path returns plain text only, no diarization or timestamps.
+> This library chose the dedicated models for those two features. See `PLAN-stt.md` in the repo for
+> the full reasoning and the live verification this feature was built from.
 
 ## Reading the result
 
@@ -99,8 +113,8 @@ with more than one speaker, set `DiarizationMode` and check the result.
 var options = new TranscriptionOptions { LanguageCodes = ["en-US"] };
 ```
 
-Optional. The model auto-detects language (85+ languages, with code-switching) when this is left
-unset.
+Optional. The model auto-detects language when this is left unset. Google's page for
+`gemini-transcribe-1` lists up to 93 languages and code-switching.
 
 ## Voice editing
 
@@ -154,9 +168,12 @@ looks only at 5xx does not catch it. We have not seen Google send this error liv
 ## Polling a long-running transcription
 
 `TranscribeAsync` returned `"completed"` synchronously in every live call made while building this
-feature (a few seconds of audio each time). Google's docs allow up to an hour of audio per request;
-whether that returns synchronously too was not confirmed. If you see a `Status` other than
-`"completed"`, poll it:
+feature (a few seconds of audio each time). Google's page for `gemini-transcribe-1` gives a limit of
+up to 8 hours of audio per request, and up to 15 minutes with speaker diarization. We have not
+confirmed the limit for `gemini-3.5-transcribe`, and the library has not tested long audio with
+either model. For recordings of 1 to 8 hours, Google recommends background mode and polling. The
+library does not support background mode yet. If you see a `Status` other than `"completed"`, poll
+it:
 
 ```csharp
 var interaction = await transcription.GetInteractionAsync(id);
@@ -164,9 +181,12 @@ var interaction = await transcription.GetInteractionAsync(id);
 
 ## Cost and usage
 
-Priced per 1,000,000 tokens like every other model, using `gemini-3.5-transcribe`'s entry in
-`GeminiCostGovernor.DefaultPricing`. No extra setup needed: `TranscribeAsync`/`StreamTranscribeAsync`
-record spend and OpenTelemetry usage automatically, the same as every other call.
+Priced per 1,000,000 tokens like every other model, using the selected model's entry in
+`GeminiCostGovernor.DefaultPricing`: `gemini-3.5-transcribe` is $2.00 input and $12.00 output, and
+`gemini-transcribe-1` is $1.25 input and $7.50 output. Neither model has a published cached price,
+so both entries use the input rate for cached input. No extra setup needed:
+`TranscribeAsync`/`StreamTranscribeAsync` record spend and OpenTelemetry usage automatically, the
+same as every other call.
 
 > **Usage shape.** Google returned two shapes. The old shape left `total_output_tokens` at 0 and put
 > the output count in `model_invocation_token_counts`. The new shape, first seen on 2026-12-13, fills
