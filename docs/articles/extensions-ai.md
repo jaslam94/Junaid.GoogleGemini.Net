@@ -92,11 +92,9 @@ Google returns HTTP 400. The adapter stores the signature on the content, in
 Add the response messages to your history as they are. Do not rebuild an assistant message from its
 text. You can save the history as JSON with `AIJsonUtilities.DefaultOptions`.
 
-Saving the history as JSON does not restore media in a function result. After you load the JSON,
-`FunctionResultContent.Result` is a `JsonElement`. The adapter then sends the saved JSON in
-`functionResponse.response`, not in `parts`. The base64 data stays in a `data:` URI as text in
-`response`, which costs tokens. Keep media function results in memory, or rebuild them as
-`DataContent` before you send the history.
+Media in a function result survives a JSON round trip with `AIJsonUtilities.DefaultOptions`. The
+adapter restores the saved `AIContent` items and sends inline media again in
+`functionResponse.parts[]` on every turn, so the base64 data is not sent as text in `response`.
 
 Gemini can send a call without an id. The adapter then creates a `CallId` that starts with
 `gemini-local-`, and does not send it to Google.

@@ -1711,32 +1711,42 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          HTTP request is sent. The result is enumerated once. The adapter does not check the model
          name. Google says this works on Gemini 3 series models.
       2. Saved history. A JSON round trip with `AIJsonUtilities.DefaultOptions` turns
-         `FunctionResultContent.Result` into a `JsonElement`. The adapter then sends the saved JSON
-         in `response`, not in `parts`. A single `DataContent` sends
-         `"response":{"$type":"data","uri":"data:image/png;base64,AQID","name":"attachment-1.png"}`.
-         A list with text and media sends
-         `"response":{"result":[{"$type":"text","text":"caption"},{"$type":"data","uri":"data:image/png;base64,AQID","name":"attachment-1.png"}]}`.
-         The base64 data goes as text in `response` and costs tokens. This is pinned by tests and
-         described in the adapter docs. No fix is included.
+         `FunctionResultContent.Result` into a `JsonElement`. When it is a saved `AIContent` object,
+         or an array where every item is a saved `AIContent` object, and at least one item is
+         `"data"` or `"uri"`, the adapter deserializes it with `AIJsonUtilities.DefaultOptions` and
+         sends the same request as before the save. `"data"` items need a string `uri` that starts
+         with `"data:"`; `"uri"` items need a string `uri` and `mediaType`; `"text"` items need a
+         string `text`. Inline media goes back in `parts` on every turn, so base64 data is not sent
+         in `response`. Any other JSON stays as today, including a text-only list, caller objects
+         with `$type`, a mixed array, an empty array and a bad item. Deserialization catches
+         `JsonException`, `ArgumentException` and `FormatException`, so a bad item does not throw.
+         Tests compare the request before and after save for a `DataContent` result, a text and
+         media list, a `UriContent` result, two media items in order and two save and load rounds.
+         They also assert that `data:image/png;base64` does not occur in the restored request.
       3. Tests and docs. Replaced `MediaResult_Throws` with tests for exact `functionResponse` JSON
          with and without `Name`, `UriContent`, text plus media, two media items in order, single
          enumeration, unsupported mixed list with no request, parallel media and text calls in one
          turn, and `UseFunctionInvocation` unary and streaming with an `AIFunctionFactory` tool that
-         returns `DataContent`. Added tests for saved history behavior and unchanged non-media JSON.
-         Added one live test, written and not run: `ToolReturnsAnImage_ModelReadsIt` on
-         `gemini-helium` with `ImageFixtures.RedCircle()`. It is not in the Smoke suite.
-         `docs/articles/extensions-ai.md` corrects "What throws", adds a function `DataContent`
-         example and notes the slicing gap and saved-history behavior. The summary comment in
-         `FunctionResponseMediaLiveTests.cs` and the entry above now record run 52504802450.
+         returns `DataContent`. Added tests for saved history restore, JSON that stays as today, and
+         unchanged non-media JSON. Added one live test, written and not run:
+         `ToolReturnsAnImage_ModelReadsIt` on `gemini-helium` with `ImageFixtures.RedCircle()`. It is
+         not in the Smoke suite. `docs/articles/extensions-ai.md` corrects "What throws", adds a
+         function `DataContent` example, notes the slicing gap, and says that media in a function
+         result survives `AIJsonUtilities.DefaultOptions` and goes back in `parts` on every turn. The
+         summary comment in `FunctionResponseMediaLiveTests.cs` and the entry above now record run
+         52504802450.
       4. Broken-code checks. Dropping `Parts` failed 10 adapter tests. Dropping `DisplayName` failed
          7. Reversing media order failed 1. Ignoring an unsupported item in a mixed list failed 1.
-         The original code was restored after each check.
+         In the saved-history follow-up, removing the restore step failed 5 adapter tests. Removing
+         the `data:` check failed 1. Restoring only the matching items of a partially valid array
+         failed 2. The original code was restored after each check.
 
       Verified: `dotnet build Junaid.GoogleGemini.Net.sln -c Release` has 0 warnings and 0 errors,
       and package validation passes for both packages against 6.15.0 and 6.5.0. The unit suite
-      passes on `net10.0` (783) and `net48` (650), up from 770 and 650. The integration test project
-      compiles. `docfx docs/docfx.json` has 0 warnings and 0 errors. Added lines have 0 em dashes.
-      Not verified: the live test was not run, no live adapter call was made.
+      passes on `net10.0` (797) and `net48` (650), up from 783 and 650 before the saved-history
+      follow-up. The integration test project compiles. `docfx docs/docfx.json` has 0 warnings and
+      0 errors. Added lines have 0 em dashes. Not verified: the live test was not run, no live
+      adapter call was made.
 ---
 
 ## Success metrics

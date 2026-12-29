@@ -242,6 +242,13 @@ internal static class GeminiContentMapper
             return (new JsonObject { ["error"] = "The function failed." }, null);
         }
 
+        // A JSON round trip turns the result into a JsonElement. Restore saved media content so it
+        // goes back as parts instead of base64 text in response. Leave every other JSON shape alone.
+        if (value is JsonElement saved && TryRestoreSavedContent(saved, out var restored))
+        {
+            value = restored;
+        }
+
         if (value is AIContent or IEnumerable<AIContent>)
         {
             // Enumerate once. Copy the items so a lazy sequence is not walked twice.
@@ -298,6 +305,104 @@ internal static class GeminiContentMapper
 
         var node = ToNode(value);
         return (node as JsonObject ?? new JsonObject { ["result"] = node }, null);
+    }
+
+    private static bool TryRestoreSavedContent(JsonElement value, out List<AIContent>? restored)
+    {
+        restored = null;
+        var expectedCount = 0;
+        if (value.ValueKind == JsonValueKind.Object)
+        {
+            if (!IsSavedContentItem(value, out var hasMedia) || !hasMedia)
+            {
+                return false;
+            }
+            expectedCount = 1;
+        }
+        else if (value.ValueKind == JsonValueKind.Array)
+        {
+            expectedCount = value.GetArrayLength();
+            if (expectedCount == 0)
+            {
+                return false;
+            }
+            var hasMedia = false;
+            foreach (var item in value.EnumerateArray())
+            {
+                if (!IsSavedContentItem(item, out var itemHasMedia))
+                {
+                    return false;
+                }
+                hasMedia |= itemHasMedia;
+            }
+            if (!hasMedia)
+            {
+                return false;
+            }
+        }
+        else
+        {
+            return false;
+        }
+
+        var json = value.ValueKind == JsonValueKind.Array
+            ? value.GetRawText()
+            : "[" + value.GetRawText() + "]";
+        try
+        {
+            var items = JsonSerializer.Deserialize<List<AIContent>>(json, AIJsonUtilities.DefaultOptions);
+            if (items is null
+                || items.Count != expectedCount
+                || items.Any(item => item is not (TextContent or DataContent or UriContent)))
+            {
+                return false;
+            }
+            restored = items;
+            return true;
+        }
+        catch (JsonException)
+        {
+            return false;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
+        catch (FormatException)
+        {
+            return false;
+        }
+    }
+
+    private static bool IsSavedContentItem(JsonElement item, out bool hasMedia)
+    {
+        hasMedia = false;
+        if (item.ValueKind != JsonValueKind.Object
+            || !item.TryGetProperty("$type", out var typeElement)
+            || typeElement.ValueKind != JsonValueKind.String)
+        {
+            return false;
+        }
+
+        switch (typeElement.GetString())
+        {
+            case "text":
+                return item.TryGetProperty("text", out var text)
+                    && text.ValueKind == JsonValueKind.String;
+            case "data":
+                hasMedia = true;
+                return item.TryGetProperty("uri", out var dataUri)
+                    && dataUri.ValueKind == JsonValueKind.String
+                    && dataUri.GetString()!.StartsWith("data:", StringComparison.Ordinal);
+            case "uri":
+                hasMedia = true;
+                return item.TryGetProperty("uri", out var uri)
+                    && uri.ValueKind == JsonValueKind.String
+                    && item.TryGetProperty("mediaType", out var mediaType)
+                    && mediaType.ValueKind == JsonValueKind.String;
+            default:
+                return false;
+        }
     }
 
     private static JsonNode? ToNode(object? value) =>

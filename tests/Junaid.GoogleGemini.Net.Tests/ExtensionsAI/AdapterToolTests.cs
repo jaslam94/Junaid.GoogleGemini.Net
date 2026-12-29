@@ -486,58 +486,144 @@ public class AdapterToolTests
             parts[1]!["functionResponse"]!.ToJsonString());
     }
 
-    [Fact]
-    public async Task SavedHistory_WithDataContentResult_SendsSavedJsonInResponse()
-    {
-        List<ChatMessage> history =
-        [
-            new(ChatRole.User, "go"),
-            new(ChatRole.Assistant, [new FunctionCallContent("call_1", "get_weather", null)]),
-            new ChatMessage(ChatRole.Tool,
-            [
-                new FunctionResultContent(
-                    "call_1",
-                    new DataContent(new byte[] { 1, 2, 3 }, "image/png") { Name = "attachment-1.png" }),
-            ]),
-        ];
-        var json = JsonSerializer.Serialize(history, AIJsonUtilities.DefaultOptions);
-        history = JsonSerializer.Deserialize<List<ChatMessage>>(json, AIJsonUtilities.DefaultOptions)!;
+    private static List<ChatMessage> HistoryWithResult(object? result) =>
+    [
+        new(ChatRole.User, "go"),
+        new(ChatRole.Assistant, [new FunctionCallContent("call_1", "get_weather", null)]),
+        new ChatMessage(ChatRole.Tool, [new FunctionResultContent("call_1", result)]),
+    ];
 
+    private static List<ChatMessage> SaveAndLoad(List<ChatMessage> history)
+    {
+        var json = JsonSerializer.Serialize(history, AIJsonUtilities.DefaultOptions);
+        return JsonSerializer.Deserialize<List<ChatMessage>>(json, AIJsonUtilities.DefaultOptions)!;
+    }
+
+    private static async Task<JsonNode> SendHistory(List<ChatMessage> history)
+    {
         var (_, body) = await Ask(Ok, null, [.. history]);
+        return body;
+    }
+
+    private static async Task<JsonNode> AssertSavedHistoryMatchesAsync(List<ChatMessage> history, int loads = 1)
+    {
+        var before = await SendHistory(history);
+        for (var i = 0; i < loads; i++)
+        {
+            history = SaveAndLoad(history);
+        }
+
+        var after = await SendHistory(history);
 
         Assert.IsType<JsonElement>(Assert.IsType<FunctionResultContent>(history[2].Contents[0]).Result);
-        Assert.Equal(
-            """{"id":"call_1","name":"get_weather","response":{"$type":"data","uri":"data:image/png;base64,AQID","name":"attachment-1.png"}}""",
-            PartAt(body, 2, 0)["functionResponse"]!.ToJsonString());
+        Assert.Equal(before.ToJsonString(), after.ToJsonString());
+        Assert.DoesNotContain("data:image/png;base64", after.ToJsonString());
+        return after;
     }
 
     [Fact]
-    public async Task SavedHistory_WithTextAndMediaList_SendsSavedArrayInResponse()
+    public async Task SavedHistory_WithDataContentResult_SendsSameRequest()
     {
-        List<ChatMessage> history =
-        [
-            new(ChatRole.User, "go"),
-            new(ChatRole.Assistant, [new FunctionCallContent("call_1", "get_weather", null)]),
-            new ChatMessage(ChatRole.Tool,
-            [
-                new FunctionResultContent(
-                    "call_1",
-                    new List<AIContent>
-                    {
-                        new TextContent("caption"),
-                        new DataContent(new byte[] { 1, 2, 3 }, "image/png") { Name = "attachment-1.png" },
-                    }),
-            ]),
-        ];
-        var json = JsonSerializer.Serialize(history, AIJsonUtilities.DefaultOptions);
-        history = JsonSerializer.Deserialize<List<ChatMessage>>(json, AIJsonUtilities.DefaultOptions)!;
+        var history = HistoryWithResult(
+            new DataContent(new byte[] { 1, 2, 3 }, "image/png") { Name = "attachment-1.png" });
 
-        var (_, body) = await Ask(Ok, null, [.. history]);
+        await AssertSavedHistoryMatchesAsync(history);
+    }
 
-        Assert.IsType<JsonElement>(Assert.IsType<FunctionResultContent>(history[2].Contents[0]).Result);
-        Assert.Equal(
-            """{"id":"call_1","name":"get_weather","response":{"result":[{"$type":"text","text":"caption"},{"$type":"data","uri":"data:image/png;base64,AQID","name":"attachment-1.png"}]}}""",
-            PartAt(body, 2, 0)["functionResponse"]!.ToJsonString());
+    [Fact]
+    public async Task SavedHistory_WithTextAndMediaList_SendsSameRequest()
+    {
+        var history = HistoryWithResult(
+            new List<AIContent>
+            {
+                new TextContent("caption"),
+                new DataContent(new byte[] { 1, 2, 3 }, "image/png") { Name = "attachment-1.png" },
+            });
+
+        await AssertSavedHistoryMatchesAsync(history);
+    }
+
+    [Fact]
+    public async Task SavedHistory_WithUriContentResult_SendsSameRequest()
+    {
+        var history = HistoryWithResult(
+            new UriContent(new Uri("https://example.test/a.png"), "image/png"));
+
+        await AssertSavedHistoryMatchesAsync(history);
+    }
+
+    [Fact]
+    public async Task SavedHistory_WithTwoMediaItems_KeepsOrder()
+    {
+        var history = HistoryWithResult(
+            new List<AIContent>
+            {
+                new DataContent(new byte[] { 1, 2, 3 }, "image/png") { Name = "a.png" },
+                new UriContent(new Uri("https://example.test/b.pdf"), "application/pdf"),
+            });
+
+        var after = await AssertSavedHistoryMatchesAsync(history);
+
+        var parts = PartAt(after, 2, 0)["functionResponse"]!["parts"]!.AsArray();
+        Assert.Equal(2, parts.Count);
+        Assert.NotNull(parts[0]!["inlineData"]);
+        Assert.NotNull(parts[1]!["fileData"]);
+    }
+
+    [Fact]
+    public async Task SavedHistory_SavedAndLoadedTwice_SendsSameRequest()
+    {
+        var history = HistoryWithResult(
+            new List<AIContent>
+            {
+                new TextContent("caption"),
+                new DataContent(new byte[] { 1, 2, 3 }, "image/png") { Name = "attachment-1.png" },
+            });
+
+        await AssertSavedHistoryMatchesAsync(history, loads: 2);
+    }
+
+    [Theory]
+    [InlineData(
+        """[{"$type":"text","text":"caption"}]""",
+        """{"id":"c","name":"f","response":{"result":[{"$type":"text","text":"caption"}]}}""")]
+    [InlineData(
+        """{"$type":"data","value":1}""",
+        """{"id":"c","name":"f","response":{"$type":"data","value":1}}""")]
+    [InlineData(
+        """{"$type":"data","uri":"https://example.test/a"}""",
+        """{"id":"c","name":"f","response":{"$type":"data","uri":"https://example.test/a"}}""")]
+    [InlineData(
+        """{"$type":"data","uri":"DATA:image/png;base64,AQID"}""",
+        """{"id":"c","name":"f","response":{"$type":"data","uri":"DATA:image/png;base64,AQID"}}""")]
+    [InlineData(
+        """{"$type":"data","uri":"data:broken"}""",
+        """{"id":"c","name":"f","response":{"$type":"data","uri":"data:broken"}}""")]
+    [InlineData(
+        """{"$type":"data","uri":"data:image/png;base64,AQID","name":123}""",
+        """{"id":"c","name":"f","response":{"$type":"data","uri":"data:image/png;base64,AQID","name":123}}""")]
+    [InlineData(
+        """{"$type":"uri","uri":"https://example.test/a.png","mediaType":""}""",
+        """{"id":"c","name":"f","response":{"$type":"uri","uri":"https://example.test/a.png","mediaType":""}}""")]
+    [InlineData(
+        """[{"$type":"data","uri":"data:image/png;base64,AQID"},{"plain":true}]""",
+        """{"id":"c","name":"f","response":{"result":[{"$type":"data","uri":"data:image/png;base64,AQID"},{"plain":true}]}}""")]
+    [InlineData(
+        """[{"$type":"data","uri":"data:image/png;base64,AQID"},1]""",
+        """{"id":"c","name":"f","response":{"result":[{"$type":"data","uri":"data:image/png;base64,AQID"},1]}}""")]
+    [InlineData(
+        """[]""",
+        """{"id":"c","name":"f","response":{"result":[]}}""")]
+    [InlineData(
+        """{"temperature":18,"sky":"clear"}""",
+        """{"id":"c","name":"f","response":{"temperature":18,"sky":"clear"}}""")]
+    public async Task SavedHistory_WithOtherJson_SendsJsonAsToday(string raw, string expected)
+    {
+        var element = JsonDocument.Parse(raw).RootElement.Clone();
+
+        var functionResponse = await SendFunctionResponse(new FunctionResultContent("c", element));
+
+        Assert.Equal(expected, functionResponse.ToJsonString());
     }
 
     // ---- thoughts ----
