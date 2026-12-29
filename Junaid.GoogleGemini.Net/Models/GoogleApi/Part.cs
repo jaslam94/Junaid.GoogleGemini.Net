@@ -289,28 +289,134 @@ public class FunctionResponsePart
     [JsonPropertyName("response")]
     public JsonNode? Response { get; set; }
 
-    // The discovery document gives FunctionResponsePart the same five media fields as Part. The
-    // library carries them so a caller can send sliced media back in a function response.
+    /// <summary>
+    /// Media items attached to this function response. Google calls this field <c>parts</c>.
+    /// Google says multimodal function responses work on Gemini 3 series models. Live-verified on
+    /// 2026-12-29 on <c>gemini-helium</c>: an inline PNG, a sliced inline PDF and a Files API
+    /// <c>fileData</c> item were read correctly.
+    /// </summary>
+    [JsonPropertyName("parts")]
+    public List<FunctionResponseMediaPart>? Parts { get; set; }
+
+    // Google's FunctionResponsePart is the item type in FunctionResponse.parts, not this class.
+    // The five fields below stay here for compatibility, but Google rejects them at this level
+    // with HTTP 400. Set them on an item in Parts instead.
 
     /// <summary>Pages of a document part to read. See <see cref="DocumentMetadata"/>.</summary>
+    [Obsolete("Google rejects documentMetadata directly on functionResponse with HTTP 400. Set DocumentMetadata on an item in Parts instead.", false)]
     [JsonPropertyName("documentMetadata")]
     public DocumentMetadata? DocumentMetadata { get; set; }
 
     /// <summary>The part of an audio file to read. See <see cref="AudioMetadata"/>.</summary>
+    [Obsolete("Google rejects audioMetadata directly on functionResponse with HTTP 400. Set AudioMetadata on an item in Parts instead.", false)]
     [JsonPropertyName("audioMetadata")]
     public AudioMetadata? AudioMetadata { get; set; }
 
     /// <summary>The sheet of a spreadsheet part to read. See <see cref="SpreadsheetMetadata"/>.</summary>
+    [Obsolete("Google rejects spreadsheetMetadata directly on functionResponse with HTTP 400. Set SpreadsheetMetadata on an item in Parts instead.", false)]
     [JsonPropertyName("spreadsheetMetadata")]
     public SpreadsheetMetadata? SpreadsheetMetadata { get; set; }
 
     /// <summary>The part of a video to read. See <see cref="VideoMetadata"/>.</summary>
+    [Obsolete("Google rejects videoMetadata directly on functionResponse with HTTP 400. Set VideoMetadata on an item in Parts instead.", false)]
     [JsonPropertyName("videoMetadata")]
     public VideoMetadata? VideoMetadata { get; set; }
 
     /// <summary>Per-part media resolution. See <see cref="PartMediaResolution"/>.</summary>
+    [Obsolete("Google rejects mediaResolution directly on functionResponse with HTTP 400. Set MediaResolution on an item in Parts instead.", false)]
     [JsonPropertyName("mediaResolution")]
     public PartMediaResolution? MediaResolution { get; set; }
+}
+
+/// <summary>
+/// One media item inside a function response (<c>functionResponse.parts[]</c>). Google calls this
+/// type <c>FunctionResponsePart</c>. The library type <see cref="FunctionResponsePart"/> is the
+/// parent <c>functionResponse</c> object, so this type uses the longer name.
+/// </summary>
+/// <remarks>
+/// Google says multimodal function responses work on Gemini 3 series models. Live-verified on
+/// 2026-12-29 on <c>gemini-helium</c>: an inline PNG, a sliced inline PDF and a Files API
+/// <c>fileData</c> item were read correctly. Audio, video, spreadsheets, mediaResolution and
+/// mediaProcessing were not tested.
+/// </remarks>
+public class FunctionResponseMediaPart
+{
+    /// <summary>Inline media bytes. See <see cref="FunctionResponseBlob"/>.</summary>
+    [JsonPropertyName("inlineData")]
+    public FunctionResponseBlob? InlineData { get; set; }
+
+    /// <summary>A Files API reference. See <see cref="FunctionResponseFileData"/>.</summary>
+    [JsonPropertyName("fileData")]
+    public FunctionResponseFileData? FileData { get; set; }
+
+    /// <summary>Pages of a document item to read. See <see cref="DocumentMetadata"/>.</summary>
+    [JsonPropertyName("documentMetadata")]
+    public DocumentMetadata? DocumentMetadata { get; set; }
+
+    /// <summary>The part of an audio item to read. See <see cref="AudioMetadata"/>.</summary>
+    [JsonPropertyName("audioMetadata")]
+    public AudioMetadata? AudioMetadata { get; set; }
+
+    /// <summary>The sheet of a spreadsheet item to read. See <see cref="SpreadsheetMetadata"/>.</summary>
+    [JsonPropertyName("spreadsheetMetadata")]
+    public SpreadsheetMetadata? SpreadsheetMetadata { get; set; }
+
+    /// <summary>The part of a video item to read. See <see cref="VideoMetadata"/>.</summary>
+    [JsonPropertyName("videoMetadata")]
+    public VideoMetadata? VideoMetadata { get; set; }
+
+    /// <summary>Per-item media resolution. See <see cref="PartMediaResolution"/>.</summary>
+    [JsonPropertyName("mediaResolution")]
+    public PartMediaResolution? MediaResolution { get; set; }
+
+    /// <summary>
+    /// How the model reads a video item: one of the <c>GeminiConstants.MediaProcessing</c> values.
+    /// </summary>
+    [JsonPropertyName("mediaProcessing")]
+    public string? MediaProcessing { get; set; }
+}
+
+/// <summary>
+/// Inline media inside a function response item (<c>functionResponse.parts[].inlineData</c>).
+/// </summary>
+public class FunctionResponseBlob
+{
+    /// <summary>The media MIME type, for example <c>image/png</c> or <c>application/pdf</c>.</summary>
+    [JsonPropertyName("mimeType")]
+    public string? MimeType { get; set; }
+
+    /// <summary>The base64-encoded media bytes.</summary>
+    [JsonPropertyName("data")]
+    public string? Data { get; set; }
+
+    /// <summary>
+    /// Optional name. A structured <c>response</c> field can reference it with
+    /// <c>{"$ref": "&lt;displayName&gt;"}</c>. Google allows one reference for each name.
+    /// </summary>
+    [JsonPropertyName("displayName")]
+    public string? DisplayName { get; set; }
+}
+
+/// <summary>
+/// A Files API reference inside a function response item
+/// (<c>functionResponse.parts[].fileData</c>).
+/// </summary>
+public class FunctionResponseFileData
+{
+    /// <summary>The media MIME type, for example <c>application/pdf</c>.</summary>
+    [JsonPropertyName("mimeType")]
+    public string? MimeType { get; set; }
+
+    /// <summary>The file URI returned by the Files API (<see cref="FileResource.Uri"/>).</summary>
+    [JsonPropertyName("fileUri")]
+    public string? FileUri { get; set; }
+
+    /// <summary>
+    /// Optional name. A structured <c>response</c> field can reference it with
+    /// <c>{"$ref": "&lt;displayName&gt;"}</c>. Google allows one reference for each name.
+    /// </summary>
+    [JsonPropertyName("displayName")]
+    public string? DisplayName { get; set; }
 }
 
 /// <summary>Code the model wrote and ran via the <c>code_execution</c> tool.</summary>

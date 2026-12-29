@@ -241,5 +241,38 @@ var contents = new List<Content>
 var response = await gemini.ChatAsync(contents);
 ```
 
-`FunctionResponsePart` carries the same five fields. In the page test the slice cut the prompt tokens
-by 65 percent. Measure your own files before you rely on a number.
+Google calls the function response object `FunctionResponse`. Its media items go in
+`functionResponse.parts[]`. The library maps that list to `FunctionResponsePart.Parts` and
+`FunctionResponseMediaPart`. The slicing fields belong on the item in `Parts`, not directly on
+`functionResponse`. The five media fields on `FunctionResponsePart` are obsolete and Google rejects
+them with HTTP 400. Google says multimodal function responses work on Gemini 3 series models.
+Live-verified on 2026-12-29 on `gemini-helium`: an inline PNG, a sliced inline PDF and a Files API
+`fileData` item were read correctly. Audio, video, spreadsheets, `mediaResolution` and
+`mediaProcessing` were not tested.
+
+```csharp
+new Part
+{
+    FunctionResponse = new FunctionResponsePart
+    {
+        Id = call.Id,
+        Name = call.Name,
+        Response = JsonNode.Parse("""{"status":"ok"}"""),
+        Parts =
+        [
+            new FunctionResponseMediaPart
+            {
+                InlineData = new FunctionResponseBlob
+                {
+                    MimeType = "application/pdf",
+                    Data = Convert.ToBase64String(pdf),
+                },
+                DocumentMetadata = new DocumentMetadata { StartPage = 2, EndPage = 2 },
+            },
+        ],
+    },
+}
+```
+
+In the page test the slice cut the prompt tokens by 65 percent. Measure your own files before you
+rely on a number.

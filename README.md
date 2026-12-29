@@ -178,6 +178,36 @@ Console.WriteLine(result.Response);
 also offers `HasFunction`, `GetFunctionDefinition`, `GetAvailableFunctions` and
 `UnregisterFunction`.
 
+To return an image from a function, put it in `FunctionResponsePart.Parts`. Set `DisplayName` on
+`FunctionResponseBlob` and reference it from `Response` with `{"$ref": "<displayName>"}`. Google says
+multimodal function responses work on Gemini 3 series models. See
+[files and caching](https://jaslam94.github.io/Junaid.GoogleGemini.Net/articles/files-and-caching.html)
+for slicing fields on the same item.
+
+```csharp
+new Part
+{
+    FunctionResponse = new FunctionResponsePart
+    {
+        Id = call.Id,
+        Name = call.Name,
+        Response = JsonNode.Parse("""{"file":{"$ref":"attachment-1.png"}}"""),
+        Parts =
+        [
+            new FunctionResponseMediaPart
+            {
+                InlineData = new FunctionResponseBlob
+                {
+                    MimeType = "image/png",
+                    Data = Convert.ToBase64String(imageBytes),
+                    DisplayName = "attachment-1.png",
+                },
+            },
+        ],
+    },
+}
+```
+
 ### Safety settings
 
 `ISafetyService` builds one safety setting for each of the four harm categories. Pass the list
