@@ -1617,8 +1617,9 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          `FunctionResponse.parts`. The library class `FunctionResponsePart` is what Google calls
          `FunctionResponse`. It has two problems: it has no `parts` list, and it sends
          `documentMetadata`, `audioMetadata`, `spreadsheetMetadata`, `videoMetadata` and
-         `mediaResolution` one level too high. No live call has tested this. The fix is separate
-         work. Then 2026-12-04 durable implicit caching (SSD) for Gemini 4 models, and 2026-12-10
+         `mediaResolution` one level too high. The entry "Function response media parts (no version
+         number yet)" below has the live probe results and the fix. Then 2026-12-04 durable implicit
+         caching (SSD) for Gemini 4 models, and 2026-12-10
          Gemini Transcribe 1 release and price (this file mentions the model in probe notes only;
          there is no constant or pricing entry).
       4. Tests and docs. Added 14 Python tests for a total of 20. They cover tiers, notices, Notes,
@@ -1635,6 +1636,63 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       printed "No drift." and exited 0 twice. The workflow YAML parses. Our own changed lines have 0
       em dashes; the snapshots can contain them from Google's text. No library code or .NET test
       changed. No live Gemini API call was made, and `google-drift-watch.yml` was not dispatched.
+- [ ] Function response media parts (no version number yet). Google accepts media items inside a
+      function response, in `functionResponse.parts[]`. Release 6.10.0 sent the five media fields
+      one level too high. This change adds the `parts` list and keeps the old fields as obsolete
+      warnings.
+
+      1. Bug and drift review. Release 6.10.0 added `DocumentMetadata`, `AudioMetadata`,
+         `SpreadsheetMetadata`, `VideoMetadata` and `MediaResolution` to `FunctionResponsePart`.
+         The library class `FunctionResponsePart` maps to Google's `FunctionResponse`, so the five
+         fields went on the parent object. The library had no `parts` list. The 2026-12-29 drift
+         review found this, and probe commits `47ac75b` and `73386d8` tested the shapes on the
+         branch.
+      2. Probe results. Live run 52485350008 on 2026-12-29 used the billed key on `gemini-helium`
+         at commit `73386d8`. The five fields directly on `functionResponse` returned HTTP 400 with
+         "Unknown name" for each field. `functionResponse.parts[]` with an inline PNG,
+         `displayName` and `{"$ref":"<displayName>"}` returned 200 and read the image. The same PNG
+         without `displayName` and `$ref` returned 200 and read the image. A three-page inline PDF
+         returned 200 with 1,856 prompt tokens. The same PDF with page 2 metadata on the item
+         returned 200 with 786 prompt tokens and read only page 2. `fileData` with a Files API URI,
+         `mimeType` and `displayName` returned 200 and read the file.
+      3. Library changes. `FunctionResponsePart.Parts` maps to `parts`. `FunctionResponseMediaPart`
+         is the item type. Google calls that type `FunctionResponsePart`, but the library already
+         used that name for `FunctionResponse`, so the item type has a longer name. It carries
+         `InlineData`, `FileData`, `DocumentMetadata`, `AudioMetadata`, `SpreadsheetMetadata`,
+         `VideoMetadata`, `MediaResolution` and `MediaProcessing`. `FunctionResponseBlob` carries
+         `mimeType`, `data` and `displayName`. `FunctionResponseFileData` carries `mimeType`,
+         `fileUri` and `displayName`. Null members are omitted. `scheduling` and `willContinue` were
+         not added. The five old fields stay on `FunctionResponsePart`, still serialize, and carry
+         `[Obsolete]` warnings that name HTTP 400 and point to `Parts`. The source-generated JSON
+         context covers the new types through `GenerateContentRequest` and `CountTokensRequest`. No
+         code clones or rewrites a function response on these paths, and the `Content` list reaches
+         the wire unchanged. The `MessageObject` chat helpers cannot carry function responses, so
+         callers use the raw `Content` overloads. Media data is not logged or traced. Unary,
+         streaming and `CountTokens` pass the same `Content` list through `RequestFactory`. XML docs
+         and the wrong comment about the discovery document are fixed.
+      4. Tests. Added 13 unit tests. They cover exact JSON for probe calls 4 to 8, all
+         `FunctionResponseMediaPart` members and null omission, round trip, source-generated
+         serialization, the unchanged JSON when `Parts` is null, serialization of the old fields
+         and all five `[Obsolete]` attributes. Three service tests check that `Parts` reaches the
+         HTTP body for `ChatAsync(IList<Content>)`, `StreamChatAsync(IList<Content>)` and
+         `CountTokensChatAsync(IList<Content>)`. Two live tests are written but not run:
+         `FunctionResponse_WithImagePart_IsRead` and
+         `FunctionResponse_WithSlicedPdfPart_ReadsOnlyThatPage`. They use neutral names and prompts,
+         use the typed API on `gemini-helium`, check the answer, and are not in the Smoke suite.
+         The probe file keeps its tests and its summary now has the run id, date and results.
+      5. Docs. `docs/articles/files-and-caching.md` replaces the wrong five-field claim and adds a
+         sliced PDF `Parts` example. `README.md` adds two sentences and an image example with
+         `displayName` and `$ref`. This entry updates the drift-watch note.
+      6. Broken-code checks. Renaming the `parts` JSON name to `items` failed 10 focused tests.
+         Dropping `displayName` from the blob failed 6. Moving `documentMetadata` to the blob level
+         failed 3. The original code was restored after each check.
+
+      Verified: `dotnet build Junaid.GoogleGemini.Net.sln -c Release` has 0 warnings and 0 errors,
+      and package validation passes against the 6.15.0 baseline. The unit suite passes on
+      `net10.0` (770) and `net48` (650), up from 757 and 637. The integration test project
+      compiles. `docfx docs/docfx.json` has 0 warnings and 0 errors. Added lines have 0 em dashes.
+      Not tested: audio, video, spreadsheets, `mediaResolution`, `mediaProcessing` and other models
+      in a live call. The two new live tests were not run.
 ---
 
 ## Success metrics

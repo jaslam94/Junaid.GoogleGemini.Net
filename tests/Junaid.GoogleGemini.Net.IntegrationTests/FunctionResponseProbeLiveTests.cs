@@ -11,6 +11,18 @@ namespace Junaid.GoogleGemini.Net.IntegrationTests;
 /// has no parts list on its function response type. It tests the shapes that Google documents for
 /// <c>functionResponse.parts</c> and the shape that the library sends today.
 ///
+/// Live run 52485350008 on 2026-12-29 (billed key, <c>gemini-helium</c>, commit 73386d8):
+/// <c>documentMetadata</c>, <c>audioMetadata</c>, <c>spreadsheetMetadata</c>, <c>videoMetadata</c>
+/// and <c>mediaResolution</c> directly on <c>functionResponse</c> returned HTTP 400 with Unknown
+/// name for each field. <c>parts[]</c> with an inlineData PNG, <c>displayName</c> and
+/// <c>{"$ref":"&lt;displayName&gt;"}</c> in <c>response</c> returned 200 and read the image. The same
+/// PNG without <c>displayName</c> and <c>$ref</c> returned 200 and read the image. <c>parts[]</c>
+/// with a three-page inline PDF returned 200 with 1,856 prompt tokens. With
+/// <c>documentMetadata</c> for page 2 on the item it returned 200 with 786 prompt tokens and read
+/// only page 2. <c>parts[]</c> with <c>fileData</c> (Files API URI, <c>mimeType</c>,
+/// <c>displayName</c>) returned 200 and read the file. Audio, video, spreadsheets,
+/// <c>mediaResolution</c>, <c>mediaProcessing</c> and other models were not tested.
+///
 /// The probe needs <c>GeminiApiKey</c>, <c>GeminiPaidTier=1</c> and <c>GeminiProbe=1</c>. Run it on
 /// its own:
 /// <c>gh workflow run integration.yml --ref BRANCH -f paid=true -f filter=FullyQualifiedName~FunctionResponseProbeLiveTests</c>.

@@ -134,6 +134,7 @@ public class SlicingTypesTests
         Assert.DoesNotContain("mediaResolution", json);
     }
 
+#pragma warning disable CS0618 // This test pins the obsolete media fields that must still serialize.
     [Fact]
     public void FunctionResponsePart_CarriesTheSameFiveFields()
     {
@@ -158,6 +159,7 @@ public class SlicingTypesTests
         Assert.Contains("\"videoMetadata\":{\"startOffset\":\"0s\",\"endOffset\":\"1s\",\"fps\":5}", json);
         Assert.Contains("\"mediaResolution\":{\"level\":\"MEDIA_RESOLUTION_LOW\"}", json);
     }
+#pragma warning restore CS0618
 
     [Fact]
     public void Duration_UsesAPeriod_UnderAGermanCulture()
