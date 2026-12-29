@@ -1723,30 +1723,42 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          Tests compare the request before and after save for a `DataContent` result, a text and
          media list, a `UriContent` result, two media items in order and two save and load rounds.
          They also assert that `data:image/png;base64` does not occur in the restored request.
+         Some stores, such as PostgreSQL jsonb, change JSON property order. With `$type` in a later
+         position, `AIJsonUtilities.DefaultOptions` throws because `AllowOutOfOrderMetadataProperties`
+         is off. The restore uses one static copy of those options with
+         `AllowOutOfOrderMetadataProperties = true`, and uses it only for this restore. Tests move
+         `$type` last in a `DataContent` result, in a text, data and uri array, and at every level of
+         a complete history. Each test loads with `AllowOutOfOrderMetadataProperties = true` and
+         compares the full request before and after save.
       3. Tests and docs. Replaced `MediaResult_Throws` with tests for exact `functionResponse` JSON
          with and without `Name`, `UriContent`, text plus media, two media items in order, single
          enumeration, unsupported mixed list with no request, parallel media and text calls in one
          turn, and `UseFunctionInvocation` unary and streaming with an `AIFunctionFactory` tool that
          returns `DataContent`. Added tests for saved history restore, JSON that stays as today, and
-         unchanged non-media JSON. Added one live test, written and not run:
-         `ToolReturnsAnImage_ModelReadsIt` on `gemini-helium` with `ImageFixtures.RedCircle()`. It is
-         not in the Smoke suite. `docs/articles/extensions-ai.md` corrects "What throws", adds a
-         function `DataContent` example, notes the slicing gap, and says that media in a function
-         result survives `AIJsonUtilities.DefaultOptions` and goes back in `parts` on every turn. The
+         unchanged non-media JSON. Added one live test: `ToolReturnsAnImage_ModelReadsIt` on
+         `gemini-helium` with `ImageFixtures.RedCircle()`. It passed on 2026-12-29 in live run
+         52516476676 (billed key, commit bdb2bc9). That was one unary run with an inline PNG. It is
+         not in the Smoke suite. Still not tested live: streaming, `UriContent`, PDF, saved history
+         and other models. `docs/articles/extensions-ai.md` corrects "What throws", adds a function
+         `DataContent` example, notes the slicing gap, and says that media in a function result
+         survives `AIJsonUtilities.DefaultOptions` and goes back in `parts` on every turn. The
          summary comment in `FunctionResponseMediaLiveTests.cs` and the entry above now record run
          52504802450.
       4. Broken-code checks. Dropping `Parts` failed 10 adapter tests. Dropping `DisplayName` failed
          7. Reversing media order failed 1. Ignoring an unsupported item in a mixed list failed 1.
          In the saved-history follow-up, removing the restore step failed 5 adapter tests. Removing
          the `data:` check failed 1. Restoring only the matching items of a partially valid array
-         failed 2. The original code was restored after each check.
+         failed 2. In the property order follow-up, using `AIJsonUtilities.DefaultOptions` again
+         failed 3 adapter tests. The original code was restored after each check.
 
       Verified: `dotnet build Junaid.GoogleGemini.Net.sln -c Release` has 0 warnings and 0 errors,
       and package validation passes for both packages against 6.15.0 and 6.5.0. The unit suite
-      passes on `net10.0` (797) and `net48` (650), up from 783 and 650 before the saved-history
+      passes on `net10.0` (800) and `net48` (650), up from 797 and 650 before the property order
       follow-up. The integration test project compiles. `docfx docs/docfx.json` has 0 warnings and
-      0 errors. Added lines have 0 em dashes. Not verified: the live test was not run, no live
-      adapter call was made.
+      0 errors. Added lines have 0 em dashes. Live run 52516476676 on 2026-12-29 (billed key,
+      `gemini-helium`, commit bdb2bc9): `ToolReturnsAnImage_ModelReadsIt` passed. That was one
+      unary run with an inline PNG. Still not tested live: streaming, `UriContent`, PDF, saved
+      history and other models.
 ---
 
 ## Success metrics

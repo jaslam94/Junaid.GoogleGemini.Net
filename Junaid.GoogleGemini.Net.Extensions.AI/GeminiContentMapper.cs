@@ -23,6 +23,12 @@ internal static class GeminiContentMapper
     // Gemini can send a function call without an id. Microsoft.Extensions.AI needs one.
     private const string LocalCallIdPrefix = "gemini-local-";
 
+    // AIJsonUtilities.DefaultOptions turns AllowOutOfOrderMetadataProperties off. Some stores, such
+    // as PostgreSQL jsonb, write "$type" in a later position. Copy the options once and allow that
+    // order only for the saved function result restore.
+    private static readonly JsonSerializerOptions SavedContentOptions =
+        new(AIJsonUtilities.DefaultOptions) { AllowOutOfOrderMetadataProperties = true };
+
     /// <summary>Builds the request turns and the system instruction from the chat history.</summary>
     public static (List<Content> Contents, string? SystemInstruction) ToContents(IEnumerable<ChatMessage> messages)
     {
@@ -350,7 +356,7 @@ internal static class GeminiContentMapper
             : "[" + value.GetRawText() + "]";
         try
         {
-            var items = JsonSerializer.Deserialize<List<AIContent>>(json, AIJsonUtilities.DefaultOptions);
+            var items = JsonSerializer.Deserialize<List<AIContent>>(json, SavedContentOptions);
             if (items is null
                 || items.Count != expectedCount
                 || items.Any(item => item is not (TextContent or DataContent or UriContent)))

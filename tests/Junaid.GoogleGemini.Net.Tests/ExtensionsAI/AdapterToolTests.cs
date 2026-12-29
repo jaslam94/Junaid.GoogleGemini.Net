@@ -486,6 +486,9 @@ public class AdapterToolTests
             parts[1]!["functionResponse"]!.ToJsonString());
     }
 
+    private static readonly JsonSerializerOptions OutOfOrderOptions =
+        new(AIJsonUtilities.DefaultOptions) { AllowOutOfOrderMetadataProperties = true };
+
     private static List<ChatMessage> HistoryWithResult(object? result) =>
     [
         new(ChatRole.User, "go"),
@@ -519,6 +522,95 @@ public class AdapterToolTests
         Assert.Equal(before.ToJsonString(), after.ToJsonString());
         Assert.DoesNotContain("data:image/png;base64", after.ToJsonString());
         return after;
+    }
+
+    private static string SaveWithTypeLast(List<ChatMessage> history)
+    {
+        var json = JsonSerializer.Serialize(history, AIJsonUtilities.DefaultOptions);
+        var node = JsonNode.Parse(json)!;
+        MoveTypeLast(node);
+        return node.ToJsonString();
+    }
+
+    private static void MoveTypeLast(JsonNode? node)
+    {
+        switch (node)
+        {
+            case JsonObject obj:
+                var type = obj["$type"]?.DeepClone();
+                obj.Remove("$type");
+                foreach (var property in obj)
+                {
+                    MoveTypeLast(property.Value);
+                }
+                if (type is not null)
+                {
+                    obj["$type"] = type;
+                }
+                break;
+            case JsonArray array:
+                foreach (var item in array)
+                {
+                    MoveTypeLast(item);
+                }
+                break;
+        }
+    }
+
+    private static async Task<JsonNode> AssertOutOfOrderSavedHistoryMatchesAsync(List<ChatMessage> history)
+    {
+        var before = await SendHistory(history);
+        var json = SaveWithTypeLast(history);
+        var loaded = JsonSerializer.Deserialize<List<ChatMessage>>(json, OutOfOrderOptions)!;
+        var after = await SendHistory(loaded);
+
+        Assert.IsType<JsonElement>(Assert.IsType<FunctionResultContent>(loaded[2].Contents[0]).Result);
+        Assert.Equal(before.ToJsonString(), after.ToJsonString());
+        Assert.DoesNotContain("data:image/png;base64", after.ToJsonString());
+        return after;
+    }
+
+    [Fact]
+    public async Task SavedHistory_WithDataContentResultAndTypeLast_SendsSameRequest()
+    {
+        var history = HistoryWithResult(
+            new DataContent(new byte[] { 1, 2, 3 }, "image/png") { Name = "attachment-1.png" });
+
+        await AssertOutOfOrderSavedHistoryMatchesAsync(history);
+    }
+
+    [Fact]
+    public async Task SavedHistory_WithTextDataAndUriListAndTypeLast_SendsSameRequest()
+    {
+        var history = HistoryWithResult(
+            new List<AIContent>
+            {
+                new TextContent("caption"),
+                new DataContent(new byte[] { 1, 2, 3 }, "image/png") { Name = "attachment-1.png" },
+                new UriContent(new Uri("https://example.test/a.pdf"), "application/pdf"),
+            });
+
+        await AssertOutOfOrderSavedHistoryMatchesAsync(history);
+    }
+
+    [Fact]
+    public async Task SavedHistory_WithTypeLastAtEveryLevel_SendsSameRequest()
+    {
+        var history = HistoryWithResult(
+            new List<AIContent>
+            {
+                new TextContent("caption"),
+                new DataContent(new byte[] { 1, 2, 3 }, "image/png") { Name = "attachment-1.png" },
+                new UriContent(new Uri("https://example.test/a.pdf"), "application/pdf"),
+            });
+        var json = SaveWithTypeLast(history);
+        var loaded = JsonSerializer.Deserialize<List<ChatMessage>>(json, OutOfOrderOptions)!;
+        var before = await SendHistory(history);
+        var after = await SendHistory(loaded);
+
+        Assert.IsType<JsonElement>(Assert.IsType<FunctionResultContent>(loaded[2].Contents[0]).Result);
+        Assert.Equal(before.ToJsonString(), after.ToJsonString());
+        Assert.DoesNotContain("data:image/png;base64", after.ToJsonString());
     }
 
     [Fact]
