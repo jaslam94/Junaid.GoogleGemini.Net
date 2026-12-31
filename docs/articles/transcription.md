@@ -77,9 +77,9 @@ string guaranteed = interaction.GetTextOrThrow();  // throws GeminiContentExcept
 When a transcription request fails, catch `GeminiApiException`. Read `InteractionErrorCode` first.
 If it is null, read `Status`. The Interactions API can return its string-code shape (for example
 `"invalid_request"`) or the numeric `generateContent` shape (for example `400`,
-`INVALID_ARGUMENT`). In the numeric case, `Error`, `Status` and `ErrorCode` hold the detail and
-`InteractionErrorCode` is null. `StatusCode` is the HTTP status. The exception message is Google's
-message when the body has one.
+`INVALID_ARGUMENT`; a wrong API key returns this). In the numeric case, `Error`, `Status` and
+`ErrorCode` hold the detail and `InteractionErrorCode` is null. `StatusCode` is the HTTP status.
+The exception message is Google's message when the body has one.
 
 ## Large files
 

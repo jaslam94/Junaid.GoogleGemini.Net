@@ -1859,25 +1859,28 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       the numeric shape live from `POST /v1beta/decisions` with an invalid API key on 2026-12-31 (run
       52981865136).
 
-      1. Fix. One private helper in `GeminiClient` now maps both error shapes in
+      1. Fix. One private helper in `GeminiClient` maps both error shapes in
          `HandleInteractionResponse` and the non-success branch of `StreamInteractionCoreAsync`.
          It tries `InteractionsApiErrorResponse` first, then `ApiErrorResponse`. A numeric body fills
          `Error`, `Status` and `ErrorCode`, and leaves `InteractionErrorCode` null. A missing message
-         falls back to `Request failed with status N`. `ParseInteractionEvent` and the retry rules did
-         not change.
-      2. Tests. Added four unit tests for Post, Get and Stream with the numeric body (including a
-         `details` array), and for a numeric body with no message. Added a live test,
-         `Transcription_WithWrongKey_KeepsGoogleErrorMessage`, which checks that the error message
-         does not start with `Request failed with status`. All four unit tests failed before the fix
-         and pass after it.
-      3. Docs. Updated `InteractionsApiErrorResponse` and `InteractionErrorCode` XML docs, and added a
-         failed-requests note to `docs/articles/transcription.md`.
+         falls back to `Request failed with status N`. Live requests with a wrong API key on
+         2026-12-31 then confirmed the numeric shape on `/v1beta/interactions`: POST and GET return it
+         inside a JSON array, and the SSE path returns the plain object. The first fix parsed only
+         the plain object, and live run 52999780646 found that. `ApiErrorBody.TryParse` now also reads
+         the first `error` object from a JSON array root. `ParseInteractionEvent` and the retry rules
+         did not change.
+      2. Tests. Added unit tests for the plain numeric body, the array-wrapped numeric and string
+         bodies, the empty and non-object array fallback, and `generateContent` with the array-wrapped
+         numeric body. The four array tests that expect Google's message failed before the array fix
+         and pass after it. `Transcription_WithWrongKey_KeepsGoogleErrorMessage` now asserts that the
+         message contains `API key not valid` and that `Status` is `INVALID_ARGUMENT`. The live test
+         has not passed yet.
+      3. Docs. Updated `InteractionsApiErrorResponse`, `ApiErrorBody` and `InteractionErrorCode` XML
+         docs, and added a failed-requests note to `docs/articles/transcription.md`.
 
       Verified: `dotnet build Junaid.GoogleGemini.Net.sln -c Release` has 0 warnings and 0 errors.
-      The unit suite passes on `net10.0` (809) and `net48` (659). The new live test was not run.
-      Not verified: nobody has seen the numeric error shape live from `/v1beta/interactions` yet. The
-      live evidence is from `/v1beta/decisions`, and the transcription path was reproduced only with
-      a stub.
+      The unit suite passes on `net10.0` (815) and `net48` (665). The live test skips when
+      `GeminiApiKey` is not set. Not verified: the live test has not passed yet.
 ---
 
 ## Success metrics

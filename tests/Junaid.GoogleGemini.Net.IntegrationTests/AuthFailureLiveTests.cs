@@ -58,6 +58,7 @@ public class AuthFailureLiveTests
         Assert.True(
             ex.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden,
             $"Expected an auth-style rejection, got HTTP {(int)ex.StatusCode}.");
-        Assert.False(ex.Message.StartsWith("Request failed with status", StringComparison.Ordinal));
+        Assert.Contains("API key not valid", ex.Message);
+        Assert.Equal("INVALID_ARGUMENT", ex.Status);
     }
 }
