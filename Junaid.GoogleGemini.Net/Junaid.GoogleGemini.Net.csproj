@@ -19,8 +19,21 @@
 		<Description>A .NET client for the Google Gemini API. It has built-in retries and rate limiting, OpenTelemetry support, and dependency injection, and it fits naturally into ASP.NET Core. AI agents (Claude Code and OpenCode) build it. See the README.</Description>
 		<PackageTags>GoogleGemini;Gemini;GenerativeAI;AI;LLM;GoogleAI;dotnet;aspnetcore;IChatClient</PackageTags>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
-		<Version>6.16.0</Version>
+		<Version>6.17.0</Version>
 		<PackageReleaseNotes>
+			6.17.0: adds the speech-to-text model gemini-transcribe-1. There is no breaking change.
+			(1) New Models.GeminiTranscribe1. Set TranscriptionOptions.Model to it to use the model. Google recommends it
+			as an upgrade from gemini-3.5-transcribe. The cost governor knows its prices: $1.25 audio input and $7.50 text
+			output per million tokens. The old model costs $2.00 and $12.00.
+			(2) The default stays gemini-3.5-transcribe. With speaker diarization, Google accepts up to 30 minutes of audio
+			on the old model and up to 15 minutes on the new one. Without diarization, the new model accepts up to 8 hours.
+			The library does not support Google's background mode for long recordings yet.
+			(3) Docs. Interaction.Words() can return an item without a speaker or offsets when you request neither. The docs
+			said that the list was empty. The docs also list the three breaking changes that Google names for calls to
+			gemini-3.5-flash, which Google routes to gemini-3.6-flash.
+			(4) Live tests. On December 29, 2026, gemini-transcribe-1 passed 4 of 4 tests on short clips (run 52573219993,
+			billed key): plain text, diarization with word timestamps, streaming, and a check of four request shapes. We
+			did not test long audio or smart mode on this model. The full live test suite did not run for this release.
 			6.16.0: a function can now return images, PDFs and other files to the model. There is no breaking change to
 			compiled code. Read point 2 if your build treats warnings as errors.
 			(1) Media in function responses. New FunctionResponsePart.Parts, with the new types FunctionResponseMediaPart,

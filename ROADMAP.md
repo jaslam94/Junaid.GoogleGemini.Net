@@ -1620,8 +1620,8 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          `mediaResolution` one level too high. The entry "Function response media parts (6.16.0)"
          below has the live probe results and the fix. Then 2026-12-04 durable implicit
          caching (SSD) for Gemini 4 models, and 2026-12-10 Gemini Transcribe 1 release and price.
-         The constant and pricing entry were added in the entry "Gemini Transcribe 1 (no version
-         number yet)" below.
+         The constant and pricing entry were added in the entry "Gemini Transcribe 1 (6.17.0)"
+         below.
       4. Tests and docs. Added 14 Python tests for a total of 20. They cover tiers, notices, Notes,
          the AI Agent Context block, changelog items, the date cutoff, the missing comma, an invalid
          heading, a changelog below the minimum line count, exit codes 0 to 3, a missing snapshot,
@@ -1759,7 +1759,7 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       `gemini-helium`, commit bdb2bc9): `ToolReturnsAnImage_ModelReadsIt` passed. That was one
       unary run with an inline PNG. Still not tested live: streaming, `UriContent`, PDF, saved
       history and other models.
-- [ ] Gemini Transcribe 1 (no version number yet). Google released `gemini-transcribe-1` on
+- [x] Gemini Transcribe 1 (6.17.0). Google released `gemini-transcribe-1` on
       2026-12-10 as a stable drop-in upgrade from `gemini-3.5-transcribe` with the same request
       schema, and recommends the upgrade. The old model has no shutdown date. The library adds a
       constant and a price entry and keeps the old model as the default.
@@ -1827,6 +1827,18 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       `Transcribe1_ConfigShapes_OnTwoSpeakers`. Still not tested live on this model in this change:
       long audio, smart mode, custom vocabulary and `generateContent`. The 6.13.1 entry records one
       custom vocabulary run with this model (run 48796416830).
+- [x] Breaking changes for routed `gemini-3.5-flash` calls (6.17.0, docs only). The drift watch opened
+      issue #138 on 2026-12-29 (run 52553961013). Google added text to the `gemini-3.5-flash` row of
+      its deprecations page. The model still routes to `gemini-3.6-flash` and has no shutdown date.
+      The new text lists three breaking changes: a final `model` turn returns HTTP 400, sampling
+      values are ignored or rejected, and structured text before a tool call can cause
+      `MALFORMED_FUNCTION_CALL`.
+
+      1. No code change. The constant was already `[Obsolete]`, and the cost governor already uses the
+         3.6 rate. The library returns `FinishReason` as a string, so the new value needs no mapping.
+      2. Docs. The README note and the XML doc of `Gemini35Flash` now list the three changes.
+      3. Snapshot. `google_drift_watch.py --update` rewrote the deprecations snapshot. The pricing,
+         changelog and discovery sources had no change. No live call was made for this entry.
 ---
 
 ## Success metrics

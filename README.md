@@ -239,6 +239,15 @@ The other presets are `CreateStrictSafetySettings()`, `CreatePermissiveSafetySet
 > them to `gemini-3.6-flash` and `gemini-3.8-flash`. Change your model string to the new name.
 > `gemini-3.8-flash` also rejects `ThinkingLevel = "minimal"` with HTTP 400. Use `low`, `medium` or
 > `high`.
+>
+> Google lists three breaking changes for `gemini-3.5-flash` calls that it routes to
+> `gemini-3.6-flash` (deprecations page, read 2026-12-30). We did not test them on this route.
+>
+> - A request that ends with a `model` turn returns HTTP 400. This includes a `model` turn followed
+>   by an empty `user` turn. Use `SystemInstruction` or structured output instead of a prefilled turn.
+> - The API ignores `topK`, and in-range `temperature` and `topP`. Out-of-range values return HTTP 400.
+> - A prompt that asks for raw XML or YAML text before a tool call can end with the finish reason
+>   `MALFORMED_FUNCTION_CALL`. Google suggests Markdown headers, or a separate function for the notes.
 
 > **Gemini 4.** Version 6.9.0 adds four constants: `GeminiConstants.Models.Gemini4Hydrogen`,
 > `Gemini4Carbon`, `Gemini4Argon` and `Gemini4Neon`. Version 6.14.0 adds
@@ -336,7 +345,8 @@ Set `DiarizationMode = "speaker"` and/or `TimestampGranularities = ["word"]` on 
 for per-word speaker labels and timestamps. This library calls the dedicated transcription models
 through Google's Interactions API, not `generateContent`, and does not map the `generateContent`
 transcription settings (`audioTranscriptionConfig`). The default is `gemini-3.5-transcribe`;
-`TranscriptionOptions.Model = GeminiConstants.Models.GeminiTranscribe1` selects the newer model.
+`TranscriptionOptions.Model = GeminiConstants.Models.GeminiTranscribe1` selects the newer model
+(version 6.17.0 or later).
 See [docs/articles/transcription.md](https://jaslam94.github.io/Junaid.GoogleGemini.Net/articles/transcription.html).
 
 ### Embeddings
