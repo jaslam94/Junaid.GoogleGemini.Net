@@ -354,6 +354,9 @@ mapper reads the output from `model_invocation_token_counts` when it is present,
 - The Files API and context-caching management calls (creating and deleting cached content). The
   library covers only the generation calls that reference a `CachedContent`, because they still
   return `GenerateContentResponse`.
+- Grounding fees. The library counts tokens only. Google also charges for Grounding with Google
+  Search. On Gemini 3 and newer models it bills each search query after a free monthly amount, and
+  one call can run more than one query. See [Google's pricing page](https://aistudio.google.com/docs/pricing).
 - Per-minute and per-hour budgets. The library supports daily budgets only (UTC calendar day), for
   now.
 - `gemini-2.5-flash-image`, the older "Nano Banana" model. Google prices its output per image and
