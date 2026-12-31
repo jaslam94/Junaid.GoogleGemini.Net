@@ -283,10 +283,10 @@ public class DecisionsProbeLiveTests(ITestOutputHelper output)
 
         var b10 = await PostDecisionAsync(
             http,
-            "B10 inline AVI, noul: is the picture red?",
+            "B10 inline AVI as video/avi, noul: is the picture red?",
             DecisionRequest(
                 Decision2,
-                InlineBlock("video", "video/x-msvideo", VideoFixtures.BuildRedAvi()),
+                InlineBlock("video", "video/avi", VideoFixtures.BuildRedAvi()),
                 Map(("red", NoulQuestion(
                     Instruction("Is the picture red?"),
                     "The picture is red.",
@@ -344,6 +344,20 @@ public class DecisionsProbeLiveTests(ITestOutputHelper output)
                     "The image does not show a spill.")))),
             apiKey);
         ReportDecisionExtras(b13);
+
+        // The library maps .avi to video/x-msvideo. Google's list for this API has only video/avi.
+        var b14 = await PostDecisionAsync(
+            http,
+            "B14 the B10 file as video/x-msvideo",
+            DecisionRequest(
+                Decision2,
+                InlineBlock("video", "video/x-msvideo", VideoFixtures.BuildRedAvi()),
+                Map(("red", NoulQuestion(
+                    Instruction("Is the picture red?"),
+                    "The picture is red.",
+                    "The picture is not red.")))),
+            apiKey);
+        ReportDecisionExtras(b14);
     }
 
     [RequiresFreeProbeOptIn]

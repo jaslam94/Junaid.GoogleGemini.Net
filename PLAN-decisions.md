@@ -105,10 +105,11 @@ gh workflow run integration.yml --ref BRANCH -f filter=FullyQualifiedName~Decisi
 | B7 | The same as B5 with `page_options` `{"content_layers":["page_text"]}` | |
 | B8 | The same PDF through the Files API as `uri`, deleted in `finally` | |
 | B9 | Inline WAV, 2 seconds of silence (`AudioFixtures`), `noul`: does a person speak? | |
-| B10 | Inline AVI (`VideoFixtures`), `noul`: is the picture red? | |
+| B10 | Inline AVI (`VideoFixtures`) as `video/avi`, `noul`: is the picture red? | |
 | B11 | Inline DOCX (`OfficeFixtures`), `noul` on the codeword | |
 | B12 | Inline XLSX (`OfficeFixtures`), `noul` on the codeword | |
 | B13 | Image by public URL `https://storage.googleapis.com/generativeai-downloads/images/spill.jpg`, `resolution: "low"` | |
+| B14 | The B10 file as `video/x-msvideo`, the type that the library uses for `.avi`. Google lists only `video/avi` | |
 | C1 | Unknown model name | |
 | C2 | Model `gemini-3.8-flash` | |
 | C3 | Unknown top-level field | |
