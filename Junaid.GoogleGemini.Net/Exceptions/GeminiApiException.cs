@@ -25,13 +25,15 @@ namespace Junaid.GoogleGemini.Net.Exceptions
         public int? ErrorCode => Error?.Code;
 
         /// <summary>
-        /// The Interactions API's machine-readable error code (e.g. <c>"invalid_request"</c>,
-        /// <c>"not_found"</c>), if this exception came from that API (see
-        /// <see cref="Junaid.GoogleGemini.Net.Services.Interfaces.ITranscriptionService"/>). Null for
-        /// every other Gemini call; use <see cref="Status"/> for those instead. Kept as a separate
-        /// field rather than forced into <see cref="ApiError"/> (whose <c>Code</c> is numeric, not a
-        /// string) so <see cref="ApiError"/> keeps meaning exactly what it already means for
-        /// <c>generateContent</c>. See <c>PLAN-stt.md</c> §3.4/§5.2.
+        /// The Interactions API's string error code (e.g. <c>"invalid_request"</c>, <c>"not_found"</c>),
+        /// when the error body used that shape and this exception came from that API (see
+        /// <see cref="Junaid.GoogleGemini.Net.Services.Interfaces.ITranscriptionService"/>). A call to
+        /// the Interactions API can also return the numeric error shape. Then this property is null,
+        /// and <see cref="Error"/>, <see cref="Status"/> and <see cref="ErrorCode"/> hold the detail.
+        /// For other Gemini calls it is also null; use <see cref="Status"/> instead. Kept as a
+        /// separate field rather than forced into <see cref="ApiError"/> (whose <c>Code</c> is
+        /// numeric, not a string) so <see cref="ApiError"/> keeps meaning exactly what it already
+        /// means for <c>generateContent</c>. See <c>PLAN-stt.md</c> section 3.4/5.2.
         /// </summary>
         public string? InteractionErrorCode { get; }
 

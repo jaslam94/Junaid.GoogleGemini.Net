@@ -72,6 +72,15 @@ bool found = interaction.TryGetText(out var maybeText); // false + null when the
 string guaranteed = interaction.GetTextOrThrow();  // throws GeminiContentException if none
 ```
 
+## Failed requests
+
+When a transcription request fails, catch `GeminiApiException`. Read `InteractionErrorCode` first.
+If it is null, read `Status`. The Interactions API can return its string-code shape (for example
+`"invalid_request"`) or the numeric `generateContent` shape (for example `400`,
+`INVALID_ARGUMENT`). In the numeric case, `Error`, `Status` and `ErrorCode` hold the detail and
+`InteractionErrorCode` is null. `StatusCode` is the HTTP status. The exception message is Google's
+message when the body has one.
+
 ## Large files
 
 For audio too large to send inline, upload it first through the Files API, then pass the URI:

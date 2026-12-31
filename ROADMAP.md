@@ -1851,6 +1851,33 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       52981865136). Both models work. An invalid API key returns the `generateContent` error shape
       with a numeric `code`, so a service must read both error shapes. One answer was wrong with
       0.88 confidence. The plan has every result. No library code is written yet.
+- [ ] Interactions API numeric error shape (no version number yet). The Interactions API can return
+      the string-code error shape or the numeric `generateContent` error shape. `GeminiClient`
+      parsed only the string shape in the HTTP failure paths for `PostInteractionAsync`,
+      `GetInteractionAsync` and `StreamInteractionAsync`, so a numeric body lost Google's message.
+      A stub through `ITranscriptionService.TranscribeAsync` reproduced it on 6.17.0. Google returned
+      the numeric shape live from `POST /v1beta/decisions` with an invalid API key on 2026-12-31 (run
+      52981865136).
+
+      1. Fix. One private helper in `GeminiClient` now maps both error shapes in
+         `HandleInteractionResponse` and the non-success branch of `StreamInteractionCoreAsync`.
+         It tries `InteractionsApiErrorResponse` first, then `ApiErrorResponse`. A numeric body fills
+         `Error`, `Status` and `ErrorCode`, and leaves `InteractionErrorCode` null. A missing message
+         falls back to `Request failed with status N`. `ParseInteractionEvent` and the retry rules did
+         not change.
+      2. Tests. Added four unit tests for Post, Get and Stream with the numeric body (including a
+         `details` array), and for a numeric body with no message. Added a live test,
+         `Transcription_WithWrongKey_KeepsGoogleErrorMessage`, which checks that the error message
+         does not start with `Request failed with status`. All four unit tests failed before the fix
+         and pass after it.
+      3. Docs. Updated `InteractionsApiErrorResponse` and `InteractionErrorCode` XML docs, and added a
+         failed-requests note to `docs/articles/transcription.md`.
+
+      Verified: `dotnet build Junaid.GoogleGemini.Net.sln -c Release` has 0 warnings and 0 errors.
+      The unit suite passes on `net10.0` (809) and `net48` (659). The new live test was not run.
+      Not verified: nobody has seen the numeric error shape live from `/v1beta/interactions` yet. The
+      live evidence is from `/v1beta/decisions`, and the transcription path was reproduced only with
+      a stub.
 ---
 
 ## Success metrics

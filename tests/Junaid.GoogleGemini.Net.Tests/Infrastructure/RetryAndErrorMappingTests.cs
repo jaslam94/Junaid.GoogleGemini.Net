@@ -338,6 +338,85 @@ public class RetryAndErrorMappingTests
         Assert.Equal("Request failed with status 500", ex.Message);
     }
 
+    private const string NumericInteractionErrorJson =
+        """{"error":{"code":400,"message":"API key not valid. Please pass a valid API key.","status":"INVALID_ARGUMENT","details":[{"@type":"type.googleapis.com/google.rpc.ErrorInfo","reason":"API_KEY_INVALID"}]}}""";
+
+    [Fact]
+    public async Task PostInteractionAsync_NumericErrorBody_KeepsGoogleMessageAndApiErrorDetails()
+    {
+        var fake = FakeHttpMessageHandler.RespondWith(HttpStatusCode.BadRequest, NumericInteractionErrorJson);
+        var client = BuildClient(fake, maxRetries: 3);
+
+        var ex = await Assert.ThrowsAsync<GeminiApiException>(
+            () => client.PostInteractionAsync(Interaction()));
+
+        Assert.Equal("API key not valid. Please pass a valid API key.", ex.Message);
+        Assert.Equal("INVALID_ARGUMENT", ex.Status);
+        Assert.Equal(400, ex.ErrorCode);
+        Assert.Equal(HttpStatusCode.BadRequest, ex.StatusCode);
+        Assert.Null(ex.InteractionErrorCode);
+        Assert.NotNull(ex.Error);
+        Assert.Equal(1, fake.CallCount);
+    }
+
+    [Fact]
+    public async Task GetInteractionAsync_NumericErrorBody_KeepsGoogleMessageAndApiErrorDetails()
+    {
+        var fake = FakeHttpMessageHandler.RespondWith(HttpStatusCode.BadRequest, NumericInteractionErrorJson);
+        var client = BuildClient(fake, maxRetries: 3);
+
+        var ex = await Assert.ThrowsAsync<GeminiApiException>(
+            () => client.GetInteractionAsync("v1_test"));
+
+        Assert.Equal("API key not valid. Please pass a valid API key.", ex.Message);
+        Assert.Equal("INVALID_ARGUMENT", ex.Status);
+        Assert.Equal(400, ex.ErrorCode);
+        Assert.Equal(HttpStatusCode.BadRequest, ex.StatusCode);
+        Assert.Null(ex.InteractionErrorCode);
+        Assert.NotNull(ex.Error);
+        Assert.Equal(1, fake.CallCount);
+    }
+
+    [Fact]
+    public async Task StreamInteractionAsync_NumericErrorBody_KeepsGoogleMessageAndApiErrorDetails()
+    {
+        var fake = FakeHttpMessageHandler.RespondWith(HttpStatusCode.BadRequest, NumericInteractionErrorJson);
+        var client = BuildClient(fake, maxRetries: 3);
+
+        var ex = await Assert.ThrowsAsync<GeminiApiException>(async () =>
+        {
+            await foreach (var _ in client.StreamInteractionAsync(Interaction()))
+            {
+            }
+        });
+
+        Assert.Equal("API key not valid. Please pass a valid API key.", ex.Message);
+        Assert.Equal("INVALID_ARGUMENT", ex.Status);
+        Assert.Equal(400, ex.ErrorCode);
+        Assert.Equal(HttpStatusCode.BadRequest, ex.StatusCode);
+        Assert.Null(ex.InteractionErrorCode);
+        Assert.NotNull(ex.Error);
+        Assert.Equal(1, fake.CallCount);
+    }
+
+    [Fact]
+    public async Task PostInteractionAsync_NumericErrorBodyWithoutMessage_UsesFallbackAndKeepsStatus()
+    {
+        const string json = """{"error":{"code":400,"status":"INVALID_ARGUMENT"}}""";
+        var fake = FakeHttpMessageHandler.RespondWith(HttpStatusCode.BadRequest, json);
+        var client = BuildClient(fake, maxRetries: 3);
+
+        var ex = await Assert.ThrowsAsync<GeminiApiException>(
+            () => client.PostInteractionAsync(Interaction()));
+
+        Assert.Equal("Request failed with status 400", ex.Message);
+        Assert.Equal("INVALID_ARGUMENT", ex.Status);
+        Assert.Equal(400, ex.ErrorCode);
+        Assert.Equal(HttpStatusCode.BadRequest, ex.StatusCode);
+        Assert.Null(ex.InteractionErrorCode);
+        Assert.NotNull(ex.Error);
+    }
+
     [Fact]
     public async Task PostInteractionAsync_NonJsonErrorBody_StillThrowsGeminiApiExceptionWithStatus()
     {
