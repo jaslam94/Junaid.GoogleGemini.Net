@@ -1873,14 +1873,15 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          bodies, the empty and non-object array fallback, and `generateContent` with the array-wrapped
          numeric body. The four array tests that expect Google's message failed before the array fix
          and pass after it. `Transcription_WithWrongKey_KeepsGoogleErrorMessage` now asserts that the
-         message contains `API key not valid` and that `Status` is `INVALID_ARGUMENT`. The live test
-         has not passed yet.
+         message contains `API key not valid` and that `Status` is `INVALID_ARGUMENT`. It
+         passed in live run 53001342118 on 2026-12-31.
       3. Docs. Updated `InteractionsApiErrorResponse`, `ApiErrorBody` and `InteractionErrorCode` XML
          docs, and added a failed-requests note to `docs/articles/transcription.md`.
 
       Verified: `dotnet build Junaid.GoogleGemini.Net.sln -c Release` has 0 warnings and 0 errors.
-      The unit suite passes on `net10.0` (815) and `net48` (665). The live test skips when
-      `GeminiApiKey` is not set. Not verified: the live test has not passed yet.
+      The unit suite passes on `net10.0` (815) and `net48` (665). The live test passed
+      with a wrong API key (run 53001342118). Not verified: an error inside an array on
+      `generateContent`, and a string-code error inside an array. Only unit tests cover these two.
 ---
 
 ## Success metrics
