@@ -1844,6 +1844,11 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       with Google Search per search query, not per request, on Gemini 3 and newer models. Token prices
       did not change. The cost governor never counted grounding fees, and the article did not say so.
       `docs/articles/cost-governance.md` now says it. The pricing snapshot is updated.
+- [ ] Decisions API probe (no version number yet). `PLAN-decisions.md` records the facts from Google's
+      pages read on 2026-12-31, the two places where those pages differ, and the design questions for
+      the maintainer. `DecisionsProbeLiveTests` is written and not run. It uses the free key and
+      synthetic input, and covers answer types, input forms, errors and model lookup. No library code
+      is written yet.
 ---
 
 ## Success metrics
