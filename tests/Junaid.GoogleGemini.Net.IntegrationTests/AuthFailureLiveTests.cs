@@ -39,4 +39,26 @@ public class AuthFailureLiveTests
             $"Expected an auth-style rejection, got HTTP {(int)ex.StatusCode}.");
         Assert.False(string.IsNullOrWhiteSpace(ex.Message));
     }
+
+    [RequiresGeminiKey]
+    public async Task Transcription_WithWrongKey_KeepsGoogleErrorMessage()
+    {
+        var services = new ServiceCollection();
+        services.AddLogging();
+        services.AddGemini(options =>
+        {
+            options.ApiKey = "AIzaSyDUMMY_KEY_FOR_UNIT_TESTS_12345";
+        });
+        var transcription = services.BuildServiceProvider().GetRequiredService<ITranscriptionService>();
+        var wav = AudioFixtures.BuildSilentWav(1);
+
+        var ex = await Assert.ThrowsAsync<GeminiApiException>(
+            () => transcription.TranscribeAsync(wav, "audio/wav"));
+
+        Assert.True(
+            ex.StatusCode is HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden,
+            $"Expected an auth-style rejection, got HTTP {(int)ex.StatusCode}.");
+        Assert.Contains("API key not valid", ex.Message);
+        Assert.Equal("INVALID_ARGUMENT", ex.Status);
+    }
 }
