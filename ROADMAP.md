@@ -1839,6 +1839,11 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       2. Docs. The README note and the XML doc of `Gemini35Flash` now list the three changes.
       3. Snapshot. `google_drift_watch.py --update` rewrote the deprecations snapshot. The pricing,
          changelog and discovery sources had no change. No live call was made for this entry.
+- [x] Grounding fees in the docs (after 6.17.0, docs only). On 2026-12-31 the drift script found 44
+      changed pricing rows. All of them are about grounding. Google now says that it bills Grounding
+      with Google Search per search query, not per request, on Gemini 3 and newer models. Token prices
+      did not change. The cost governor never counted grounding fees, and the article did not say so.
+      `docs/articles/cost-governance.md` now says it. The pricing snapshot is updated.
 ---
 
 ## Success metrics
