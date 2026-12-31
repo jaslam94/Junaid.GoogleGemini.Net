@@ -21,6 +21,9 @@ namespace Junaid.GoogleGemini.Net.IntegrationTests;
 /// 20 seconds, and fails a test only when A1 or A4, or a model lookup in D, does not return HTTP
 /// 200. It keeps the total under 40,000 input tokens. It never prints the request body, media data,
 /// the API key or the upload URL.
+///
+/// All four tests passed on 2026-12-31 (run 52981865136, free key). `PLAN-decisions.md` section 4 has
+/// the results.
 /// </summary>
 [Collection("Live")]
 public class DecisionsProbeLiveTests(ITestOutputHelper output)

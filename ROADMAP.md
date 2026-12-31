@@ -1846,9 +1846,11 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       `docs/articles/cost-governance.md` now says it. The pricing snapshot is updated.
 - [ ] Decisions API probe (no version number yet). `PLAN-decisions.md` records the facts from Google's
       pages read on 2026-12-31, the two places where those pages differ, and the design questions for
-      the maintainer. `DecisionsProbeLiveTests` is written and not run. It uses the free key and
-      synthetic input, and covers answer types, input forms, errors and model lookup. No library code
-      is written yet.
+      the maintainer. `DecisionsProbeLiveTests` uses the free key and synthetic input, and covers
+      answer types, input forms, errors and model lookup. All four tests passed on 2026-12-31 (run
+      52981865136). Both models work. An invalid API key returns the `generateContent` error shape
+      with a numeric `code`, so a service must read both error shapes. One answer was wrong with
+      0.88 confidence. The plan has every result. No library code is written yet.
 ---
 
 ## Success metrics

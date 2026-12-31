@@ -1,6 +1,6 @@
 # Plan: Decisions API for Junaid.GoogleGemini.Net
 
-Status: probe phase. No library code is written yet. This plan replaces section 5.5 of
+Status: the probe ran on 2026-12-31 and passed. No library code is written yet. This plan replaces section 5.5 of
 `PLAN-gemini-landscape-2026-11.md`. That section had older facts (Decision 1 only, no YouTube, lower
 rate limits). I did not edit the old file.
 
@@ -90,44 +90,66 @@ gh workflow run integration.yml --ref BRANCH -f filter=FullyQualifiedName~Decisi
 
 | Group | Call | Result |
 |---|---|---|
-| A1 | Decision 2, string input "The blue mug I ordered on Monday arrived cracked on Wednesday.", with one `noul`, one `choice` (3 options, one with `""` as its description, one ID with a space) and one `score` (3 levels) | |
-| A2 | The same request again; check whether every number is equal | |
-| A3 | The same input with only the `noul` question; compare `total_input_tokens` and `noul` with A1 | |
-| A4 | Call A1 on `gemini-decision-1` | |
-| A5 | `noul` with only `true_description`, and instructions as an array of two text blocks | |
-| A6 | A `choice` option with `null` as its description | |
-| B1 | Decision 2, one text block as an object, not in an array | |
-| B2 | Two text blocks, the first one a serialized JSON object | |
-| B3 | Inline PNG (`ImageFixtures.RedCircle`), default resolution, choice question on shape and color | |
-| B4 | The same PNG with `resolution: "low"` | |
-| B5 | Inline PDF (`PdfFixtures.BuildThreePagePdf`), `noul`: does the document contain `PAGE-THREE-3333`? | |
-| B6 | The same with `processing` `{"type":"static","page_options":{"start_page":2,"end_page":2}}` | |
-| B7 | The same as B5 with `page_options` `{"content_layers":["page_text"]}` | |
-| B8 | The same PDF through the Files API as `uri`, deleted in `finally` | |
-| B9 | Inline WAV, 2 seconds of silence (`AudioFixtures`), `noul`: does a person speak? | |
-| B10 | Inline AVI (`VideoFixtures`) as `video/avi`, `noul`: is the picture red? | |
-| B11 | Inline DOCX (`OfficeFixtures`), `noul` on the codeword | |
-| B12 | Inline XLSX (`OfficeFixtures`), `noul` on the codeword | |
-| B13 | Image by public URL `https://storage.googleapis.com/generativeai-downloads/images/spill.jpg`, `resolution: "low"` | |
-| B14 | The B10 file as `video/x-msvideo`, the type that the library uses for `.avi`. Google lists only `video/avi` | |
-| C1 | Unknown model name | |
-| C2 | Model `gemini-3.8-flash` | |
-| C3 | Unknown top-level field | |
-| C4 | Question key `"bad key!"` | |
-| C5 | `choice` with one option | |
-| C6 | `score` with one level | |
-| C7 | `choice` without `criteria` | |
-| C8 | Empty `questions` map | |
-| C9 | Empty string input | |
-| C10 | `resolution: "ultra_high"` on the PDF | |
-| C11 | An invalid API key (a fixed fake string) | |
-| D1 | `GET models/gemini-decision-2`; print the body | |
-| D2 | `GET models/gemini-decision-1`; print the body | |
+| A1 | Decision 2, string input "The blue mug I ordered on Monday arrived cracked on Wednesday.", with one `noul`, one `choice` (3 options, one with `""` as its description, one ID with a space) and one `score` (3 levels) | 200, 220 tokens. `noul` 0.9956. `choice` "blue mug", 0.9863. `score` 1.348, `confidence` 0.5236, highest probability 0.6173. Each probability map sums to 1 |
+| A2 | The same request again; check whether every number is equal | 200. Every number is equal. The order of the answers and of the map keys changed |
+| A3 | The same input with only the `noul` question; compare `total_input_tokens` and `noul` with A1 | 200, 94 tokens. `noul` is equal to A1 |
+| A4 | Call A1 on `gemini-decision-1` | 200, 244 tokens. `noul` 0.9756. `score` 1.627, `confidence` 0.6368, equal to the highest probability |
+| A5 | `noul` with only `true_description`, and instructions as an array of two text blocks | 200, 95 tokens. `noul` 0.9918 |
+| A6 | A `choice` option with `null` as its description | 200, 93 tokens. `null` is accepted. "blue" 0.9968 |
+| B1 | Decision 2, one text block as an object, not in an array | 200, 94 tokens. Equal to A3 |
+| B2 | Two text blocks, the first one a serialized JSON object | 200, 110 tokens. `noul` 0.9929 |
+| B3 | Inline PNG (`ImageFixtures.RedCircle`), default resolution, choice question on shape and color | 200. "red_circle" 0.9975. 1,089 image tokens |
+| B4 | The same PNG with `resolution: "low"` | 200. "red_circle" 0.9974. 256 image tokens |
+| B5 | Inline PDF (`PdfFixtures.BuildThreePagePdf`), `noul`: does the document contain `PAGE-THREE-3333`? | 200. `noul` 0.9993. 1,560 image and 241 text tokens |
+| B6 | The same with `processing` `{"type":"static","page_options":{"start_page":2,"end_page":2}}` | 200. 520 image and 133 text tokens, so the slice worked. `noul` 0.8799, which is a wrong yes: page 2 holds `PAGE-TWO-2222` |
+| B7 | The same as B5 with `page_options` `{"content_layers":["page_text"]}` | 200. `noul` 0.9980. 171 text tokens and no image tokens |
+| B8 | The same PDF through the Files API as `uri`, deleted in `finally` | 200. Equal to B5. The file delete returned 200 |
+| B9 | Inline WAV, 2 seconds of silence (`AudioFixtures`), `noul`: does a person speak? | 200. `noul` 0.1595, `confidence` 0.8405. 60 audio tokens |
+| B10 | Inline AVI (`VideoFixtures`) as `video/avi`, `noul`: is the picture red? | 200. `noul` 0.9904. 128 image and 10 audio tokens |
+| B11 | Inline DOCX (`OfficeFixtures`), `noul` on the codeword | 200, 113 text tokens. `noul` 0.9816 |
+| B12 | Inline XLSX (`OfficeFixtures`), `noul` on the codeword | 200, 116 text tokens. `noul` 0.9916 |
+| B13 | Image by public URL `https://storage.googleapis.com/generativeai-downloads/images/spill.jpg`, `resolution: "low"` | 200. `noul` 0.9920. 266 image tokens |
+| B14 | The B10 file as `video/x-msvideo`, the type that the library uses for `.avi`. Google lists only `video/avi` | 200. Accepted, and equal to B10 |
+| C1 | Unknown model name | 404 `not_found` |
+| C2 | Model `gemini-3.8-flash` | 404 `not_found` |
+| C3 | Unknown top-level field | 400 `invalid_request`: `Unknown parameter 'unknown_field'.` |
+| C4 | Question key `"bad key!"` | 400 `invalid_request`. The message gives the key rule |
+| C5 | `choice` with one option | 400 `invalid_request`: `must have between 2 and 255 options` |
+| C6 | `score` with one level | 400 `invalid_request`: `must have between 2 and 255 levels` |
+| C7 | `choice` without `criteria` | 400 `invalid_request`: `missing field` |
+| C8 | Empty `questions` map | 400 `invalid_request`: `Request must contain at least one question.` |
+| C9 | Empty string input | 400 `invalid_request`: `Missing text in content of type text.` |
+| C10 | `resolution: "ultra_high"` on the PDF | 400 `invalid_request`. The message lists `LOW`, `MEDIUM` and `HIGH` |
+| C11 | An invalid API key (a fixed fake string) | 400 with the `generateContent` error shape: `code` is the number 400, `status` is `INVALID_ARGUMENT` |
+| D1 | `GET models/gemini-decision-2`; print the body | 200. Method `createDecision`, input limit 262,144, output limit 1 |
+| D2 | `GET models/gemini-decision-1`; print the body | 200. The same values as D1 |
 
 For every call the probe prints the label, HTTP status, elapsed milliseconds and the complete
 response body. After a 200 in A and B it also prints the names of any response fields that section 2
 does not list, whether the `choice` and `score` probabilities sum to 1 (tolerance 0.02), and
 `usage`. It never prints the request body, media data, the API key or the upload URL.
+
+### What the results mean
+
+Run 52981865136 on commit `053f843`, 2026-12-31, free key. All four tests passed. There was no HTTP
+429. The successful calls used about 8,300 input tokens in total.
+
+- The endpoint and its answer shapes match the reference. No response had a field that section 2
+  does not list.
+- Read answers, probabilities and legends by key. The order changes between equal requests.
+- For `noul`, `confidence` is the higher of `noul` and `1 - noul`. A high value can mean a clear no.
+- For `score`, the value is the average of the levels, weighted by their probabilities.
+- A high number does not prove that the answer is right. B6 returned 0.88 for text on a page that we
+  did not ask Google to read. Google's reference says that `start_page` is 1-indexed. The docs must
+  tell users to test their thresholds on their own data.
+- DOCX and XLSX work. The reference is right for these two types, and the guide's list is incomplete.
+  B11 and B12 have no control question with a wrong codeword.
+- The library does not need to change `video/x-msvideo` to `video/avi`.
+- Errors have two shapes. C1 to C10 use the string `code`. C11 uses the numeric `code`. A service
+  must read both.
+
+Not tested: blocked input, YouTube URLs, large question maps, long input, the other Office types,
+CSV, and billing on the paid tier.
 
 ## 5. Design questions for the maintainer
 
