@@ -352,7 +352,8 @@ See [docs/articles/transcription.md](https://jaslam94.github.io/Junaid.GoogleGem
 ### Decisions
 
 `IDecisionService` sends `noul` (yes or no), `choice` and `score` questions to Google's Decisions
-API. It accepts text, images, audio, video and documents and returns typed answers.
+API. It accepts text, images, audio, video and documents and returns typed answers (version 6.18.0
+or later).
 
 ```csharp
 var response = await decisions.DecideAsync(
@@ -522,7 +523,7 @@ Auth, retries, rate limiting, cost governance, and telemetry add work to each ca
 
 ## Documentation & samples
 
-- Guides and API reference: the [`docs/`](https://jaslam94.github.io/Junaid.GoogleGemini.Net/) DocFX site, published at [https://jaslam94.github.io/Junaid.GoogleGemini.Net/](https://jaslam94.github.io/Junaid.GoogleGemini.Net/). It has guides for getting started, structured output, streaming, resilience, observability, M.E.AI, files and caching, image generation, TTS, speech-to-text, multimodal embeddings, cost governance, the batch API, and performance benchmarks. It also has a v5-to-v6 migration guide. The Docs workflow publishes it to GitHub Pages.
+- Guides and API reference: the [`docs/`](https://jaslam94.github.io/Junaid.GoogleGemini.Net/) DocFX site, published at [https://jaslam94.github.io/Junaid.GoogleGemini.Net/](https://jaslam94.github.io/Junaid.GoogleGemini.Net/). It has guides for getting started, structured output, streaming, resilience, observability, M.E.AI, files and caching, image generation, TTS, speech-to-text, decisions, multimodal embeddings, cost governance, the batch API, and performance benchmarks. It also has a v5-to-v6 migration guide. The Docs workflow publishes it to GitHub Pages.
 - Blazor WebAssembly: [how to run the library in a browser, what works, and the 6.13.3 header fix](https://jaslam94.github.io/Junaid.GoogleGemini.Net/articles/blazor-webassembly.html).
 - Runnable sample: [`samples/Junaid.GoogleGemini.Net.AspNetCoreSample`](https://github.com/jaslam94/Junaid.GoogleGemini.Net/tree/master/samples/Junaid.GoogleGemini.Net.AspNetCoreSample), a minimal ASP.NET Core API showing generation, `GenerateAsync<T>`, streaming, `IChatClient`, and OpenTelemetry.
 - Live demo: [https://jaslam94.github.io/Junaid.GoogleGemini.Net/demo/](https://jaslam94.github.io/Junaid.GoogleGemini.Net/demo/).

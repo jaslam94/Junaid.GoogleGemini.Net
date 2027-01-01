@@ -34,6 +34,7 @@ app.MapGet("/", async (IGeminiService gemini) =>
 - [Image generation](articles/image-generation.md)
 - [Text-to-speech](articles/tts.md)
 - [Speech-to-text](articles/transcription.md)
+- [Decisions](articles/decisions.md)
 - [Multimodal embeddings](articles/multimodal-embeddings.md)
 - [Cost governance](articles/cost-governance.md)
 - [Batch API](articles/batch-api.md)

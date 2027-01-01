@@ -19,8 +19,26 @@
 		<Description>A .NET client for the Google Gemini API. It has built-in retries and rate limiting, OpenTelemetry support, and dependency injection, and it fits naturally into ASP.NET Core. AI agents (Claude Code and OpenCode) build it. See the README.</Description>
 		<PackageTags>GoogleGemini;Gemini;GenerativeAI;AI;LLM;GoogleAI;dotnet;aspnetcore;IChatClient</PackageTags>
 		<PackageReadmeFile>README.md</PackageReadmeFile>
-		<Version>6.17.0</Version>
+		<Version>6.18.0</Version>
 		<PackageReleaseNotes>
+			6.18.0: adds Google's Decisions API and keeps Google's message on more errors. There is no breaking change.
+			(1) New IDecisionService. AddGemini registers it. Ask questions about text, images, audio, video and documents, and
+			get typed answers: noul (the probability of yes), choice (one option from your list) and score (a level on your
+			scale). DecideAsync sends several questions in one call. Read the answers with GetNoul, GetChoice and GetScore.
+			(2) New Models.GeminiDecision2 (the default) and Models.GeminiDecision1. The cost governor knows their price: $0.10
+			per million input tokens and no output price. Rate limits, retries, budget and telemetry apply to these calls. A
+			custom IGeminiClient does not affect them.
+			(3) A confident answer can be wrong. In our probe the model gave 0.88 for a code that was not on the page that we
+			asked it to read. Test your thresholds on your own data, and again when you change models.
+			(4) Blocked input throws GeminiContentException with BlockReason. We have not seen Google block a request live, so
+			this rests on Google's pages and unit tests.
+			(5) Fix. With a wrong API key, transcription calls reported only "Request failed with status 400". The exception now
+			has Google's message, "API key not valid", and Status is INVALID_ARGUMENT. InteractionErrorCode is null for this
+			kind of error, so read Status when it is null.
+			(6) Live tests, free key. The four Decisions tests passed on January 1, 2027 (run 53138902148): all three question
+			types, an image, a PDF and an unknown model. The wrong-key test passed on December 31, 2026 (run 53001342118). We
+			did not test YouTube URLs, long input or many questions in one call. The full live suite did not run for this
+			release.
 			6.17.0: adds the speech-to-text model gemini-transcribe-1. There is no breaking change.
 			(1) New Models.GeminiTranscribe1. Set TranscriptionOptions.Model to it to use the model. Google recommends it
 			as an upgrade from gemini-3.5-transcribe. The cost governor knows its prices: $1.25 audio input and $7.50 text
@@ -398,31 +416,7 @@
 			the bug. The netstandard2.0 build had been compiled but never run.
 			Callers of GenerateAudioAsync need no code change, except for a prompt with an in-text
 			direction. The model now speaks that direction. Move it to SpeechStyle.
-			6.7.0: adds multimodal embeddings input. gemini-embedding-2 has accepted image, video,
-			audio, and PDF input since GA (April 2026), mapping all of them into one shared vector
-			space alongside text, but IEmbeddingService was still text-only. New overloads:
-			EmbedContentAsync(model, mediaBytes, mimeType, text) for inline media,
-			EmbedFileAsync(model, fileUri, mimeType, text) reusing the existing Files API unchanged,
-			and a BatchEmbedContentAsync overload taking a new EmbeddingInput list so a batch can mix
-			text-only and multimodal entries. Smaller in scope than TTS or STT: no new endpoint, no
-			new model types, no new client method. The existing Content/Part wire types already
-			supported this everywhere else in the library; the gap was purely that EmbeddingService
-			always built a text-only Part.
-			Live-verified against the real API before any code was written, and again after
-			implementation through the actual typed client (see PLAN-embeddings-multimodal.md):
-			image, audio, file-based, PDF, and mixed-batch input all confirmed working, including a
-			cosine-similarity check proving an image genuinely changes the embedding rather than being
-			accepted and ignored. Video input specifically was not live-tested (this session's sandbox
-			could not reach any external source to fetch real video content); documented as an open
-			item rather than assumed, since it uses the identical mechanism already confirmed for two
-			other modalities.
-			Also caught and fixed, before shipping, a real footgun: EmbeddingOptions.TaskType is
-			silently accepted and has zero effect on gemini-embedding-2, confirmed live with an
-			identical-request A/B test that returned byte-for-byte identical embeddings with and
-			without the field set. Not an error, just silently ignored, worse for DX than a hard
-			rejection. EmbeddingService now logs a one-time warning when this combination is used.
-			No breaking changes.
-			For 6.6.0 and earlier, see ROADMAP.md:
+			For 6.7.0 and earlier, see ROADMAP.md:
 			https://github.com/jaslam94/Junaid.GoogleGemini.Net/blob/master/ROADMAP.md
 		</PackageReleaseNotes>
 
