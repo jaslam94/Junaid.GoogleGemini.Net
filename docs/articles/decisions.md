@@ -2,7 +2,8 @@
 
 Google's Decisions API (`POST /v1beta/decisions`) answers questions about text, images, audio,
 video and documents. `IDecisionService` wraps the endpoint and returns typed answers for three
-question types: `noul` (yes or no), `choice` and `score`.
+question types: `noul` (yes or no), `choice` and `score`. In the examples, `decisions` is
+`IDecisionService`. `AddGemini` registers it with the other services.
 
 ```csharp
 var response = await decisions.DecideAsync(
@@ -97,7 +98,7 @@ double score = response.GetScore("damage");
 
 ## Several questions in one call
 
-Send questions in one map. Google never sees the keys. Each key must match `[A-Za-z0-9_-]+` and be
+Send questions in one map. The model never sees the keys. Each key must match `[A-Za-z0-9_-]+` and be
 1 to 64 characters.
 
 ```csharp
@@ -149,8 +150,8 @@ var response = await decisions.DecideAsync(
 `Resolution` accepts `low`, `medium` or `high`. `ultra_high` works for images only. Google returns
 HTTP 400 for `ultra_high` on video or PDF. Do not use audio resolution.
 
-Processing is raw JSON. Show the page options for a PDF with `Processing`. `start_page` counts from
-1.
+Use `Processing` to read only some pages of a PDF. It is raw JSON (`JsonNode` from
+`System.Text.Json.Nodes`). `start_page` counts from 1. This example reads page 2 only:
 
 ```csharp
 var pdf = DecisionInput.FromBytes(pdfBytes, "application/pdf");
@@ -162,10 +163,10 @@ var response = await decisions.DecideAsync(
     [pdf],
     new Dictionary<string, DecisionQuestion>
     {
-        ["page_three"] = DecisionQuestion.Noul(
-            "Does the document contain PAGE-THREE-3333?",
-            "The document contains PAGE-THREE-3333.",
-            "The document does not contain PAGE-THREE-3333."),
+        ["page_two"] = DecisionQuestion.Noul(
+            "Does the document contain PAGE-TWO-2222?",
+            "The document contains PAGE-TWO-2222.",
+            "The document does not contain PAGE-TWO-2222."),
     });
 ```
 
@@ -183,9 +184,9 @@ keeps all answer fields nullable. An unknown answer `type` deserializes without 
 
 ## Errors and blocked input
 
-Other API errors throw `GeminiApiException`. Read `InteractionErrorCode` first. If it is null, read
-`Status`. `StatusCode` is the HTTP status. The numeric error shape fills `Error`, `Status` and
-`ErrorCode`.
+Blocked input throws `GeminiContentException`. All other API errors throw `GeminiApiException`. For
+those, read `InteractionErrorCode` first. If it is null, read `Status`. `StatusCode` is the HTTP
+status. The numeric error shape fills `Error`, `Status` and `ErrorCode`.
 
 Google documents two blocked-input forms:
 
@@ -195,7 +196,7 @@ Google documents two blocked-input forms:
 - HTTP 200 with `prompt_feedback.block_reason`. The library records usage and spend, then throws
   `GeminiContentException` with `BlockReason` set to the code.
 
-Nobody has seen a blocked response live. Both forms come from Google's pages.
+We have not seen a blocked response live. Both forms come from Google's pages.
 
 ## Cost
 
