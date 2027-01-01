@@ -234,6 +234,7 @@ namespace Junaid.GoogleGemini.Net.Extensions
             services.AddTransient<ISafetyService, SafetyService>();
             services.AddSingleton<IFunctionService, FunctionService>();
             services.AddTransient<ITranscriptionService, TranscriptionService>();
+            services.AddTransient<IDecisionService, DecisionService>();
             services.AddTransient<IVoiceService, VoiceService>();
 
             return services;

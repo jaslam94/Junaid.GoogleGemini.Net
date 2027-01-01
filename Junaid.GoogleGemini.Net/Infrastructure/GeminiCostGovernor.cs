@@ -430,6 +430,23 @@ public sealed class GeminiCostGovernor : ICostGovernor
                 OutputPerMillionTokensUsd = 7.50m,
                 CachedInputPerMillionTokensUsd = 1.25m,
             },
+
+            // Decisions API. Both models cost $0.10 per 1M input tokens and have no output price.
+            // Google does not support caching for this API, so the cached input rate follows the
+            // input rate to match the table's pattern. Pricing numbers came from the pricing page,
+            // not a live billing check; re-verify before relying on them.
+            ["gemini-decision-2"] = new ModelPricing
+            {
+                InputPerMillionTokensUsd = 0.10m,
+                OutputPerMillionTokensUsd = 0m,
+                CachedInputPerMillionTokensUsd = 0.10m,
+            },
+            ["gemini-decision-1"] = new ModelPricing
+            {
+                InputPerMillionTokensUsd = 0.10m,
+                OutputPerMillionTokensUsd = 0m,
+                CachedInputPerMillionTokensUsd = 0.10m,
+            },
         };
 
     // Keyed by the UTC calendar day, normalized to midnight (DateTime.Date), NOT System.DateOnly:

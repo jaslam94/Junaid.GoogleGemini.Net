@@ -349,6 +349,23 @@ transcription settings (`audioTranscriptionConfig`). The default is `gemini-3.5-
 (version 6.17.0 or later).
 See [docs/articles/transcription.md](https://jaslam94.github.io/Junaid.GoogleGemini.Net/articles/transcription.html).
 
+### Decisions
+
+`IDecisionService` sends `noul` (yes or no), `choice` and `score` questions to Google's Decisions
+API. It accepts text, images, audio, video and documents and returns typed answers.
+
+```csharp
+var response = await decisions.DecideAsync(
+    "The blue mug I ordered on Monday arrived cracked on Wednesday.",
+    new Dictionary<string, DecisionQuestion>
+    {
+        ["cracked"] = DecisionQuestion.Noul("Did the mug arrive cracked?"),
+    });
+Console.WriteLine(response.GetNoul("cracked"));
+```
+
+See [docs/articles/decisions.md](https://jaslam94.github.io/Junaid.GoogleGemini.Net/articles/decisions.html).
+
 ### Embeddings
 
 ```csharp
