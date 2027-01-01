@@ -1904,8 +1904,8 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
          pricing entry at $0.10 per 1M input tokens.
       3. Tests and docs. Added 23 unit tests for exact request JSON, the path, both models, answer
          shapes with `type` last, unknown types and fields, the Get methods, both blocked forms,
-         other errors, cost and budget limits, validation and DI. Added four live tests, written
-         and not run: `DecideAsync_AllThreeQuestionTypes_ReturnsTypedAnswers`,
+         other errors, cost and budget limits, validation and DI. Added four live tests:
+         `DecideAsync_AllThreeQuestionTypes_ReturnsTypedAnswers`,
          `DecideAsync_RedCirclePng_ChoiceReturnsRedCircle`,
          `DecideAsync_ThreePagePdf_NoulFindsPageThree` and
          `DecideAsync_UnknownModel_ThrowsNotFound`. They are not in the Smoke suite. Added
@@ -1915,8 +1915,9 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       Verified: `dotnet build Junaid.GoogleGemini.Net.sln -c Release` has 0 warnings and 0 errors,
       and package validation passes against 6.17.0. The unit suite passes on `net10.0` (838) and
       `net48` (688), up from 815 and 665. `docfx docs/docfx.json --warningsAsErrors` has 0 warnings
-      and 0 errors. The live tests skip when `GeminiApiKey` is unset. Added lines have 0 em dashes.
-      Not verified: the four live tests were not run. Nobody has seen a blocked response live.
+      and 0 errors. All four live tests passed on the free key on 2027-01-01 (run
+      53138902148, commit `373fb21`). Not verified: we have not seen a blocked response live, and we
+      did not check what Google bills on the paid tier.
       The probe did not test blocked input, YouTube URLs, large question maps, long input, CSV or
       the other Office types.
 ---
