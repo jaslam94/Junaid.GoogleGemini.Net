@@ -1850,7 +1850,8 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       answer types, input forms, errors and model lookup. All four tests passed on 2026-12-31 (run
       52981865136). Both models work. An invalid API key returns the `generateContent` error shape
       with a numeric `code`, so a service must read both error shapes. One answer was wrong with
-      0.88 confidence. The plan has every result. No library code is written yet.
+      0.88 confidence. The plan has every result. The Decisions API service entry below adds the
+      library code.
 - [ ] Interactions API numeric error shape (no version number yet). The Interactions API can return
       the string-code error shape or the numeric `generateContent` error shape. `GeminiClient`
       parsed only the string shape in the HTTP failure paths for `PostInteractionAsync`,
@@ -1882,6 +1883,42 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       The unit suite passes on `net10.0` (815) and `net48` (665). The live test passed
       with a wrong API key (run 53001342118). Not verified: an error inside an array on
       `generateContent`, and a string-code error inside an array. Only unit tests cover these two.
+- [ ] Decisions API service (no version number yet). New public `IDecisionService` sends text or
+      media inputs and a map of `noul`, `choice` and `score` questions to `POST /v1beta/decisions`.
+      It uses `GeminiClient` and does not change `IGeminiClient`.
+
+      1. Models and service. New `DecisionInput`, `DecisionQuestion`, `DecisionResponse`,
+         `DecisionAnswer` and `DecisionPromptFeedback` models. `DecisionQuestion` factory methods
+         build criteria and preserve empty and null choice descriptions. `DecisionResponse` has
+         `GetNoul`, `GetChoice` and `GetScore`. `DecisionService` validates null or empty input,
+         null or empty questions and a blank model before any request, defaults the model to
+         `RecommendedDecision` (`gemini-decision-2`), and registers through `AddGemini` next to
+         `ITranscriptionService`.
+      2. Transport and constants. `GeminiClient.PostDecisionAsync` is internal and mirrors
+         `PostInteractionAsync` for rate limits, budget checks, correlation header, telemetry,
+         usage mapping, spend recording, timeout and exception mapping. Blocked input throws
+         `GeminiContentException` with `BlockReason` for the HTTP 400 string-code form and the
+         HTTP 200 `prompt_feedback` form. Other errors stay `GeminiApiException`, including the
+         array-wrapped numeric shape. The new `GeminiDecision2`, `GeminiDecision1` and
+         `RecommendedDecision` constants are not in `ContentGenerationModels`. Both models have a
+         pricing entry at $0.10 per 1M input tokens.
+      3. Tests and docs. Added 23 unit tests for exact request JSON, the path, both models, answer
+         shapes with `type` last, unknown types and fields, the Get methods, both blocked forms,
+         other errors, cost and budget limits, validation and DI. Added four live tests, written
+         and not run: `DecideAsync_AllThreeQuestionTypes_ReturnsTypedAnswers`,
+         `DecideAsync_RedCirclePng_ChoiceReturnsRedCircle`,
+         `DecideAsync_ThreePagePdf_NoulFindsPageThree` and
+         `DecideAsync_UnknownModel_ThrowsNotFound`. They are not in the Smoke suite. Added
+         `docs/articles/decisions.md`, its toc entry, README section, the Blazor services list and
+         the decisions recorded in `PLAN-decisions.md`.
+
+      Verified: `dotnet build Junaid.GoogleGemini.Net.sln -c Release` has 0 warnings and 0 errors,
+      and package validation passes against 6.17.0. The unit suite passes on `net10.0` (838) and
+      `net48` (688), up from 815 and 665. `docfx docs/docfx.json --warningsAsErrors` has 0 warnings
+      and 0 errors. The live tests skip when `GeminiApiKey` is unset. Added lines have 0 em dashes.
+      Not verified: the four live tests were not run. Nobody has seen a blocked response live.
+      The probe did not test blocked input, YouTube URLs, large question maps, long input, CSV or
+      the other Office types.
 ---
 
 ## Success metrics

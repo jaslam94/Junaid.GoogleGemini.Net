@@ -1,6 +1,6 @@
 # Plan: Decisions API for Junaid.GoogleGemini.Net
 
-Status: the probe ran on 2026-12-31 and passed. No library code is written yet. This plan replaces section 5.5 of
+Status: implemented. The probe ran on 2026-12-31 and passed. This plan replaces section 5.5 of
 `PLAN-gemini-landscape-2026-11.md`. That section had older facts (Decision 1 only, no YouTube, lower
 rate limits). I did not edit the old file.
 
@@ -151,20 +151,17 @@ Run 52981865136 on commit `053f843`, 2026-12-31, free key. All four tests passed
 Not tested: blocked input, YouTube URLs, large question maps, long input, the other Office types,
 CSV, and billing on the paid tier.
 
-## 5. Design questions for the maintainer
+## 5. Decisions
 
-No decisions yet.
+The maintainer made four decisions:
 
-a. Service shape. `TranscriptionService` and `GeminiClient.PostInteractionAsync` are the closest
-   code. They already handle the string error code, the usage mapping, the cost governor, rate
-   limits and telemetry. Would a Decisions service get a new `IGeminiClient` member, or reuse an
-   existing path? Adding a member to a public interface can break users who implement
-   `IGeminiClient` themselves, and package validation compares the public API with `6.17.0`.
-b. How should the library report blocked input, so that both documented forms reach the caller
-   clearly: an HTTP 400 error with one of the safety codes, or a 200 with `prompt_feedback` and empty
-   `answers`?
-c. How should the library model the three answer types on `net8.0`, `net10.0` and `netstandard2.0`:
-   one answer type with nullable members, a discriminator, or a custom converter?
-d. A later adapter. `Microsoft.Extensions.AI.Abstractions` 11.1.0 has an experimental
-   `IDecisionClient` (`MEAI001`; dotnet/extensions PRs #7795, #7796, #7999, and #7957 for OpenAI).
-   Our adapter references 10.6.0, and 11.0.0 does not have the type. Record this as separate work.
+a. Service shape. Add a public `IDecisionService`. Send requests through `GeminiClient` with an
+   internal method. Do not change `IGeminiClient`.
+b. Blocked input. Throw `GeminiContentException` with `BlockReason` for both forms that Google
+   documents.
+c. Answer model. Use one `DecisionAnswer` class with nullable members, plus `GetNoul`, `GetChoice`
+   and `GetScore` on `DecisionResponse`.
+d. Adapter. An `IDecisionClient` adapter for Microsoft.Extensions.AI is later, separate work. Do
+   not touch the Extensions.AI project. `Microsoft.Extensions.AI.Abstractions` 11.1.0 has an
+   experimental `IDecisionClient` (`MEAI001`; dotnet/extensions PRs #7795, #7796, #7999, and #7957
+   for OpenAI). Our adapter references 10.6.0, and 11.0.0 does not have the type.

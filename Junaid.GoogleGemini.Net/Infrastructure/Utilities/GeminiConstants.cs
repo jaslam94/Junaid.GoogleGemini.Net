@@ -244,6 +244,19 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             /// </summary>
             public const string GeminiTranscribe1 = "gemini-transcribe-1";
 
+            /// <summary>
+            /// Decisions API model released December 15, 2026. It answers noul, choice and score
+            /// questions about text and media. Use
+            /// <see cref="Junaid.GoogleGemini.Net.Services.Interfaces.IDecisionService"/>.
+            /// </summary>
+            public const string GeminiDecision2 = "gemini-decision-2";
+
+            /// <summary>
+            /// Decisions API model released November 11, 2026. Use
+            /// <see cref="GeminiDecision2"/> for the newer model.
+            /// </summary>
+            public const string GeminiDecision1 = "gemini-decision-1";
+
             // Older models. Since September 18, 2026 Google limits access to the 2.5 models to projects
             // that used them before, so a new project can be refused. Use the Gemini 3 models above.
             /// <summary>
@@ -362,6 +375,12 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Utilities
             /// than <c>GenerateAsync</c>.
             /// </summary>
             public static string RecommendedTranscription => Gemini35Transcribe;
+
+            /// <summary>
+            /// The recommended model for the Decisions API: <see cref="GeminiDecision2"/>. Use
+            /// <see cref="Junaid.GoogleGemini.Net.Services.Interfaces.IDecisionService"/>.
+            /// </summary>
+            public static string RecommendedDecision => GeminiDecision2;
         }
 
         #endregion Model Information

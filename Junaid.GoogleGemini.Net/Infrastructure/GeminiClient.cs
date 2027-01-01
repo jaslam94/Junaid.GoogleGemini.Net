@@ -704,6 +704,116 @@ public class GeminiClient : IGeminiClient
         }
     }
 
+    /// <summary>Sends a request to the Decisions API.</summary>
+    internal async Task<DecisionResponse> PostDecisionAsync(DecisionRequest request, CancellationToken cancellationToken = default)
+    {
+        if (request is null) throw new ArgumentNullException(nameof(request));
+
+        var correlationId = Guid.NewGuid().ToString();
+        const string operation = "decisions";
+        var model = request.Model;
+        using var activity = GeminiTelemetry.StartOperation(operation, model);
+        var stopwatch = Stopwatch.StartNew();
+
+        try
+        {
+            using var lease = await _rateLimiter.AcquireAsync(cancellationToken);
+            if (!lease.IsAcquired)
+            {
+                throw new GeminiRateLimitException("Rate limit exceeded. Please try again later.");
+            }
+
+            _costGovernor.CheckBudget();
+
+            var json = JsonSerializer.Serialize(request, typeof(DecisionRequest), _jsonOptions);
+
+            using var httpRequest = new HttpRequestMessage(HttpMethod.Post, "decisions")
+            {
+                Content = new StringContent(json, Encoding.UTF8, "application/json")
+            };
+            CorrelationHeader.Apply(httpRequest, correlationId, _isBrowser);
+
+            using var response = await _httpClient.SendAsync(httpRequest, cancellationToken);
+
+            // Nobody has seen a blocked response live. Both documented forms are handled here.
+            if (!response.IsSuccessStatusCode)
+            {
+                var errorContent = await response.Content.ReadStringAsync(cancellationToken);
+                _logger.LogError("Decisions API request failed - Status: {StatusCode}, Response: {ResponseContent} [ID: {CorrelationId}]",
+                    response.StatusCode, errorContent, correlationId);
+
+                var error = CreateInteractionApiException(errorContent, response.StatusCode);
+                if (response.StatusCode == HttpStatusCode.BadRequest
+                    && IsBlockedDecisionCode(error.InteractionErrorCode))
+                {
+                    throw new GeminiContentException(
+                        error.Message,
+                        finishReason: null,
+                        blockReason: error.InteractionErrorCode,
+                        innerException: error);
+                }
+
+                throw error;
+            }
+
+            var content = await response.Content.ReadStringAsync(cancellationToken);
+            DecisionResponse? result;
+            try
+            {
+                result = JsonSerializer.Deserialize<DecisionResponse>(content, _jsonOptions);
+            }
+            catch (JsonException ex)
+            {
+                _logger.LogError(ex, "Failed to parse Decisions API response: {Content} [ID: {CorrelationId}]", content, correlationId);
+                throw new GeminiSerializationException("Failed to parse Decisions API response", ex);
+            }
+
+            if (result is null)
+            {
+                _logger.LogError("Response deserialization returned null for type DecisionResponse [ID: {CorrelationId}]", correlationId);
+                throw new GeminiSerializationException("Failed to deserialize response to type DecisionResponse");
+            }
+
+            var mappedUsage = MapUsage(result.Usage);
+            GeminiTelemetry.RecordUsage(operation, model, mappedUsage, null, activity);
+            if (mappedUsage is not null)
+            {
+                _costGovernor.RecordSpend(model, mappedUsage);
+            }
+
+            if (!string.IsNullOrWhiteSpace(result.PromptFeedback?.BlockReason))
+            {
+                var feedback = result.PromptFeedback!;
+                var message = !string.IsNullOrWhiteSpace(feedback.BlockReasonMessage)
+                    ? feedback.BlockReasonMessage!
+                    : $"The Decisions API blocked the input: {feedback.BlockReason}.";
+                throw new GeminiContentException(message, blockReason: feedback.BlockReason);
+            }
+
+            return result;
+        }
+        catch (GeminiException)
+        {
+            activity?.SetStatus(ActivityStatusCode.Error);
+            throw;
+        }
+        catch (OperationCanceledException) when (!cancellationToken.IsCancellationRequested)
+        {
+            activity?.SetStatus(ActivityStatusCode.Error, "timeout");
+            throw new GeminiTimeoutException("The POST request to 'decisions' timed out.");
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            activity?.SetStatus(ActivityStatusCode.Error, ex.Message);
+            _logger.LogError(ex, "POST request to decisions failed [ID: {CorrelationId}]", correlationId);
+            throw new GeminiException("Failed to make POST request to the Decisions API", ex);
+        }
+        finally
+        {
+            GeminiTelemetry.RecordDuration(operation, model, stopwatch.Elapsed.TotalSeconds);
+        }
+    }
+
     /// <summary>Retrieves a previously created interaction by ID.</summary>
     public async Task<Interaction> GetInteractionAsync(string id, CancellationToken cancellationToken = default)
     {
@@ -1038,6 +1148,9 @@ public class GeminiClient : IGeminiClient
             throw new GeminiSerializationException("Failed to parse Interactions API response", ex);
         }
     }
+
+    private static bool IsBlockedDecisionCode(string? code) =>
+        code is "safety" or "prohibited_content" or "blocklist" or "image_safety" or "content_blocked";
 
     private GeminiApiException CreateInteractionApiException(string content, HttpStatusCode statusCode)
     {

@@ -51,6 +51,8 @@ namespace Junaid.GoogleGemini.Net.Infrastructure.Serialization;
 [JsonSerializable(typeof(InteractionRequest))]
 [JsonSerializable(typeof(Interaction))]
 [JsonSerializable(typeof(InteractionsApiErrorResponse))]
+[JsonSerializable(typeof(DecisionRequest))]
+[JsonSerializable(typeof(DecisionResponse))]
 [JsonSerializable(typeof(Voice))]
 [JsonSerializable(typeof(VoiceList))]
 [JsonSerializable(typeof(CreateVoiceRequest))]

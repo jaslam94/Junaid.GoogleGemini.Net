@@ -28,8 +28,8 @@ await builder.Build().RunAsync();
 ```
 
 All the usual services come from `AddGemini`: `IGeminiService`, `IModelInfoService`,
-`IFileService`, `IEmbeddingService`, `ITranscriptionService`, `IVoiceService` and the batch
-service.
+`IFileService`, `IEmbeddingService`, `ITranscriptionService`, `IDecisionService`, `IVoiceService`
+and the batch service.
 
 ## The visitor can read the key
 

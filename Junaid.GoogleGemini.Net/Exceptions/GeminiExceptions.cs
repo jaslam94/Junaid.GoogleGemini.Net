@@ -45,9 +45,11 @@ namespace Junaid.GoogleGemini.Net.Exceptions
     }
 
     /// <summary>
-    /// Thrown by <see cref="Models.GoogleApi.GenerateContentResponse.GetTextOrThrow"/> when a response
-    /// carries no usable text, for example it was blocked by safety filters or truncated. The
-    /// <see cref="FinishReason"/> and <see cref="BlockReason"/> explain why.
+    /// Thrown when Gemini rejects or blocks content. <see cref="Models.GoogleApi.GenerateContentResponse.GetTextOrThrow"/>
+    /// throws it when a response carries no usable text, for example when safety filters block it or
+    /// when it was truncated. The Decisions API throws it when Google blocks the input, in either the
+    /// HTTP 400 form or the HTTP 200 <c>prompt_feedback</c> form. The <see cref="FinishReason"/> and
+    /// <see cref="BlockReason"/> explain why.
     /// </summary>
     public class GeminiContentException : GeminiException
     {
@@ -60,6 +62,14 @@ namespace Junaid.GoogleGemini.Net.Exceptions
         /// <summary>Creates a new <see cref="GeminiContentException"/>.</summary>
         public GeminiContentException(string message, string? finishReason = null, string? blockReason = null)
             : base(message)
+        {
+            FinishReason = finishReason;
+            BlockReason = blockReason;
+        }
+
+        /// <summary>Creates a new <see cref="GeminiContentException"/> that wraps an underlying cause.</summary>
+        public GeminiContentException(string message, string? finishReason, string? blockReason, Exception innerException)
+            : base(message, innerException)
         {
             FinishReason = finishReason;
             BlockReason = blockReason;
