@@ -3,7 +3,7 @@
 Google's Decisions API (`POST /v1beta/decisions`) answers questions about text, images, audio,
 video and documents. `IDecisionService` wraps the endpoint and returns typed answers for three
 question types: `noul` (yes or no), `choice` and `score`. In the examples, `decisions` is
-`IDecisionService`. `AddGemini` registers it with the other services.
+`IDecisionService`. `AddGemini` registers it with the other services. Version 6.18.0 adds it.
 
 ```csharp
 var response = await decisions.DecideAsync(

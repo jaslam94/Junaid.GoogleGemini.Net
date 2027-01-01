@@ -1844,7 +1844,7 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       with Google Search per search query, not per request, on Gemini 3 and newer models. Token prices
       did not change. The cost governor never counted grounding fees, and the article did not say so.
       `docs/articles/cost-governance.md` now says it. The pricing snapshot is updated.
-- [ ] Decisions API probe (no version number yet). `PLAN-decisions.md` records the facts from Google's
+- [x] Decisions API probe (6.18.0). `PLAN-decisions.md` records the facts from Google's
       pages read on 2026-12-31, the two places where those pages differ, and the design questions for
       the maintainer. `DecisionsProbeLiveTests` uses the free key and synthetic input, and covers
       answer types, input forms, errors and model lookup. All four tests passed on 2026-12-31 (run
@@ -1852,7 +1852,7 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       with a numeric `code`, so a service must read both error shapes. One answer was wrong with
       0.88 confidence. The plan has every result. The Decisions API service entry below adds the
       library code.
-- [ ] Interactions API numeric error shape (no version number yet). The Interactions API can return
+- [x] Interactions API numeric error shape (6.18.0). The Interactions API can return
       the string-code error shape or the numeric `generateContent` error shape. `GeminiClient`
       parsed only the string shape in the HTTP failure paths for `PostInteractionAsync`,
       `GetInteractionAsync` and `StreamInteractionAsync`, so a numeric body lost Google's message.
@@ -1883,7 +1883,7 @@ Ships as: `6.0.0`, the release with the resilience, observability, and adapter w
       The unit suite passes on `net10.0` (815) and `net48` (665). The live test passed
       with a wrong API key (run 53001342118). Not verified: an error inside an array on
       `generateContent`, and a string-code error inside an array. Only unit tests cover these two.
-- [ ] Decisions API service (no version number yet). New public `IDecisionService` sends text or
+- [x] Decisions API service (6.18.0). New public `IDecisionService` sends text or
       media inputs and a map of `noul`, `choice` and `score` questions to `POST /v1beta/decisions`.
       It uses `GeminiClient` and does not change `IGeminiClient`.
 
